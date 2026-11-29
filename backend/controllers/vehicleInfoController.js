@@ -5,7 +5,7 @@ const User = require('../models/User')
 const RcSearchUsage = require('../models/RcSearchUsage')
 const Lead = require('../models/Lead')
 const VehicleRegistration = require('../models/VehicleRegistration')
-const { fetchVehicleInfo, PROVIDERS } = require('../utils/vehicleInfoProvider')
+const { fetchVehicleInfo, PROVIDERS, DEFAULT_PROVIDER } = require('../utils/vehicleInfoProvider')
 const { VEHICLE_DOC_TYPES, getVehicleDocuments, matchExpiry, leadPriorityFor } = require('../utils/vehicleExpiry')
 const { saveHistoryRecords, canSaveRecords, SAVE_DISABLED_MESSAGE } = require('./vehicleRecordSaveController')
 
@@ -87,7 +87,7 @@ const lookupVehicle = async (req, res) => {
       })
     }
 
-    const provider = PROVIDERS[userDoc.rcProvider] ? userDoc.rcProvider : 'api2'
+    const provider = PROVIDERS[userDoc.rcProvider] ? userDoc.rcProvider : DEFAULT_PROVIDER
     const startedAt = Date.now()
     const logBase = { userId: targetUserId, staffId: req.user?.staffId || undefined, vehicleNumber: cleanVno, provider }
     let result

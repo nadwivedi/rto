@@ -6,7 +6,7 @@ const ApiKeyCall = require('../models/ApiKeyCall')
 const User = require('../models/User')
 const { logError, getUserFriendlyError, getSimplifiedTimestamp } = require('../utils/errorLogger')
 const { recordActivity } = require('../utils/activityLog')
-const { PROVIDERS } = require('../utils/vehicleInfoProvider')
+const { PROVIDERS, DEFAULT_PROVIDER } = require('../utils/vehicleInfoProvider')
 
 const IST = 'Asia/Kolkata'
 
@@ -130,18 +130,14 @@ exports.getApiKeys = async (req, res) => {
         pendingAmount: roundMoney(t.pendingAmount + k.pendingAmount),
         used: t.used + (k.callCount || 0),
         callsToday: t.callsToday + k.callsToday,
-        api2: t.api2 + (!isChassisKey(k) && k.provider === 'api2' ? 1 : 0),
-        api5: t.api5 + (!isChassisKey(k) && (k.provider === 'api5' || !k.provider) ? 1 : 0),
         api3: t.api3 + (!isChassisKey(k) && k.provider === 'api3' ? 1 : 0),
         api4: t.api4 + (!isChassisKey(k) && k.provider === 'api4' ? 1 : 0),
-        api24: t.api24 + (!isChassisKey(k) && k.provider === 'api24' ? 1 : 0),
-        api32: t.api32 + (!isChassisKey(k) && k.provider === 'api32' ? 1 : 0),
-        api7: t.api7 + (!isChassisKey(k) && k.provider === 'api7' ? 1 : 0),
+        api7: t.api7 + (!isChassisKey(k) && (k.provider === 'api7' || !k.provider) ? 1 : 0),
         api47: t.api47 + (!isChassisKey(k) && k.provider === 'api47' ? 1 : 0),
         api8: t.api8 + (!isChassisKey(k) && k.provider === 'api8' ? 1 : 0),
         api9: t.api9 + (!isChassisKey(k) && k.provider === 'api9' ? 1 : 0)
       }),
-      { keys: 0, chassisKeys: 0, active: 0, soldQty: 0, soldAmount: 0, pendingAmount: 0, used: 0, callsToday: 0, api2: 0, api5: 0, api3: 0, api4: 0, api24: 0, api32: 0, api7: 0, api47: 0, api8: 0, api9: 0 }
+      { keys: 0, chassisKeys: 0, active: 0, soldQty: 0, soldAmount: 0, pendingAmount: 0, used: 0, callsToday: 0, api3: 0, api4: 0, api7: 0, api47: 0, api8: 0, api9: 0 }
     )
 
     res.json({ success: true, data, totals })
@@ -169,7 +165,7 @@ exports.createApiKey = async (req, res) => {
       key: ApiKey.generateKey(),
       product: product || 'rc',
       userId: link.userId || undefined,
-      provider: provider || 'api5',
+      provider: provider || DEFAULT_PROVIDER,
       contactMobile: mobile.value,
       contactEmail: email.value || undefined,
       website: website && String(website).trim() ? String(website).trim() : undefined,
@@ -190,15 +186,15 @@ exports.createApiKey = async (req, res) => {
   }
 }
 
-// Point every Vehicle RC API key at one vehicle info source, e.g. all to API 2 while API 5 is down
+// Point every Vehicle RC API key at one vehicle info source, e.g. all to API 3 while API 7 is down
 // (Chassis to RC keys are left alone: they use the Chassis to RC API)
 exports.setAllProvider = async (req, res) => {
   try {
     const { provider } = req.body || {}
     if (!PROVIDERS[provider]) return badRequest(res, 'Please choose one of the vehicle info APIs')
 
-    // Keys saved before the provider field existed use API 5 (moved there at startup)
-    const filter = provider === 'api5' ? { provider: { $exists: true, $ne: 'api5' } } : { provider: { $ne: provider } }
+    // Keys saved before the provider field existed use API 7 (moved there at startup)
+    const filter = provider === DEFAULT_PROVIDER ? { provider: { $exists: true, $ne: DEFAULT_PROVIDER } } : { provider: { $ne: provider } }
     filter.product = { $ne: 'chassis' }
     const result = await ApiKey.updateMany(filter, { $set: { provider } })
     const changed = result.modifiedCount || 0
@@ -250,7 +246,7 @@ exports.updateApiKey = async (req, res) => {
     }
     if (provider !== undefined) {
       if (!PROVIDERS[provider]) return badRequest(res, 'Please choose one of the vehicle info APIs')
-      const current = apiKey.provider || 'api5'
+      const current = PROVIDERS[apiKey.provider] ? apiKey.provider : DEFAULT_PROVIDER
       if (current !== provider) changes.push({ field: 'Vehicle data source', from: PROVIDERS[current], to: PROVIDERS[provider] })
       apiKey.provider = provider
     }

@@ -62,7 +62,7 @@ Keep your API key secret and call the API from your server, not from browser Jav
     "BLACKLIST_STATUS": "NA",
     "NOC_DETAILS": "NA"
   },
-  "source": "rtosarthi_api5",
+  "source": "rtosarthi_api7",
   "usage": { "limit": 1000, "used": 101, "remaining": 899 }
 }
 ```
@@ -72,7 +72,7 @@ Sample data. Fields are returned wherever they are available on the vehicle reco
 `usage.remaining` is how many calls you have left.
 Only successful calls use up your limit.
 
-`source` says which RTO Sarthi API served the call: `rtosarthi_api5`, `rtosarthi_api2`, `rtosarthi_api3`, `rtosarthi_api4`, `rtosarthi_api24` (API 2 + API 4 together) `rtosarthi_api32` (API 3 + API 2 together), `rtosarthi_api7` (basic details), `rtosarthi_api47` (transport advanced: PeriOne + API 7) `rtosarthi_api8` (Satmat) or `rtosarthi_api9` (RechargeKit). The fields in `data` are the same for all of them. `rtosarthi_api8` and `rtosarthi_api9` replies can also have `data.EXTRA_DETAILS`: `{ "Label": "value" }` with any other detail the provider sent (challans, extra permit or RTO fields). Every reply has `source` and `usage`, including errors.
+`source` says which RTO Sarthi API served the call: `rtosarthi_api3`, `rtosarthi_api4`, `rtosarthi_api7` (basic details), `rtosarthi_api47` (transport advanced: PeriOne + API 7) `rtosarthi_api8` (Satmat) or `rtosarthi_api9` (RechargeKit). The fields in `data` are the same for all of them. `rtosarthi_api8` and `rtosarthi_api9` replies can also have `data.EXTRA_DETAILS`: `{ "Label": "value" }` with any other detail the provider sent (challans, extra permit or RTO fields). Every reply has `source` and `usage`, including errors.
 
 ## Main fields in `data`
 
@@ -98,9 +98,9 @@ Only successful calls use up your limit.
 | `UNLADEN_WEIGHT` / `LADEN_WEIGHT` / `WHEELBASE` | Weights (kg) / wheelbase (mm) |
 | `IS_COMMERCIAL` | `TRUE` for a transport (commercial) vehicle, `FALSE` for a private one |
 | `PURCHASE_DT` / `SALE_AMT` | Purchase date / sale amount (₹), where sent |
-| `VEHICLE_AGE` | Vehicle age, e.g. `0 years , 11 months & 15 days` (API 2) |
-| `CLAIM_MADE` / `PREV_NCB` | Insurance claim made (Yes / No) / previous NCB % (API 2) |
-| `RTO_ADDRESS` / `RTO_PHONE` | RTO office address / phone (API 2) |
+| `VEHICLE_AGE` | Vehicle age, e.g. `0 years , 11 months & 15 days`, where sent (usually `NA`) |
+| `CLAIM_MADE` / `PREV_NCB` | Insurance claim made (Yes / No) / previous NCB %, where sent (usually `NA`) |
+| `RTO_ADDRESS` / `RTO_PHONE` | RTO office address / phone, where sent (usually `NA`) |
 
 ## Errors
 

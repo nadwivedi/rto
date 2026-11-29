@@ -28,16 +28,14 @@ const hasVehicleDetails = (data) =>
 const cleanVehicleNumber = (raw) => String(raw || '').replace(/[\s-]/g, '').toUpperCase()
 
 // The vehicle info sources an API key can be set to use (ApiKey.provider)
-// (API 1 – Nikhil API was removed; its keys and users were moved to API 5, see utils/migrateApi1ToApi5)
+// (API 1, API 2, API 5 and the API 2 + 4 / API 3 + 2 combinations were removed; their keys and users
+// were moved to API 7, see utils/migrateRemovedProviders)
+// Used when a key or user has no (or a removed) provider saved
+const DEFAULT_PROVIDER = 'api7'
+
 const PROVIDERS = {
-  api5: 'API 5',
-  api2: 'API 2',
   api3: 'API 3 – Parzival API',
   api4: 'API 4 – PeriOne API',
-  // Both at once: API 2 for the vehicle details, API 4 for the latest insurance / PUC / tax / fitness
-  api24: 'API 2 + API 4 – details + latest status',
-  // Both at once: everything from API 3, only the mobile number from API 2
-  api32: 'API 3 + API 2 – API 3 details + API 2 mobile',
   // Basic details (owner, address, chassis, mobile, PUC, policy no) from vehicleinfo.online
   api7: 'API 7 – Telegram basic details',
   // PeriOne first; only when it has the vehicle, API 7 fills in owner / mobile / chassis / address
@@ -48,10 +46,10 @@ const PROVIDERS = {
   api9: 'API 9 – RechargeKit API'
 }
 
-// The fields every reply has, in the order the old API 1 used (API 5 sends the same names). Every
+// The fields every reply has, in the order the old API 1 used. Every
 // API's reply is turned into exactly these fields, so a customer gets the same JSON from all of them.
 // The permit fields after PERMIT_ISSUE_DATE and PURCHASE_DT / SALE_AMT are filled where the API
-// sends them, VEHICLE_AGE .. RTO_PHONE only by API 2. IS_COMMERCIAL is 'TRUE' / 'FALSE'.
+// sends them (VEHICLE_AGE .. OWNERSHIP_CHANGE came from the removed API 2). IS_COMMERCIAL is 'TRUE' / 'FALSE'.
 const API1_FIELDS = [
   'REGN_NO', 'REGN_DT', 'REGN_UPTO', 'OWNER_NAME', 'F_NAME', 'STATE_CD', 'RTO_CD', 'PRESENT_ADDRESS',
   'PERMANENT_ADDRESS', 'MOBILE_NO', 'CHASI_NO', 'ENG_NO', 'MAKER_DESC', 'MAKER_MODEL', 'BODY_TYPE_DESC',
@@ -67,62 +65,7 @@ const API1_FIELDS = [
   'RTO_CITY', 'RTO_WEBSITE', 'INSURANCE_STATUS', 'OWNERSHIP_CHANGE'
 ]
 
-// API 1 field <- API 2 field names (any case), first one with a real value wins.
-// API 2's `status` is the request result (Success / Failed), not the RC status. A reply without a
-// vehicle is dropped before these are read (hasVehicleDetails), so capacities are safe to use.
-const API2_FIELDS = {
-  REGN_NO: ['regno', 'registration_number', 'vehicle_number'],
-  REGN_DT: ['registration_date', 'registrationdate', 'regdate', 'reg_date'],
-  REGN_UPTO: ['regn_upto', 'registration_upto'],
-  F_NAME: ['father_name'],
-  RTO_CD: ['rtocode'],
-  MOBILE_NO: ['mobile_no'],
-  CHASI_NO: ['chassisno', 'chassis_no'],
-  ENG_NO: ['engineno', 'engine_no'],
-  MAKER_DESC: ['make', 'maker'],
-  MAKER_MODEL: ['maker_model', 'model', 'modal_name'],
-  BODY_TYPE_DESC: ['body_type'],
-  FUEL_DESC: ['fuel_type', 'fueltype'],
-  COLOR: ['color', 'colour'],
-  FIT_UPTO: ['fitness_upto', 'fit_upto'],
-  INSURANCE_COMP: ['insurance_company', 'ins_company'],
-  INSURANCE_UPTO: ['insurance_upto', 'insurance_expiry', 'prevpolicyexpirydate', 'f_prevpolicyexpirydate'],
-  MANU_MONTH_YR: ['mfg_mnth_yr'],
-  POLICY_NO: ['policy_no', 'insurance_policy_no'],
-  INS_POLICY_NO: ['policy_no', 'insurance_policy_no'],
-  PUC_UPTO: ['puc_upto', 'pucc_upto'],
-  PUCC_UPTO: ['puc_upto', 'pucc_upto'],
-  PUCC_NO: ['pucc_no', 'puc_no'],
-  FINANCER_DETAILS: ['financer_name', 'hypo'],
-  PERMIT_NO: ['permit_no', 'permit_number'],
-  PERMIT_ISSUE_DATE: ['permit_issue_date'],
-  PERMIT_TYPE: ['permit_type'],
-  PERMIT_CATEGORY: ['permit_category'],
-  PERMIT_VALID_FROM: ['permit_valid_from', 'permit_from'],
-  PERMIT_VALID_UPTO: ['permit_valid_upto', 'permit_upto'],
-  PERMIT_ISSUING_AUTHORITY: ['permit_issuing_authority'],
-  REGISTERED_AT: ['registered_rto'],
-  STATUS: ['rc_status', 'vehicle_status'],
-  VEHICLE_CLASS: ['vehicle_class'],
-  OWNER_SERIAL_NO: ['owner_serial_no'],
-  CUBIC_CAPACITY: ['engine_cc', 'cc', 'enginecc', 'enginecapacity'],
-  FUEL_NORMS: ['fuel_norms', 'norms_desc'],
-  TAX_UPTO: ['tax_upto'],
-  BLACKLIST_STATUS: ['blacklist_status'],
-  NOC_DETAILS: ['noc_details'],
-  // Only API 2 sends these; 'address' / 'phone' are the RTO office's, from its "Vehicle Header" section
-  VEHICLE_AGE: ['vehicle_age', 'vehicleage'],
-  CLAIM_MADE: ['claimmade', 'claim_made'],
-  PREV_NCB: ['prevncb', 'prev_ncb'],
-  RTO_ADDRESS: ['address'],
-  RTO_PHONE: ['phone'],
-  RTO_CITY: ['city_name'],
-  RTO_WEBSITE: ['website'],
-  INSURANCE_STATUS: ['insurance_status'],
-  OWNERSHIP_CHANGE: ['ownershipchange', 'ownership_change'],
-  SEATING_CAPACITY: ['seating_capacity']
-}
-const API2_DATE_FIELDS = [
+const RC_DATE_FIELDS = [
   'REGN_DT', 'REGN_UPTO', 'FIT_UPTO', 'INSURANCE_UPTO', 'PUC_UPTO', 'PUCC_UPTO',
   'PERMIT_ISSUE_DATE', 'PERMIT_VALID_FROM', 'PERMIT_VALID_UPTO', 'TAX_UPTO'
 ]
@@ -141,70 +84,8 @@ const toApi1Date = (value) => {
 // A value worth sending: not empty, not the provider's 'NA' placeholder and not masked (N*****N)
 const isReal = (v) => v !== undefined && v !== null && !/^(|na|n\/a|null|none|-)$/i.test(String(v).trim()) && !String(v).includes('*')
 
-// API 2 also sends a second record with `sections`: { 'Important Dates & Validity': { 'Fitness Upto': ... }, ... }
-// (now under additional_info.data_2, earlier under a key like "2"). Its labels become snake_case names
-// ('Fitness Upto' -> fitness_upto) so the aliases above pick up fitness, tax, PUC, insurance, vehicle class,
-// fuel norms, the registered RTO and the RTO office. A field of the main record with the same name wins.
-const findSections = (value, depth = 0, out = []) => {
-  if (!value || typeof value !== 'object' || depth > 3) return out
-  if (value.sections && typeof value.sections === 'object') out.push(value.sections)
-  for (const [key, child] of Object.entries(value)) if (key !== 'sections') findSections(child, depth + 1, out)
-  return out
-}
-const api2SectionEntries = (raw) => {
-  const entries = []
-  for (const sections of findSections(raw)) {
-    for (const section of Object.values(sections)) {
-      if (!section || typeof section !== 'object') continue
-      for (const [label, v] of Object.entries(section)) {
-        if (v !== null && typeof v === 'object') continue
-        entries.push([label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), v])
-      }
-    }
-  }
-  return entries
-}
-
-const mapApi2Fields = (raw) => {
-  // The main record is now under `vehicle` (earlier at the top level); its fields win over the sections
-  const main = { ...raw, ...(raw.vehicle && typeof raw.vehicle === 'object' ? raw.vehicle : {}) }
-  const byName = new Map(Object.entries(main).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => [k.toLowerCase(), v]))
-  for (const [name, v] of api2SectionEntries(raw)) if (!isReal(byName.get(name)) && isReal(v)) byName.set(name, v)
-  const get = (...names) => names.map((n) => byName.get(n)).find(isReal)
-  const data = {}
-  for (const [field, names] of Object.entries(API2_FIELDS)) {
-    const value = get(...names)
-    if (value !== undefined) data[field] = typeof value === 'string' ? value.trim().replace(/\s{2,}/g, ' ') : value
-  }
-
-  // API 2 masks owner_name but sends the full name split in firstname / lastname
-  const owner = [get('firstname', 'first_name'), get('lastname', 'last_name')].filter(Boolean).join(' ').trim()
-  if (owner) data.OWNER_NAME = owner
-  else if (get('owner_name')) data.OWNER_NAME = String(get('owner_name')).trim()
-
-  if (!data.REGISTERED_AT && get('rto_name')) {
-    data.REGISTERED_AT = get('rto_state') ? `${get('rto_name')} RTO, ${get('rto_state')}` : `${get('rto_name')} RTO`
-  }
-  // 'CG12' / 'CG-12' -> state CG, RTO 12
-  const rto = String(get('rto', 'code') || '').match(/^([A-Za-z]{2})-?(\d+)/)
-  if (rto) {
-    data.STATE_CD = rto[1].toUpperCase()
-    if (!data.RTO_CD) data.RTO_CD = rto[2]
-  }
-  // No ownership change means the first owner
-  if (data.OWNER_SERIAL_NO === undefined && /^no$/i.test(String(get('ownershipchange') || ''))) data.OWNER_SERIAL_NO = 1
-  if (data.CUBIC_CAPACITY !== undefined) {
-    const cc = Number(String(data.CUBIC_CAPACITY).replace(/\s*cc$/i, ''))
-    if (Number.isFinite(cc)) data.CUBIC_CAPACITY = cc.toFixed(2)
-  }
-  const variant = get('variant')
-  if (data.MAKER_MODEL && variant && !String(data.MAKER_MODEL).includes(variant)) data.MAKER_MODEL = `${data.MAKER_MODEL} ${variant}`
-  for (const field of API2_DATE_FIELDS) if (data[field]) data[field] = toApi1Date(data[field])
-  return data
-}
-
 // The reply API 1 sends: its fields in its order, every value a string, 'NA' where there is none.
-// API 2 and API 3 replies go through this so a user or API key customer gets the same JSON from all 3.
+// Every provider's reply goes through this so a user or API key customer gets the same JSON from all of them.
 const toApi1Reply = (data) => {
   const filled = {}
   for (const field of API1_FIELDS) {
@@ -212,91 +93,6 @@ const toApi1Reply = (data) => {
     filled[field] = value === undefined || value === null || value === '' ? 'NA' : String(value)
   }
   return filled
-}
-
-// API 2 replies end with usage: { key_label, total_searches, avg_response_ms, this_request_ms, ... }.
-// total_searches is every search made on our key; the admin sets the plan size (e.g. 2000 bought),
-// so the panel shows used / left. Never throws.
-const API2_USAGE_PROVIDER = 'api2'
-const API2_LOW_LEFT = Number(process.env.API2_LOW_SEARCHES_ALERT) || 100
-
-const recordApi2Usage = async (usage, { vehicleNumber, userId } = {}) => {
-  if (!usage || typeof usage !== 'object') return
-  const used = toNumber(usage.total_searches)
-  if (used === undefined) return
-  const snapshot = { checkedAt: new Date(), used }
-  const avg = toNumber(usage.avg_response_ms)
-  const last = toNumber(usage.this_request_ms)
-  if (avg !== undefined) snapshot.avgResponseMs = avg
-  if (last !== undefined) snapshot.lastResponseMs = last
-  if (vehicleNumber) snapshot.lastVehicleNumber = vehicleNumber
-  if (userId) snapshot.lastUserId = userId
-  try {
-    const doc = await ApiUsage.findOneAndUpdate(
-      { provider: API2_USAGE_PROVIDER },
-      { $set: snapshot },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    ).lean()
-    // Left = plan size - used, once the admin has set the plan size
-    if (doc?.totalLimit > 0) {
-      const left = doc.totalLimit - used
-      await ApiUsage.updateOne({ provider: API2_USAGE_PROVIDER }, { $set: { remaining: left } })
-      if (left <= API2_LOW_LEFT) {
-        await raiseAlert({
-          key: 'api2:low-balance',
-          severity: left <= 0 ? 'critical' : 'warning',
-          source: 'api2',
-          code: 'LOW_BALANCE',
-          title: left <= 0 ? 'API 2: plan used up' : 'API 2: searches running low',
-          message: `${used} of ${doc.totalLimit} API 2 searches used, ${Math.max(0, left)} left. Buy more and update the plan size in the admin panel.`,
-          vehicleNumber,
-          userId
-        })
-      } else {
-        await autoResolveAlerts('api2:low-balance')
-      }
-    }
-  } catch (err) {
-    console.error('Failed to record API 2 usage:', err.message)
-  }
-}
-
-// API 2: VEHICLE_INFO_API2_URL is the full URL up to the vehicle number, e.g.
-// https://host/vehicle?key=xxx&no= , and the number is added at the end. It answers an unknown
-// number with HTTP 404 and status 'Failed'.
-const fetchFromApi2 = async (vehicleNumber, { userId } = {}) => {
-  const apiUrl = process.env.VEHICLE_INFO_API2_URL
-  if (!apiUrl) throw new Error('API 2 is not set up (VEHICLE_INFO_API2_URL)')
-  // Shown in pm2 logs (key hidden) so the URL actually used can be checked
-  console.log(`[API 2] ${vehicleNumber} -> ${String(apiUrl).replace(/([?&]key=)[^&]*/i, '$1***')}`)
-
-  // API 2 often takes 35-60s to answer (even for a number it does not have), so it gets a long wait:
-  // 90s by default (VEHICLE_INFO_API2_TIMEOUT_MS), so a reply that comes in just after a minute is not lost
-  const response = await axios.get(`${apiUrl}${encodeURIComponent(vehicleNumber)}`, {
-    timeout: Number(process.env.VEHICLE_INFO_API2_TIMEOUT_MS) || 90000,
-    validateStatus: (status) => status < 500,
-    headers: { Accept: 'application/json, text/plain, */*' }
-  })
-
-  let raw = response.data
-  if (typeof raw === 'string') {
-    try {
-      raw = JSON.parse(raw)
-    } catch (err) {
-      return { found: false, charged: null, message: 'No vehicle information found for this registration number.' }
-    }
-  }
-
-  // Recorded before the checks so a "not found" reply still updates the count
-  await recordApi2Usage(raw?.usage, { vehicleNumber, userId })
-
-  const failed = !raw || typeof raw !== 'object' || response.status >= 400 || /fail|error/i.test(String(raw.status || ''))
-  const data = failed ? null : mapApi2Fields(raw)
-  if (!data || !hasVehicleDetails(data)) {
-    return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
-  }
-  if (!data.REGN_NO) data.REGN_NO = vehicleNumber
-  return { found: true, data: toApi1Reply(data), charged: null }
 }
 
 // API 3 (ParzivalHub): POST { vehicle_number } with the key as a Bearer token. It replies
@@ -362,7 +158,7 @@ const API3_FIELDS = {
   NOC_DETAILS: 'noc_details',
   IS_COMMERCIAL: 'is_commercial'
 }
-const API3_DATE_FIELDS = [...API2_DATE_FIELDS, 'STATUS_AS_ON']
+const API3_DATE_FIELDS = [...RC_DATE_FIELDS, 'STATUS_AS_ON']
 
 const mapApi3Fields = (raw) => {
   const data = {}
@@ -750,107 +546,24 @@ const fetchChassisFromApi4 = async (chassisNumber, engineNumber) => {
   return { found: true, data: { chassisNumber, matches: matches.map(toApi1Reply) }, charged: null }
 }
 
-// API 5 (parzivalapi.online): GET /v1/vehicle?number=<no> with the key in the X-API-Key header.
-// It replies { success: true, api, charged, remaining, calls_left: { vehicle, hsrp }, data: { REGN_NO, ... } }
-// with data in the same field names this module sends, or { success: false, error, calls_left? } with
+// API 5 (parzivalapi.online), now used for HSRP (number plate) details only: GET /v1/hsrp?number=<no>
+// with the key in the X-API-Key header. It replies { success: true, api, charged, remaining,
+// calls_left: { vehicle, hsrp }, data: {...} } or { success: false, error, calls_left? } with
 // 400 bad number, 401 bad key, 402 no calls left, 404 no record, 429 over 60 a minute, 502 / 503 down.
-// Errors are never charged.
-const API5_BASE = 'https://api.parzivalapi.online/v1'
-const API5_URL = `${API5_BASE}/vehicle`
-// The same key also serves HSRP (number plate) details: GET /v1/hsrp?number=<no>, its own calls_left.hsrp
-const API5_HSRP_URL = `${API5_BASE}/hsrp`
-// ApiUsage rows: Vehicle Info calls left, HSRP calls left
-const API5_USAGE_PROVIDER = 'parzivalapi5'
+const API5_HSRP_URL = 'https://api.parzivalapi.online/v1/hsrp'
+// ApiUsage row: HSRP calls left
 const API5_HSRP_USAGE_PROVIDER = 'parzivalapi5hsrp'
 // At or below this many calls left the admin gets a "running low" alert, before lookups start failing
-const API5_LOW_CALLS = Number(process.env.PARZIVAL5_LOW_CALLS_ALERT) || 25
 const API5_HSRP_LOW_CALLS = Number(process.env.PARZIVAL5_HSRP_LOW_CALLS_ALERT) || 10
 const API5_APIS = {
-  vehicle: { usage: API5_USAGE_PROVIDER, low: API5_LOW_CALLS, alertKey: 'api5:low-balance', name: 'Vehicle Info' },
   hsrp: { usage: API5_HSRP_USAGE_PROVIDER, low: API5_HSRP_LOW_CALLS, alertKey: 'api5:hsrp-low-balance', name: 'HSRP' }
 }
 
-// Parzival can serve a key from its Kundan provider, which sends readable labels instead of API 1 names:
-// { 'Registration number', 'Owner name', 'Chassis number', ..., verification: { 'RC status', ... } }.
-// API 1 field <- Kundan label (any case); the top-level record wins over `verification`.
-const API5_KUNDAN_FIELDS = {
-  REGN_NO: ['registration number'],
-  OWNER_NAME: ['owner name'],
-  F_NAME: ['father/husband name'],
-  REGN_DT: ['registration date'],
-  REGN_UPTO: ['rc/fitness valid date'],
-  FIT_UPTO: ['rc/fitness valid date'],
-  CHASI_NO: ['chassis number'],
-  ENG_NO: ['engine number'],
-  MAKER_DESC: ['manufacturer / maker'],
-  MAKER_MODEL: ['model', 'model name'],
-  FUEL_DESC: ['fuel type'],
-  FUEL_NORMS: ['emission norms'],
-  COLOR: ['color', 'colour'],
-  SEATING_CAPACITY: ['seating capacity'],
-  FINANCER_DETAILS: ['finance status / financer'],
-  INSURANCE_COMP: ['insurance company'],
-  POLICY_NO: ['insurance policy number'],
-  INS_POLICY_NO: ['insurance policy number'],
-  INSURANCE_UPTO: ['insurance valid date'],
-  PUCC_NO: ['pucc number'],
-  PUCC_UPTO: ['pucc valid date'],
-  PUC_UPTO: ['pucc valid date'],
-  REGISTERED_AT: ['registering authority'],
-  STATUS: ['rc status']
-}
-
-const isKundanFormat = (raw) => Object.hasOwn(raw, 'Registration number') || Object.hasOwn(raw, 'Owner name')
-
-// Kundan reply -> the API 1 names mapApi5Fields reads. Dates stay 'YYYY-MM-DD' here; mapApi5Fields converts them.
-const fromKundanFields = (raw) => {
-  const verification = raw.verification && typeof raw.verification === 'object' ? raw.verification : {}
-  const byName = new Map()
-  for (const record of [verification, raw]) {
-    for (const [k, v] of Object.entries(record)) if (v === null || typeof v !== 'object') byName.set(k.trim().toLowerCase(), v)
-  }
-  const out = {}
-  for (const [field, names] of Object.entries(API5_KUNDAN_FIELDS)) {
-    const value = names.map((n) => byName.get(n)).find(isReal)
-    if (value !== undefined) out[field] = value
-  }
-  // 'On Cash' means no loan on the vehicle
-  if (/^on\s*cash$/i.test(String(out.FINANCER_DETAILS || '').trim())) delete out.FINANCER_DETAILS
-  // 'MH-12' -> state MH, RTO MH12
-  const rto = String(byName.get('rto / registering authority') ?? byName.get('rto') ?? '').match(/^([A-Za-z]{2})-?(\d+)/)
-  if (rto) {
-    out.STATE_CD = rto[1].toUpperCase()
-    out.RTO_CD = `${rto[1].toUpperCase()}${rto[2]}`
-  }
-  return out
-}
-
-const mapApi5Fields = (input) => {
-  const raw = isKundanFormat(input) ? fromKundanFields(input) : input
-  const data = {}
-  for (const field of API1_FIELDS) {
-    const value = raw[field]
-    if (value === undefined || value === null || /^(|na|n\/a|null|none|-)$/i.test(String(value).trim())) continue
-    data[field] = typeof value === 'string' ? value.trim().replace(/\s{2,}/g, ' ') : value
-  }
-  // 'Y' / 'N' (or true / false) -> 'TRUE' / 'FALSE', as the other APIs send it
-  const commercial = String(data.IS_COMMERCIAL ?? '').trim().toUpperCase()
-  if (['Y', 'YES', 'TRUE'].includes(commercial)) data.IS_COMMERCIAL = 'TRUE'
-  else if (['N', 'NO', 'FALSE'].includes(commercial)) data.IS_COMMERCIAL = 'FALSE'
-  if (data.CUBIC_CAPACITY !== undefined && Number.isFinite(Number(data.CUBIC_CAPACITY))) {
-    data.CUBIC_CAPACITY = Number(data.CUBIC_CAPACITY).toFixed(2)
-  }
-  const mfg = String(data.MANU_MONTH_YR || '').match(/^(\d{1,2})\/(\d{4})$/)
-  if (mfg) data.MANU_MONTH_YR = `${mfg[1].padStart(2, '0')}/${mfg[2]}`
-  for (const field of [...API3_DATE_FIELDS, 'PURCHASE_DT']) if (data[field]) data[field] = toApi1Date(data[field])
-  return data
-}
-
 /**
- * Every API 5 reply (success or 402) has calls_left for each of its APIs ({ vehicle, hsrp }); keep the
- * latest of both for the admin panel, and alert when the API that was just called runs low. Never throws.
+ * Every API 5 reply (success or 402) has calls_left; keep the latest HSRP count for the admin panel,
+ * and alert when it runs low. Never throws.
  */
-const recordApi5Usage = async (raw, { vehicleNumber, userId, api = 'vehicle' } = {}) => {
+const recordApi5Usage = async (raw, { vehicleNumber, userId, api = 'hsrp' } = {}) => {
   if (!raw || typeof raw !== 'object') return
   const left = { ...(raw.calls_left && typeof raw.calls_left === 'object' ? raw.calls_left : {}) }
   // `remaining` is the API that was called
@@ -888,43 +601,6 @@ const recordApi5Usage = async (raw, { vehicleNumber, userId, api = 'vehicle' } =
       await autoResolveAlerts(cfg.alertKey)
     }
   }
-}
-
-const fetchFromApi5 = async (vehicleNumber, { userId } = {}) => {
-  const apiKey = process.env.PARZIVAL5_API_KEY
-  if (!apiKey) throw new Error('API 5 is not set up (PARZIVAL5_API_KEY)')
-
-  // 502 / 503 (their data source down) are thrown by axios like a network error.
-  // Parzival's Kundan provider takes ~10s for a hit and ~26s for a miss (it waits up to 45s), so wait 60s.
-  const response = await axios.get(API5_URL, {
-    params: { number: vehicleNumber },
-    timeout: 60000,
-    validateStatus: (status) => status < 500,
-    headers: { 'X-API-Key': apiKey, Accept: 'application/json' }
-  })
-
-  const raw = response.data && typeof response.data === 'object' ? response.data : null
-  // Recorded before the error checks so a 402 "no calls left" still updates the count
-  await recordApi5Usage(raw, { vehicleNumber, userId, api: 'vehicle' })
-
-  if (!raw || !raw.success) {
-    // A bad key, no calls left or a rate limit is our problem, not the vehicle number
-    if ([401, 402, 403, 429].includes(response.status)) {
-      throw new ProviderError(`API 5 refused the request: HTTP ${response.status} ${raw?.error || ''}`.trim(), `HTTP_${response.status}`)
-    }
-    const message = response.status === 400
-      ? 'Invalid vehicle number. Please check registration number.'
-      : 'Vehicle details not found. Please check registration number.'
-    return { found: false, charged: false, message }
-  }
-
-  const data = raw.data && typeof raw.data === 'object' ? mapApi5Fields(raw.data) : null
-  const charged = raw.charged === undefined ? true : Boolean(Number(raw.charged))
-  if (!data || !hasVehicleDetails(data)) {
-    return { found: false, charged, message: 'Vehicle details not found. Please check registration number.' }
-  }
-  if (!data.REGN_NO) data.REGN_NO = vehicleNumber
-  return { found: true, data: toApi1Reply(data), charged }
 }
 
 // API 7 (Telegram basic details, clients.vehicleinfo.online): GET api.php?number=<no>&key=<key>.
@@ -973,7 +649,7 @@ const mapApi7Fields = (info, mobileLookup) => {
   if (isReal(mobile)) data.MOBILE_NO = String(mobile).trim()
   const variant = isReal(info.variant) ? String(info.variant).trim() : ''
   if (data.MAKER_MODEL && variant && !String(data.MAKER_MODEL).includes(variant)) data.MAKER_MODEL = `${data.MAKER_MODEL} ${variant}`
-  // 'CG12' -> state CG, RTO 12 (as API 2 sends it)
+  // 'CG12' -> state CG, RTO 12
   const rto = String(info.rtoCode || data.REGN_NO || '').match(/^([A-Za-z]{2})-?(\d+)/)
   if (rto) {
     data.STATE_CD = rto[1].toUpperCase()
@@ -1127,7 +803,7 @@ const API8_FIELDS = {
   IS_COMMERCIAL: ['is_commercial'],
   VEHICLE_SURRENDERED_TO_DEALER: ['vehicle_surrendered_to_dealer']
 }
-const API8_DATE_FIELDS = [...API2_DATE_FIELDS, 'STATUS_AS_ON']
+const API8_DATE_FIELDS = [...RC_DATE_FIELDS, 'STATUS_AS_ON']
 // A message that means our account / setup is the problem, not the vehicle number
 const API8_ACCOUNT_ERROR = /credential|ip address|production access|not enabled|wallet|balance|duplicate/i
 // Satmat fields that are request bookkeeping, not vehicle details (left out of EXTRA_DETAILS)
@@ -1374,7 +1050,7 @@ const API9_ALIASES = {
   PERMIT_VALID_UPTO: ['permitupto', 'permitvalidupto'],
   REGISTERED_AT: ['registeredat', 'rtoname', 'regauthority'],
   STATUS: ['rcstatus', 'vehiclestatus'],
-  // 'M-Cycle/Scooter' is the vehicle class (VAHAN's class description); API 5 sends the same text there
+  // 'M-Cycle/Scooter' is the vehicle class (VAHAN's class description)
   VEHICLE_CLASS: ['vehiclecategory', 'vehicleclass', 'vehicleclassdesc'],
   SEATING_CAPACITY: ['seatcapacity', 'seatingcapacity'],
   CUBIC_CAPACITY: ['cubiccapacity', 'enginecapacity', 'cc'],
@@ -1624,8 +1300,8 @@ const alertCodeOf = (err) => {
 }
 
 /**
- * One live lookup at a vehicle info provider: API 5 unless `provider` says 'api2', 'api3', 'api4' or
- * 'api7', 'api8' or 'api9', or a combined source (COMBINED: 'api24', 'api32', 'api47').
+ * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4', 'api8' or
+ * 'api9', or a combined source (COMBINED: 'api47').
  * Resolves to { found: true, data, charged } or { found: false, message, charged }, where
  * `charged` says whether the provider used one of our credits (null when it did not say).
  * When the provider fails (down, timeout, 5xx, bad key, empty wallet) an admin alert is raised
@@ -1635,8 +1311,8 @@ const alertCodeOf = (err) => {
 // Every console line printed during the lookup is saved with the vehicle no and who searched (admin Logs)
 const fetchVehicleInfo = (vehicleNumber, { userId, staffId, provider, via } = {}) =>
   withLogContext({ vehicleNumber, userId, staffId, via }, () => {
-    if (COMBINED[provider]) return fetchCombined(vehicleNumber, COMBINED[provider], { userId, via })
-    return lookupOne(PROVIDERS[provider] ? provider : 'api5', vehicleNumber, { userId, via })
+    if (COMBINED[provider]) return fetchSequential(vehicleNumber, COMBINED[provider], { userId, via })
+    return lookupOne(PROVIDERS[provider] ? provider : DEFAULT_PROVIDER, vehicleNumber, { userId, via })
   })
 
 // One provider, with its own admin alerts (see fetchVehicleInfo)
@@ -1669,35 +1345,8 @@ const lookupOne = async (source, vehicleNumber, { userId, via } = {}) => {
   }
 }
 
-// Combined sources: two providers asked at once, one reply. `base` gives the record; each `groups`
-// entry is taken whole from `extra` when `extra` has the group's first field; with `fillGaps`, any
-// other field `base` left empty is filled from `extra`. When one of the two finds nothing, fails or
-// (for `extra`) is too slow, the other one's reply is sent as it is, and each raises its own admin alerts.
+// Combined sources: two providers, one reply (see fetchSequential)
 const COMBINED = {
-  // API 2 has the full record (owner, mobile, chassis, engine, address) but its insurance / PUC /
-  // tax / fitness dates are often old; API 4 (PeriOne) has them up to date, for transport vehicles
-  // only. A whole group comes from API 4, so an old policy number never sits next to a new expiry.
-  api24: {
-    base: 'api2',
-    extra: 'api4',
-    groups: [
-      ['INSURANCE_UPTO', 'INSURANCE_COMP', 'POLICY_NO', 'INS_POLICY_NO'],
-      ['PUCC_UPTO', 'PUC_UPTO', 'PUCC_NO'],
-      ['TAX_UPTO'],
-      ['FIT_UPTO'],
-      ['STATUS']
-    ],
-    fillGaps: true,
-    // Private vehicles are not on API 4, so API 2's record is not held back long for it
-    extraWaitMs: Number(process.env.COMBINED_EXTRA_WAIT_MS) || 8000
-  },
-  // API 3 has every detail except the mobile number, which comes from API 2
-  api32: {
-    base: 'api3',
-    extra: 'api2',
-    groups: [['MOBILE_NO']],
-    fillGaps: false
-  },
   // Transport advanced: PeriOne (API 4) has the latest insurance / fitness / tax / PUC for transport
   // vehicles but not the other details (owner, mobile, chassis, address ...); API 7 has those. PeriOne
   // is asked first and API 7 only when PeriOne found the vehicle (a private vehicle, a miss or a
@@ -1707,7 +1356,6 @@ const COMBINED = {
   api47: {
     first: 'api4',
     then: 'api7',
-    sequential: true,
     groups: [
       ['INSURANCE_UPTO', 'INSURANCE_COMP', 'POLICY_NO', 'INS_POLICY_NO'],
       ['FIT_UPTO'],
@@ -1723,41 +1371,6 @@ const settle = (promise) => promise.then(
   (value) => ({ status: 'fulfilled', value }),
   (reason) => ({ status: 'rejected', reason })
 )
-
-// With `extraWaitMs`, once `base` has the vehicle `extra` gets at most that long more (ms), so a slow
-// extra never holds the reply back: the user then gets `base`'s record alone
-const fetchCombined = async (vehicleNumber, config, { userId, via } = {}) => {
-  if (config.sequential) return fetchSequential(vehicleNumber, config, { userId, via })
-  const { base, extra, groups, fillGaps, extraWaitMs } = config
-  const asked = settle(lookupOne(extra, vehicleNumber, { userId, via }))
-  const first = await settle(lookupOne(base, vehicleNumber, { userId, via }))
-  let timer
-  const second = extraWaitMs && first.status === 'fulfilled' && first.value.found
-    ? await Promise.race([
-      asked,
-      new Promise((resolve) => { timer = setTimeout(() => resolve({ status: 'fulfilled', value: { found: false } }), extraWaitMs) })
-    ])
-    : await asked
-  clearTimeout(timer)
-  const main = first.status === 'fulfilled' && first.value.found ? first.value : null
-  const more = second.status === 'fulfilled' && second.value.found ? second.value : null
-
-  if (!main && !more) {
-    // Nothing found: when one of them could not be asked, say the service is unavailable
-    const failed = [first, second].find((r) => r.status === 'rejected')
-    if (failed) throw failed.reason
-    return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
-  }
-  // `charged` follows the provider whose record is sent (API 3 says when a search was free)
-  if (!main || !more) return main || more
-
-  const data = { ...main.data }
-  for (const group of groups) {
-    if (filled(more.data[group[0]])) for (const field of group) data[field] = more.data[field]
-  }
-  if (fillGaps) for (const field of API1_FIELDS) if (!filled(data[field]) && filled(more.data[field])) data[field] = more.data[field]
-  return { found: true, data, charged: main.charged, servedBy: [base, extra] }
-}
 
 // `first` is asked first and `then` only when `first` found the vehicle. `first` finding nothing or
 // failing is the answer (its "not found", or "unavailable"); `then` finding nothing or failing sends
@@ -1779,13 +1392,11 @@ const fetchSequential = async (vehicleNumber, { first, then, groups }, { userId,
 }
 
 const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
-  if (provider === 'api2') return fetchFromApi2(vehicleNumber, { userId })
   if (provider === 'api3') return fetchFromApi3(vehicleNumber, { userId })
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
-  if (provider === 'api7') return fetchFromApi7(vehicleNumber, { userId })
   if (provider === 'api8') return fetchFromApi8(vehicleNumber)
   if (provider === 'api9') return fetchFromApi9(vehicleNumber)
-  return fetchFromApi5(vehicleNumber, { userId })
+  return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, API2_USAGE_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi2Fields, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, DEFAULT_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }

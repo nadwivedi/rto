@@ -57,7 +57,7 @@ number as JSON, in seconds.
     "TAX_UPTO": "31-Mar-2027",
     "BLACKLIST_STATUS": "NA"
   },
-  "source": "rtosarthi_api5",
+  "source": "rtosarthi_api7",
   "usage": { "limit": 1000, "used": 101, "remaining": 899 }
 }
 
@@ -68,9 +68,8 @@ number as JSON, in seconds.
    ▸ usage.remaining = calls you have left
    ▸ Only successful calls use your limit
    ▸ source = which RTO Sarthi API served
-     the call (rtosarthi_api5, _api2,
-     _api3, _api4, _api24, _api32, _api7,
-     _api47, _api8 or _api9). The data
+     the call (rtosarthi_api3, _api4,
+     _api7, _api47, _api8 or _api9). The data
      fields are
      the same for all.
 
@@ -111,11 +110,11 @@ number as JSON, in seconds.
    IS_COMMERCIAL ...... TRUE = transport
    PURCHASE_DT ........ Purchase date
    SALE_AMT ........... Sale amount (Rs)
-   VEHICLE_AGE ........ Vehicle age (API 2)
-   CLAIM_MADE ......... Insurance claim made, Yes / No (API 2)
-   PREV_NCB ........... Previous NCB % (API 2)
-   RTO_ADDRESS ........ RTO office address (API 2)
-   RTO_PHONE .......... RTO office phone (API 2)
+   VEHICLE_AGE ........ Vehicle age (usually NA)
+   CLAIM_MADE ......... Insurance claim made, Yes / No (usually NA)
+   PREV_NCB ........... Previous NCB % (usually NA)
+   RTO_ADDRESS ........ RTO office address (usually NA)
+   RTO_PHONE .......... RTO office phone (usually NA)
 
 
 ━━ 5. ERRORS ━━━━━━━━━━━━━━━━━━━━━━━━━━

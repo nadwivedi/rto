@@ -171,29 +171,21 @@ const ApiUsage = () => {
 
             {!appOnly && (
             <p className='mb-3 text-[11px] text-gray-500'>
-              API key calls · today: API 5 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api5Today)}</span>
-              {' · '}API 2 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api2Today)}</span>
-              {' · '}Parzival API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api3Today)}</span>
+              API key calls · today: Parzival API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api3Today)}</span>
               {' · '}PeriOne API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api4Today)}</span>
-              {' · '}API 2 + 4 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api24Today)}</span>
-              {' · '}API 3 + 2 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api32Today)}</span>
               {' · '}API 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api7Today)}</span>
               {' · '}PeriOne + API 7 (transport advanced) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api47Today)}</span>
               {' · '}API 8 (Satmat) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api8Today)}</span>
               {' · '}API 9 (RechargeKit) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api9Today)}</span>
-              {' · last 28 days: '}API 5 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api5Last28)}</span>
-              {' · '}API 2 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api2Last28)}</span>
-              {' · '}Parzival API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api3Last28)}</span>
+              {' · last 28 days: '}Parzival API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api3Last28)}</span>
               {' · '}PeriOne API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api4Last28)}</span>
-              {' · '}API 2 + 4 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api24Last28)}</span>
-              {' · '}API 3 + 2 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api32Last28)}</span>
               {' · '}API 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api7Last28)}</span>
               {' · '}PeriOne + API 7 (transport advanced) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api47Last28)}</span>
               {' · '}API 8 (Satmat) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api8Last28)}</span>
               {' · '}API 9 (RechargeKit) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api9Last28)}</span>
               {' · '}App <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.appLast28)}</span>
-              {/* Calls API 1 (Nikhil API, now removed) served before it was replaced by API 5 */}
-              {usage?.totals?.api1Last28 > 0 && <>{' · '}old API 1 <span className='font-semibold text-gray-800'>{formatNumber(usage.totals.api1Last28)}</span></>}
+              {/* Calls served by the removed APIs (API 1, API 2, API 5, API 2 + 4, API 3 + 2) before they went */}
+              {usage?.totals?.api1Last28 > 0 && <>{' · '}removed APIs <span className='font-semibold text-gray-800'>{formatNumber(usage.totals.api1Last28)}</span></>}
             </p>
             )}
 
@@ -208,12 +200,8 @@ const ApiUsage = () => {
                       <th className={`${th} text-left`}>Day</th>
                       <th className={`${th} text-right`}>App</th>
                       {chassisKeys && <th className={`${th} text-right`} title='Calls made with Chassis to RC API keys'>API keys</th>}
-                      {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 5 (and by the removed API 1 before it)'>API 5</th>}
-                      {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 2'>API 2</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 3 – Parzival API'>Parzival</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 4 – PeriOne API'>PeriOne</th>}
-                      {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 2 + API 4 together'>API 2+4</th>}
-                      {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 3 + API 2 together'>API 3+2</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 7 – Telegram basic details'>API 7</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by PeriOne + API 7 (transport advanced)'>PeriOne + API 7</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 8 – Satmat API'>API 8</th>}
@@ -231,12 +219,8 @@ const ApiUsage = () => {
                         </td>
                         <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.appCount)}</td>
                         {chassisKeys && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.keyCount)}</td>}
-                        {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber((day.api5Count || 0) + (day.api1Count || 0))}</td>}
-                        {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api2Count)}</td>}
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api3Count)}</td>}
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api4Count)}</td>}
-                        {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api24Count)}</td>}
-                        {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api32Count)}</td>}
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api7Count)}</td>}
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api47Count)}</td>}
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api8Count)}</td>}

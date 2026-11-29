@@ -606,9 +606,9 @@ const shiftDate = (iso, days) => {
 
 // API key calls that used the key's limit. Calls logged before `charged` existed count when they returned details.
 const CHARGED_KEY_CALL = { $or: [{ charged: true }, { charged: { $exists: false }, success: true }] }
-// 'rtosarthi_api3' -> 'api3', 'rtosarthi_api5' -> 'api5', ...; anything unknown counts as the removed API 1
-// (old calls only - its keys now use API 5)
-const sourceApi = (source) => ({ rtosarthi_api2: 'api2', rtosarthi_api5: 'api5', rtosarthi_api3: 'api3', rtosarthi_api4: 'api4', rtosarthi_api24: 'api24', rtosarthi_api32: 'api32', rtosarthi_api7: 'api7', rtosarthi_api47: 'api47', rtosarthi_api8: 'api8', rtosarthi_api9: 'api9' })[source] || 'api1'
+// 'rtosarthi_api3' -> 'api3', ...; anything else ('api1' here) is a removed API: API 1, API 2, API 5,
+// API 2 + 4 or API 3 + 2 (old calls only - their keys now use API 7)
+const sourceApi = (source) => ({ rtosarthi_api3: 'api3', rtosarthi_api4: 'api4', rtosarthi_api7: 'api7', rtosarthi_api47: 'api47', rtosarthi_api8: 'api8', rtosarthi_api9: 'api9' })[source] || 'api1'
 
 // How many searches were actually made, by app users (RC search) and by API keys:
 // day-wise for the last 28 days, and per user / per key for today / 7 / 28 days
@@ -642,10 +642,10 @@ exports.getUsage = async (req, res) => {
     const dayMap = new Map()
     for (let i = 0; i < 28; i++) {
       const date = shiftDate(today, -i)
-      dayMap.set(date, { date, count: 0, appCount: 0, keyCount: 0, api1Count: 0, api5Count: 0, api2Count: 0, api3Count: 0, api4Count: 0, api24Count: 0, api32Count: 0, api7Count: 0, api47Count: 0, api8Count: 0, api9Count: 0, users: 0, keys: 0, keyIds: new Set() })
+      dayMap.set(date, { date, count: 0, appCount: 0, keyCount: 0, api1Count: 0, api3Count: 0, api4Count: 0, api7Count: 0, api47Count: 0, api8Count: 0, api9Count: 0, users: 0, keys: 0, keyIds: new Set() })
     }
 
-    const totals = { today: 0, last7: 0, last28: 0, appLast28: 0, keyLast28: 0, api1Last28: 0, api5Last28: 0, api2Last28: 0, api3Last28: 0, api4Last28: 0, api24Last28: 0, api32Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0, api1Today: 0, api5Today: 0, api2Today: 0, api3Today: 0, api4Today: 0, api24Today: 0, api32Today: 0, api7Today: 0, api47Today: 0, api8Today: 0, api9Today: 0 }
+    const totals = { today: 0, last7: 0, last28: 0, appLast28: 0, keyLast28: 0, api1Last28: 0, api3Last28: 0, api4Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0, api1Today: 0, api3Today: 0, api4Today: 0, api7Today: 0, api47Today: 0, api8Today: 0, api9Today: 0 }
     // Adds one day's count to the day, the totals and the user / key row it belongs to
     const add = (map, id, base, row, kind) => {
       const day = dayMap.get(row.date)
@@ -655,7 +655,7 @@ exports.getUsage = async (req, res) => {
         const api = sourceApi(row.source)
         day.keyCount += row.count
         day[`${api}Count`] += row.count
-        // A key can have API 1 and API 2 calls on the same day; count it once
+        // A key can have calls from two APIs on the same day; count it once
         if (!day.keyIds.has(id)) {
           day.keyIds.add(id)
           day.keys += 1
@@ -669,7 +669,7 @@ exports.getUsage = async (req, res) => {
         totals.appLast28 += row.count
       }
 
-      if (!map.has(id)) map.set(id, { ...base, today: 0, last7: 0, last28: 0, api1Last28: 0, api5Last28: 0, api2Last28: 0, api3Last28: 0, api4Last28: 0, api24Last28: 0, api32Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0 })
+      if (!map.has(id)) map.set(id, { ...base, today: 0, last7: 0, last28: 0, api1Last28: 0, api3Last28: 0, api4Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0 })
       const usage = map.get(id)
       if (kind === 'key') usage[`${sourceApi(row.source)}Last28`] += row.count
       usage.last28 += row.count
@@ -749,7 +749,7 @@ exports.getUsage = async (req, res) => {
               ...usage,
               name: key?.name,
               active: key ? key.active : false,
-              provider: key?.provider || 'api5',
+              provider: key?.provider || 'api7',
               userName: key?.userId?.name || '',
               callLimit: key?.callLimit || 0,
               callCount: key?.callCount || 0,

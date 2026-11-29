@@ -9,7 +9,7 @@ const crypto = require('crypto')
 const { logError, getUserFriendlyError, getSimplifiedTimestamp } = require('../utils/errorLogger')
 const { recordActivity, snapshot, diffSnapshots } = require('../utils/activityLog')
 const { backupAndCleanUserData } = require('../utils/userDataClean')
-const { PROVIDERS, API2_USAGE_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER } = require('../utils/vehicleInfoProvider')
+const { PROVIDERS, DEFAULT_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER } = require('../utils/vehicleInfoProvider')
 
 // '' / null clears a money field, a number >= 0 sets it, anything else is ignored (returns false)
 const parseMoney = (value) => {
@@ -97,7 +97,7 @@ const USER_FIELDS = [
   { key: 'features.chassisToRc', label: 'Feature: Chassis to RC Search' }
 ]
 
-// Point every user's RC searches at one API, e.g. all to API 5 while API 2 is down
+// Point every user's RC searches at one API, e.g. all to API 3 while API 7 is down
 exports.setAllRcProvider = async (req, res) => {
   try {
     const { provider } = req.body || {}
@@ -105,8 +105,8 @@ exports.setAllRcProvider = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please choose one of the vehicle info APIs' })
     }
 
-    // Users saved before the rcProvider field existed use API 2
-    const filter = provider === 'api2' ? { rcProvider: { $exists: true, $ne: 'api2' } } : { rcProvider: { $ne: provider } }
+    // Users saved before the rcProvider field existed use API 7 (moved there at startup)
+    const filter = provider === DEFAULT_PROVIDER ? { rcProvider: { $exists: true, $ne: DEFAULT_PROVIDER } } : { rcProvider: { $ne: provider } }
     const result = await User.updateMany(filter, { $set: { rcProvider: provider } })
     const changed = result.modifiedCount || 0
 
@@ -885,13 +885,9 @@ exports.getUserStatistics = async (req, res) => {
     const totalUsers = await User.countDocuments()
     const activeUsers = await User.countDocuments({ isActive: true })
     const inactiveUsers = await User.countDocuments({ isActive: false })
-    // Users without rcProvider use API 2
-    const rcApi5Users = await User.countDocuments({ rcProvider: 'api5' })
+    // Users without rcProvider use API 7
     const rcApi3Users = await User.countDocuments({ rcProvider: 'api3' })
     const rcApi4Users = await User.countDocuments({ rcProvider: 'api4' })
-    const rcApi24Users = await User.countDocuments({ rcProvider: 'api24' })
-    const rcApi32Users = await User.countDocuments({ rcProvider: 'api32' })
-    const rcApi7Users = await User.countDocuments({ rcProvider: 'api7' })
     const rcApi47Users = await User.countDocuments({ rcProvider: 'api47' })
     const rcApi8Users = await User.countDocuments({ rcProvider: 'api8' })
     const rcApi9Users = await User.countDocuments({ rcProvider: 'api9' })
@@ -923,13 +919,9 @@ exports.getUserStatistics = async (req, res) => {
         total: totalUsers,
         active: activeUsers,
         inactive: inactiveUsers,
-        rcApi5: rcApi5Users,
-        rcApi2: totalUsers - rcApi5Users - rcApi3Users - rcApi4Users - rcApi24Users - rcApi32Users - rcApi7Users - rcApi47Users - rcApi8Users - rcApi9Users,
         rcApi3: rcApi3Users,
         rcApi4: rcApi4Users,
-        rcApi24: rcApi24Users,
-        rcApi32: rcApi32Users,
-        rcApi7: rcApi7Users,
+        rcApi7: totalUsers - rcApi3Users - rcApi4Users - rcApi47Users - rcApi8Users - rcApi9Users,
         rcApi47: rcApi47Users,
         rcApi8: rcApi8Users,
         rcApi9: rcApi9Users,
@@ -1186,84 +1178,12 @@ exports.getRevenueDashboard = async (req, res) => {
   }
 }
 
-// API 2 plan: searches bought in total, for the used / left on the panel (API 2 reports the searches
-// used, total_searches, on every reply). Body: { add } to add newly bought searches on top of the
-// plan (e.g. +10000), or { totalLimit } to set the total; optional note.
-exports.setApi2Plan = async (req, res) => {
-  try {
-    const { add, totalLimit, note } = req.body || {}
-    const adding = add !== undefined && add !== null && add !== ''
-    const value = Number(adding ? add : totalLimit)
-    if (!Number.isInteger(value) || value < 1) {
-      return res.status(400).json({
-        success: false,
-        message: adding ? 'Enter the API 2 searches you bought (a whole number, at least 1)' : 'Enter the total API 2 searches bought (a whole number, at least 1)'
-      })
-    }
-    const before = await ApiUsage.findOne({ provider: API2_USAGE_PROVIDER }).lean()
-    const newTotal = adding ? (before?.totalLimit || 0) + value : value
-    const entry = { type: adding ? 'add' : 'set', quantity: value, totalAfter: newTotal, at: new Date() }
-    if (note && String(note).trim()) entry.note = String(note).trim().slice(0, 200)
-    const doc = await ApiUsage.findOneAndUpdate(
-      { provider: API2_USAGE_PROVIDER },
-      {
-        $set: { totalLimit: newTotal, ...(before?.used != null ? { remaining: newTotal - before.used } : {}) },
-        $push: { planHistory: entry }
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    ).lean()
-    recordActivity(req, {
-      action: 'update',
-      entity: 'api_usage',
-      entityName: 'API 2 plan',
-      summary: adding ? `Added ${value} API 2 searches (plan ${before?.totalLimit || 0} -> ${newTotal})` : `API 2 plan set to ${newTotal} searches`,
-      changes: [{ field: 'API 2 searches bought', from: before?.totalLimit ?? null, to: newTotal }]
-    })
-    const leftText = doc.used != null ? `, ${doc.used} used, ${newTotal - doc.used} left` : ''
-    res.json({
-      success: true,
-      message: adding ? `Added ${value} API 2 searches. Plan now ${newTotal}${leftText}.` : `API 2 plan set to ${newTotal}${leftText}.`
-    })
-  } catch (error) {
-    logError(error, req)
-    res.status(500).json({ success: false, message: 'Failed to save the API 2 plan' })
-  }
-}
-
-// Vehicle (RC details) API quota for the admin panel: API 5's calls left and API 3's wallet.
+// Vehicle API quota for the admin panel: API 5's HSRP calls left, API 3's wallet and API 7's credits.
 // The providers only report these on a search response, so this is the snapshot
 // from the most recent search - it is never fetched live (that would spend a credit).
 exports.getRcApiUsage = async (req, res) => {
   try {
-    // API 5 (parzivalapi.online): Vehicle Info calls left, from its last reply
-    const api5 = await ApiUsage.findOne({ provider: API5_USAGE_PROVIDER }).lean()
-    const usage = api5
-      ? {
-          totalLimit: null,
-          used: null,
-          remaining: api5.remaining ?? null,
-          lastCharge: api5.lastCharge ?? null,
-          checkedAt: api5.checkedAt || api5.updatedAt || null,
-          lastVehicleNumber: api5.lastVehicleNumber || null
-        }
-      : null
-
-    // API 2: searches used on our key (from its replies) against the plan size the admin entered
-    const api2 = await ApiUsage.findOne({ provider: API2_USAGE_PROVIDER }).lean()
-    const api2Usage = api2
-      ? {
-          used: api2.used ?? null,
-          totalLimit: api2.totalLimit ?? null,
-          remaining: api2.totalLimit > 0 && api2.used != null ? api2.totalLimit - api2.used : null,
-          avgResponseMs: api2.avgResponseMs ?? null,
-          lastResponseMs: api2.lastResponseMs ?? null,
-          checkedAt: api2.checkedAt || api2.updatedAt || null,
-          lastVehicleNumber: api2.lastVehicleNumber || null,
-          planHistory: (api2.planHistory || []).slice(-20).reverse()
-        }
-      : null
-
-    // API 5 HSRP calls left (same key, its own counter)
+    // API 5 HSRP calls left (parzivalapi.online)
     const api5Hsrp = await ApiUsage.findOne({ provider: API5_HSRP_USAGE_PROVIDER }).lean()
     const hsrpUsage = api5Hsrp
       ? {
@@ -1354,8 +1274,6 @@ exports.getRcApiUsage = async (req, res) => {
     res.json({
       success: true,
       data: {
-        usage,
-        api2Usage,
         hsrpUsage,
         hsrpAllocation: { users: hsrpAllocation?.users || 0, allocatedRemaining: hsrpAllocation?.allocatedRemaining || 0 },
         api3Usage,

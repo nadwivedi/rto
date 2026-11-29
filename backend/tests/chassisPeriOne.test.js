@@ -103,7 +103,7 @@ beforeEach(() => {
   alerts.length = 0
   calls.length = 0
   sent = null
-  keyDoc = { _id: 'k1', key: 'rts_chassis', name: 'Demo', product: 'chassis', active: true, callLimit: 5, callCount: 0, provider: 'api5' }
+  keyDoc = { _id: 'k1', key: 'rts_chassis', name: 'Demo', product: 'chassis', active: true, callLimit: 5, callCount: 0, provider: 'api7' }
 })
 
 test('PeriOne is the chassis API by default and needs the engine number', () => {

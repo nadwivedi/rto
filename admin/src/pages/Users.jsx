@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { SlidersHorizontal, X, MoreVertical, Pencil, ExternalLink, CreditCard, Ban, CheckCircle, Eraser, Trash2 } from 'lucide-react'
 import RcApiUsageCard from '../components/RcApiUsageCard'
 import SearchSelect from '../components/SearchSelect'
-import { PROVIDER_OPTIONS, providerLabel, providerOption } from '../components/apiProviders'
+import { PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 const FRONTEND_URL = import.meta.env.VITE_FRONTEND_URL || 'https://app.rtosarthi.com'
@@ -298,7 +298,7 @@ const Users = () => {
     features_saveVehicleRecords: false,
     features_hsrp: false,
     features_chassisToRc: false,
-    rcProvider: 'api2',
+    rcProvider: DEFAULT_PROVIDER,
     rcSearchLimit: 0,
     rcSearchCount: 0,
     hsrpSearchLimit: 0,
@@ -362,7 +362,7 @@ const Users = () => {
     }
   }, [])
 
-  // Point every user's RC searches at one API, e.g. all to API 5 while API 2 is down
+  // Point every user's RC searches at one API, e.g. all to API 3 while API 7 is down
   const switchAllRcProvider = async (provider) => {
     if (!confirm(`Switch RC Details of ALL users to ${providerLabel(provider)}? Every app user's searches will go to ${providerLabel(provider)} until you change it.`)) return
     try {
@@ -603,7 +603,7 @@ const Users = () => {
         setShowFeatures(false)
         setIsEditMode(false)
         setEditingUserId(null)
-        setFormData({ name: '', mobile1: '', mobile2: '', email: '', address: '', state: '', rto: '', billName: '', billDescription: '', planType: 'lifetime', subscriptionExpiresAt: '', yearlyPrice: '', lifetimeFee: '', paidAmount: '', password: '', features_greenTax: false, features_professionalTax: false, features_autoCreateRC: false, features_expandAdditionalDetails: false, features_moneyReceived: false, features_rcDetails: false, features_forms: false, features_form23: false, features_tempRc: false, features_nlParticular: false, features_saveVehicleRecords: false, features_hsrp: false, features_chassisToRc: false, rcProvider: 'api2', rcSearchLimit: 0, rcSearchCount: 0, hsrpSearchLimit: 0, hsrpSearchCount: 0, chassisSearchLimit: 0, chassisSearchCount: 0, paymentScreenshots: [], referredBy: '', referralCommission: '' })
+        setFormData({ name: '', mobile1: '', mobile2: '', email: '', address: '', state: '', rto: '', billName: '', billDescription: '', planType: 'lifetime', subscriptionExpiresAt: '', yearlyPrice: '', lifetimeFee: '', paidAmount: '', password: '', features_greenTax: false, features_professionalTax: false, features_autoCreateRC: false, features_expandAdditionalDetails: false, features_moneyReceived: false, features_rcDetails: false, features_forms: false, features_form23: false, features_tempRc: false, features_nlParticular: false, features_saveVehicleRecords: false, features_hsrp: false, features_chassisToRc: false, rcProvider: DEFAULT_PROVIDER, rcSearchLimit: 0, rcSearchCount: 0, hsrpSearchLimit: 0, hsrpSearchCount: 0, chassisSearchLimit: 0, chassisSearchCount: 0, paymentScreenshots: [], referredBy: '', referralCommission: '' })
     fetchUsers()
     fetchStateCounts()
       } else {
@@ -651,7 +651,7 @@ const Users = () => {
       features_saveVehicleRecords: user.features?.saveVehicleRecords ?? false,
       features_hsrp: user.features?.hsrp ?? false,
       features_chassisToRc: user.features?.chassisToRc ?? false,
-      rcProvider: providerOption(user.rcProvider, 'api2').value,
+      rcProvider: selectableProvider(user.rcProvider),
       rcSearchLimit: user.rcSearchLimit ?? 0,
       rcSearchCount: user.rcSearchCount ?? 0,
       hsrpSearchLimit: user.hsrpSearchLimit ?? 0,
@@ -669,7 +669,7 @@ const Users = () => {
     setIsEditMode(false)
     setEditingUserId(null)
     setError('')
-    setFormData({ name: '', mobile1: '', mobile2: '', email: '', address: '', state: '', rto: '', billName: '', billDescription: '', planType: 'lifetime', subscriptionExpiresAt: '', yearlyPrice: '', lifetimeFee: '', paidAmount: '', password: '', features_greenTax: false, features_professionalTax: false, features_autoCreateRC: false, features_expandAdditionalDetails: false, features_moneyReceived: false, features_rcDetails: false, features_forms: false, features_form23: false, features_tempRc: false, features_nlParticular: false, features_saveVehicleRecords: false, features_hsrp: false, features_chassisToRc: false, rcProvider: 'api2', rcSearchLimit: 0, rcSearchCount: 0, hsrpSearchLimit: 0, hsrpSearchCount: 0, chassisSearchLimit: 0, chassisSearchCount: 0, paymentScreenshots: [], referredBy: '', referralCommission: '' })
+    setFormData({ name: '', mobile1: '', mobile2: '', email: '', address: '', state: '', rto: '', billName: '', billDescription: '', planType: 'lifetime', subscriptionExpiresAt: '', yearlyPrice: '', lifetimeFee: '', paidAmount: '', password: '', features_greenTax: false, features_professionalTax: false, features_autoCreateRC: false, features_expandAdditionalDetails: false, features_moneyReceived: false, features_rcDetails: false, features_forms: false, features_form23: false, features_tempRc: false, features_nlParticular: false, features_saveVehicleRecords: false, features_hsrp: false, features_chassisToRc: false, rcProvider: DEFAULT_PROVIDER, rcSearchLimit: 0, rcSearchCount: 0, hsrpSearchLimit: 0, hsrpSearchCount: 0, chassisSearchLimit: 0, chassisSearchCount: 0, paymentScreenshots: [], referredBy: '', referralCommission: '' })
   }
 
   const openDeleteModal = (user) => {
@@ -990,10 +990,10 @@ const Users = () => {
   }
 
   // Which API this user's RC searches go to, shown next to the name for everyone with RC Details on
-  // (no rcProvider saved = API 2)
+  // (no rcProvider saved = API 7)
   const renderApiChip = (user, extra = '') => {
     if (!user.features?.rcDetails) return null
-    const p = providerOption(user.rcProvider, 'api2')
+    const p = providerOption(user.rcProvider)
     return (
       <span
         className={`${extra} inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wide whitespace-nowrap ${p.tag}`}
@@ -1097,12 +1097,12 @@ const Users = () => {
           <div>
             <p className='text-sm font-semibold text-gray-800'>RC Details API for app users</p>
             <p className='text-xs text-gray-500 mt-0.5'>
-              {stats.rcApi5 || 0} on API 5 · {stats.rcApi2 ?? stats.total} on API 2 · {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi24 || 0} on API 2 + 4 · {stats.rcApi32 || 0} on API 3 + 2 · {stats.rcApi7 || 0} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Satmat) · {stats.rcApi9 || 0} on API 9 (RechargeKit). Switch every user at once when one API is down, or change one user in Edit.
+              {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi7 ?? stats.total} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Satmat) · {stats.rcApi9 || 0} on API 9 (RechargeKit). Switch every user at once when one API is down, or change one user in Edit.
             </p>
           </div>
           <div className='flex flex-wrap gap-2'>
             {PROVIDER_OPTIONS.map((p) => {
-              const counts = { api5: stats.rcApi5 || 0, api2: stats.rcApi2 ?? stats.total, api3: stats.rcApi3 || 0, api4: stats.rcApi4 || 0, api24: stats.rcApi24 || 0, api32: stats.rcApi32 || 0, api7: stats.rcApi7 || 0, api47: stats.rcApi47 || 0, api8: stats.rcApi8 || 0, api9: stats.rcApi9 || 0 }
+              const counts = { api3: stats.rcApi3 || 0, api4: stats.rcApi4 || 0, api7: stats.rcApi7 ?? stats.total, api47: stats.rcApi47 || 0, api8: stats.rcApi8 || 0, api9: stats.rcApi9 || 0 }
               const already = counts[p.value] === stats.total
               return (
                 <button

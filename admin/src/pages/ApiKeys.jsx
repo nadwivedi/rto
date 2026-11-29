@@ -5,7 +5,7 @@ import { Pencil, Power, Trash2 } from 'lucide-react'
 import ApiKeyDeleteModal from '../components/ApiKeyDeleteModal'
 import RowMenu from '../components/RowMenu'
 import ShareApiDocButton from '../components/ShareApiDocButton'
-import { PROVIDER_OPTIONS, providerLabel, providerOption } from '../components/apiProviders'
+import { PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 
@@ -23,7 +23,7 @@ const KEY_PRODUCTS = [
   { value: 'rc', label: 'Vehicle RC', note: 'Vehicle number → RC details (/api/v1/vehicle-info)' },
   { value: 'chassis', label: 'Chassis to RC', note: 'Chassis + engine number → vehicle details (/api/v1/chassis-info)' }
 ]
-const EMPTY_CREATE = { name: '', contactMobile: '', contactEmail: '', userId: '', website: '', note: '', provider: 'api5', product: 'rc' }
+const EMPTY_CREATE = { name: '', contactMobile: '', contactEmail: '', userId: '', website: '', note: '', provider: DEFAULT_PROVIDER, product: 'rc' }
 
 const Tile = ({ label, value, sub }) => (
   <div className='bg-white rounded-xl border border-gray-100 p-2.5 sm:p-4 shadow-sm'>
@@ -118,7 +118,7 @@ const ApiKeys = () => {
     }
   }
 
-  // Point every key at one API, e.g. all to API 2 while API 5 is down
+  // Point every key at one API, e.g. all to API 3 while API 7 is down
   const switchAllProvider = async (provider) => {
     if (!confirm(`Switch ALL API keys to ${providerLabel(provider)}? Every customer's calls will go to ${providerLabel(provider)} until you change it.`)) return
     try {
@@ -149,7 +149,7 @@ const ApiKeys = () => {
       contactMobile: apiKey.contactMobile || '',
       contactEmail: apiKey.contactEmail || '',
       userId: apiKey.userId?._id || '',
-      provider: apiKey.provider || 'api5',
+      provider: selectableProvider(apiKey.provider),
       product: apiKey.product || 'rc',
       website: apiKey.website || '',
       note: apiKey.note || ''
@@ -246,12 +246,12 @@ const ApiKeys = () => {
           <div>
             <p className='text-sm font-semibold text-gray-800'>Vehicle data source for all Vehicle RC keys</p>
             <p className='text-xs text-gray-500 mt-0.5'>
-              {formatNumber(totals.api5 || 0)} on API 5 · {formatNumber(totals.api2 || 0)} on API 2 · {formatNumber(totals.api3 || 0)} on Parzival API · {formatNumber(totals.api4 || 0)} on PeriOne API (transport only) · {formatNumber(totals.api24 || 0)} on API 2 + 4 · {formatNumber(totals.api32 || 0)} on API 3 + 2 · {formatNumber(totals.api7 || 0)} on API 7 · {formatNumber(totals.api47 || 0)} on PeriOne + API 7 (transport advanced) · {formatNumber(totals.api8 || 0)} on API 8 (Satmat) · {formatNumber(totals.api9 || 0)} on API 9 (RechargeKit). Switch every key at once when one API is down.
+              {formatNumber(totals.api3 || 0)} on Parzival API · {formatNumber(totals.api4 || 0)} on PeriOne API (transport only) · {formatNumber(totals.api7 || 0)} on API 7 · {formatNumber(totals.api47 || 0)} on PeriOne + API 7 (transport advanced) · {formatNumber(totals.api8 || 0)} on API 8 (Satmat) · {formatNumber(totals.api9 || 0)} on API 9 (RechargeKit). Switch every key at once when one API is down.
             </p>
           </div>
           <div className='flex flex-wrap gap-2'>
             {PROVIDER_OPTIONS.map((p) => {
-              const counts = { api5: totals.api5 || 0, api2: totals.api2 || 0, api3: totals.api3 || 0, api4: totals.api4 || 0, api24: totals.api24 || 0, api32: totals.api32 || 0, api7: totals.api7 || 0, api47: totals.api47 || 0, api8: totals.api8 || 0, api9: totals.api9 || 0 }
+              const counts = { api3: totals.api3 || 0, api4: totals.api4 || 0, api7: totals.api7 || 0, api47: totals.api47 || 0, api8: totals.api8 || 0, api9: totals.api9 || 0 }
               const already = counts[p.value] === totals.keys - (totals.chassisKeys || 0)
               return (
                 <button
@@ -319,7 +319,7 @@ const ApiKeys = () => {
                               Chassis to RC
                             </span>
                           )}
-                          {k.product !== 'chassis' && k.provider && k.provider !== 'api5' && (
+                          {k.product !== 'chassis' && k.provider && k.provider !== DEFAULT_PROVIDER && (
                             <span className={`ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${providerOption(k.provider).tag}`}>
                               {providerOption(k.provider).short}
                             </span>

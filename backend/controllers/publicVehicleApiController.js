@@ -8,7 +8,8 @@ const {
   cleanEngineNumber,
   chassisNeedsEngine,
   chassisProvider,
-  PROVIDERS
+  PROVIDERS,
+  DEFAULT_PROVIDER
 } = require('../utils/vehicleInfoProvider')
 
 const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -68,7 +69,7 @@ const withApiKey = (product, run) => async (req, res) => {
 
   // Which of our APIs served the call, sent back on every reply and saved in the log
   // (Chassis keys: the Chassis to RC API, 'rtosarthi_api4' PeriOne or 'rtosarthi_api3' ParzivalHub)
-  const source = product === 'chassis' ? `rtosarthi_${chassisProvider()}` : `rtosarthi_${PROVIDERS[apiKey.provider] ? apiKey.provider : 'api5'}`
+  const source = product === 'chassis' ? `rtosarthi_${chassisProvider()}` : `rtosarthi_${PROVIDERS[apiKey.provider] ? apiKey.provider : DEFAULT_PROVIDER}`
 
   const reply = async (statusCode, payload, entry = {}) => {
     const replyBody = { ...payload, source, usage: usageOf(apiKey) }

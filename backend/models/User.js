@@ -177,11 +177,11 @@ const userSchema = new mongoose.Schema({
     min: 0
   },
   // Which vehicle info source this user's RC searches go to (see utils/vehicleInfoProvider PROVIDERS).
-  // API 2 for everyone unless the admin gives a user another API
+  // API 7 for everyone unless the admin gives a user another API
   rcProvider: {
     type: String,
-    enum: ['api2', 'api3', 'api4', 'api5', 'api24', 'api32', 'api7', 'api47', 'api8', 'api9'],
-    default: 'api2'
+    enum: ['api3', 'api4', 'api7', 'api47', 'api8', 'api9'],
+    default: 'api7'
   }
 }, {
   timestamps: true
