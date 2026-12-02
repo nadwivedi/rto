@@ -831,23 +831,20 @@ const ViewVehicleRegistrationModal = ({ isOpen, onClose, selectedRegistration, o
               NP
             </button>
 
-            {/* Bus Permit: only for vehicles that already have a bus permit on record */}
-            {vehicleDocs.some(d => d.type === 'busPermit') && (
-              <button
-                onClick={() => setBusPermitPrefill({
-                  vehicleNumber: selectedRegistration.registrationNumber || selectedRegistration.vehicleNumber || '',
-                  permitHolderName: selectedRegistration.ownerName || '',
-                  mobileNumber: selectedRegistration.mobileNumber || ''
-                })}
-                className='px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-lg hover:from-orange-600 hover:to-amber-700 transition-all duration-200 font-bold text-xs md:text-sm shadow-md hover:shadow-lg flex items-center gap-1'
-                title='Add Bus Permit'
-              >
-                <svg className='w-3 h-3 md:w-4 md:h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />
-                </svg>
-                Bus Permit
-              </button>
-            )}
+            <button
+              onClick={() => setBusPermitPrefill({
+                vehicleNumber: selectedRegistration.registrationNumber || selectedRegistration.vehicleNumber || '',
+                permitHolderName: selectedRegistration.ownerName || '',
+                mobileNumber: selectedRegistration.mobileNumber || ''
+              })}
+              className='px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-lg hover:from-orange-600 hover:to-amber-700 transition-all duration-200 font-bold text-xs md:text-sm shadow-md hover:shadow-lg flex items-center gap-1'
+              title='Add Bus Permit'
+            >
+              <svg className='w-3 h-3 md:w-4 md:h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />
+              </svg>
+              Bus Permit
+            </button>
           </div>
 
           {/* Close Button */}
