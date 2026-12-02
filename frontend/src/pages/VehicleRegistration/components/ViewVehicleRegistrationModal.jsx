@@ -8,6 +8,8 @@ import AddGpsModal from '../../Gps/components/AddGpsModal'
 import AddInsuranceModal from '../../Insurance/components/AddInsuranceModal'
 import IssueCgPermitModal from '../../CgPermit/components/IssueCgPermitModal'
 import IssueNewPermitModal from '../../NationalPermit/components/IssueNewPermitModal'
+import IssueBusPermitModal from '../../BusPermit/components/IssueBusPermitModal'
+import { createBusPermit } from '../../BusPermit/createBusPermit'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -54,6 +56,8 @@ const ViewVehicleRegistrationModal = ({ isOpen, onClose, selectedRegistration, o
   const [showAddInsuranceModal, setShowAddInsuranceModal] = useState(false)
   const [showAddCgPermitModal, setShowAddCgPermitModal] = useState(false)
   const [showAddNationalPermitModal, setShowAddNationalPermitModal] = useState(false)
+  // Holds the bus permit prefill while that form is open (null = closed); one object, so the form isn't reset on re-render
+  const [busPermitPrefill, setBusPermitPrefill] = useState(null)
 
   // ESC key closes the popup
   useEffect(() => {
@@ -826,6 +830,24 @@ const ViewVehicleRegistrationModal = ({ isOpen, onClose, selectedRegistration, o
               </svg>
               NP
             </button>
+
+            {/* Bus Permit: only for vehicles that already have a bus permit on record */}
+            {vehicleDocs.some(d => d.type === 'busPermit') && (
+              <button
+                onClick={() => setBusPermitPrefill({
+                  vehicleNumber: selectedRegistration.registrationNumber || selectedRegistration.vehicleNumber || '',
+                  permitHolderName: selectedRegistration.ownerName || '',
+                  mobileNumber: selectedRegistration.mobileNumber || ''
+                })}
+                className='px-3 py-1.5 md:px-4 md:py-2 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-lg hover:from-orange-600 hover:to-amber-700 transition-all duration-200 font-bold text-xs md:text-sm shadow-md hover:shadow-lg flex items-center gap-1'
+                title='Add Bus Permit'
+              >
+                <svg className='w-3 h-3 md:w-4 md:h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />
+                </svg>
+                Bus Permit
+              </button>
+            )}
           </div>
 
           {/* Close Button */}
@@ -939,6 +961,20 @@ const ViewVehicleRegistrationModal = ({ isOpen, onClose, selectedRegistration, o
           prefilledVehicleNumber={selectedRegistration.registrationNumber || selectedRegistration.vehicleNumber}
           prefilledOwnerName={selectedRegistration.ownerName || ''}
           prefilledMobileNumber={selectedRegistration.mobileNumber || ''}
+        />
+      )}
+
+      {busPermitPrefill && (
+        <IssueBusPermitModal
+          isOpen={!!busPermitPrefill}
+          onClose={() => setBusPermitPrefill(null)}
+          onSubmit={async (formData) => {
+            const created = await createBusPermit(formData)
+            if (!created) return
+            setBusPermitPrefill(null)
+            handleRecordAdded()
+          }}
+          initialData={busPermitPrefill}
         />
       )}
     </div>
