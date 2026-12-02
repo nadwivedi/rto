@@ -637,6 +637,9 @@ const VahanDashboard = () => {
                       <div className='min-w-0 leading-tight'>
                         <div className='truncate text-[13px] font-semibold text-gray-800'>{record.ownerName || record.partyName || '-'}</div>
                         <div className='font-mono text-[11px] font-bold text-blue-900'>{record.vehicleNumber || '-'}</div>
+                        {(record.mobileNumber || record.mobileNo || record.mobile) && (
+                          <a href={`tel:${record.mobileNumber || record.mobileNo || record.mobile}`} className='block text-[11px] font-semibold text-gray-600'>📞 {record.mobileNumber || record.mobileNo || record.mobile}</a>
+                        )}
                       </div>
                       <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${getDocTypeBadge(record.docType)}`}>{record.docType}</span>
                     </div>
@@ -663,7 +666,7 @@ const VahanDashboard = () => {
                 <table className='w-full table-fixed'>
                   <thead className='border-b border-gray-200 bg-gray-50'>
                     <tr>
-                      <th className='px-2 py-2 sm:px-3 lg:px-4 lg:py-3 text-left text-[11px] lg:text-xs xl:text-sm font-semibold uppercase tracking-wider text-gray-600'>Party / Vehicle</th>
+                      <th className='px-2 py-2 sm:px-3 lg:px-4 lg:py-3 text-left text-[11px] lg:text-xs xl:text-sm font-semibold uppercase tracking-wider text-gray-600'>Party / Vehicle / Mobile</th>
                       <th className='px-2 py-2 sm:px-3 lg:px-4 lg:py-3 text-left text-[11px] lg:text-xs xl:text-sm font-semibold uppercase tracking-wider text-gray-600'>Doc</th>
                       <th className='px-2 py-2 sm:px-3 lg:px-4 lg:py-3 text-left text-[11px] lg:text-xs xl:text-sm font-semibold uppercase tracking-wider text-gray-600'>Validity</th>
                       <th className='px-2 py-2 sm:px-3 lg:px-4 lg:py-3 text-left text-[11px] lg:text-xs xl:text-sm font-semibold uppercase tracking-wider text-gray-600'>Days Left</th>
@@ -677,6 +680,9 @@ const VahanDashboard = () => {
                           <div className='space-y-0.5'>
                             <div className='text-[10px] sm:text-xs font-semibold text-gray-800'>{record.ownerName || record.partyName || '-'}</div>
                             <div className='font-mono text-[10px] sm:text-xs font-bold text-blue-900'>{record.vehicleNumber || '-'}</div>
+                            {(record.mobileNumber || record.mobileNo || record.mobile) && (
+                              <div className='text-[10px] sm:text-xs font-semibold text-gray-600'>📞 {record.mobileNumber || record.mobileNo || record.mobile}</div>
+                            )}
                           </div>
                         </td>
                         <td className='px-2 py-2 sm:px-3 lg:px-4 lg:py-3'>
