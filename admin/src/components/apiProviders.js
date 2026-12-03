@@ -10,8 +10,13 @@ export const PROVIDER_OPTIONS = [
   // Satmat RC Verification Plus: full record (owner, mobile, chassis, engine, insurance, PUC, tax, permit)
   { value: 'api8', label: 'API 8 – Satmat API', short: 'API 8 (Satmat)', tag: 'bg-lime-50 text-lime-700 border-lime-200', button: 'hover:bg-lime-100' },
   // RechargeKit Advanced RC Verification: advanced RC record
-  { value: 'api9', label: 'API 9 – RechargeKit API', short: 'API 9 (RechargeKit)', tag: 'bg-orange-50 text-orange-700 border-orange-200', button: 'hover:bg-orange-100' }
+  { value: 'api9', label: 'API 9 – RechargeKit API', short: 'API 9 (RechargeKit)', tag: 'bg-orange-50 text-orange-700 border-orange-200', button: 'hover:bg-orange-100' },
+  // Surepass console on the owner's PC, one search at a time: given to chosen app users only
+  { value: 'localapi', label: 'Localhost API (Permit)', short: 'Localhost API', tag: 'bg-teal-50 text-teal-700 border-teal-200', button: 'hover:bg-teal-100', userOnly: true }
 ]
+
+// The sources an API key can use, and that everyone can be switched to at once
+export const SHARED_PROVIDER_OPTIONS = PROVIDER_OPTIONS.filter((o) => !o.userOnly)
 
 // The source used when none (or a removed one) is saved, for keys and users
 export const DEFAULT_PROVIDER = 'api7'

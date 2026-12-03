@@ -263,6 +263,10 @@ const server = app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`)
 })
 
+// Localhost API (Permit): the owner's PC connects here over a WebSocket
+const { attachLocalAgent, closeLocalAgent } = require('./utils/localAgent')
+attachLocalAgent(server)
+
 // Graceful shutdown: close every WhatsApp browser properly so the login is written to disk.
 // Killing Chrome mid-write is what corrupts the saved session and brings the QR scanner back.
 // (pm2: set kill_timeout >= 30000 — see ecosystem.config.js)
@@ -274,6 +278,7 @@ const shutdown = async (signal) => {
   const forceExit = setTimeout(() => process.exit(0), 25000)
   forceExit.unref()
   server.close()
+  closeLocalAgent()
   try { await whatsappService.shutdown() } catch (err) { console.error('WhatsApp shutdown error:', err) }
   if (signal === 'SIGUSR2') process.kill(process.pid, 'SIGUSR2') // nodemon restart
   else process.exit(0)

@@ -6,7 +6,7 @@ const ApiKeyCall = require('../models/ApiKeyCall')
 const User = require('../models/User')
 const { logError, getUserFriendlyError, getSimplifiedTimestamp } = require('../utils/errorLogger')
 const { recordActivity } = require('../utils/activityLog')
-const { PROVIDERS, DEFAULT_PROVIDER } = require('../utils/vehicleInfoProvider')
+const { KEY_PROVIDERS: PROVIDERS, DEFAULT_PROVIDER } = require('../utils/vehicleInfoProvider')
 
 const IST = 'Asia/Kolkata'
 

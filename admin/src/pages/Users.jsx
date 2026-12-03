@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { SlidersHorizontal, X, MoreVertical, Pencil, ExternalLink, CreditCard, Ban, CheckCircle, Eraser, Trash2 } from 'lucide-react'
 import RcApiUsageCard from '../components/RcApiUsageCard'
 import SearchSelect from '../components/SearchSelect'
-import { PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider } from '../components/apiProviders'
+import { PROVIDER_OPTIONS, SHARED_PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 const FRONTEND_URL = import.meta.env.VITE_FRONTEND_URL || 'https://app.rtosarthi.com'
@@ -1097,11 +1097,16 @@ const Users = () => {
           <div>
             <p className='text-sm font-semibold text-gray-800'>RC Details API for app users</p>
             <p className='text-xs text-gray-500 mt-0.5'>
-              {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi7 ?? stats.total} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Satmat) · {stats.rcApi9 || 0} on API 9 (RechargeKit). Switch every user at once when one API is down, or change one user in Edit.
+              {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi7 ?? stats.total} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Satmat) · {stats.rcApi9 || 0} on API 9 (RechargeKit) · {stats.rcLocal || 0} on Localhost API. Switch every user at once when one API is down, or change one user in Edit.
             </p>
+            {stats.localAgent && (
+              <p className={`text-xs mt-1 font-semibold ${stats.localAgent.connected ? 'text-emerald-700' : 'text-red-600'}`}>
+                Localhost API: {stats.localAgent.connected ? `PC connected${stats.localAgent.name ? ` (${stats.localAgent.name})` : ''}` : stats.localAgent.setUp ? 'PC not connected' : 'not set up on the server'}
+              </p>
+            )}
           </div>
           <div className='flex flex-wrap gap-2'>
-            {PROVIDER_OPTIONS.map((p) => {
+            {SHARED_PROVIDER_OPTIONS.map((p) => {
               const counts = { api3: stats.rcApi3 || 0, api4: stats.rcApi4 || 0, api7: stats.rcApi7 ?? stats.total, api47: stats.rcApi47 || 0, api8: stats.rcApi8 || 0, api9: stats.rcApi9 || 0 }
               const already = counts[p.value] === stats.total
               return (

@@ -5,7 +5,7 @@ import { Pencil, Power, Trash2 } from 'lucide-react'
 import ApiKeyDeleteModal from '../components/ApiKeyDeleteModal'
 import RowMenu from '../components/RowMenu'
 import ShareApiDocButton from '../components/ShareApiDocButton'
-import { PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider } from '../components/apiProviders'
+import { SHARED_PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 
@@ -250,7 +250,7 @@ const ApiKeys = () => {
             </p>
           </div>
           <div className='flex flex-wrap gap-2'>
-            {PROVIDER_OPTIONS.map((p) => {
+            {SHARED_PROVIDER_OPTIONS.map((p) => {
               const counts = { api3: totals.api3 || 0, api4: totals.api4 || 0, api7: totals.api7 || 0, api47: totals.api47 || 0, api8: totals.api8 || 0, api9: totals.api9 || 0 }
               const already = counts[p.value] === totals.keys - (totals.chassisKeys || 0)
               return (
@@ -449,7 +449,7 @@ const ApiKeys = () => {
                   onChange={(e) => setEditing((f) => ({ ...f, provider: e.target.value }))}
                   className={`${inputClass} cursor-pointer`}
                 >
-                  {PROVIDER_OPTIONS.map((p) => (
+                  {SHARED_PROVIDER_OPTIONS.map((p) => (
                     <option key={p.value} value={p.value}>
                       {p.label}
                     </option>
@@ -598,7 +598,7 @@ const ApiKeys = () => {
                   onChange={(e) => setCreateForm((f) => ({ ...f, provider: e.target.value }))}
                   className={`${inputClass} cursor-pointer`}
                 >
-                  {PROVIDER_OPTIONS.map((p) => (
+                  {SHARED_PROVIDER_OPTIONS.map((p) => (
                     <option key={p.value} value={p.value}>
                       {p.label}
                     </option>

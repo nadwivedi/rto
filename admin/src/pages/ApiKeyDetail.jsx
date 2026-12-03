@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import ApiKeySaleModal from '../components/ApiKeySaleModal'
 import ApiKeyDeleteModal from '../components/ApiKeyDeleteModal'
 import ShareApiDocButton from '../components/ShareApiDocButton'
-import { PROVIDER_OPTIONS, providerLabel, sourceOption, selectableProvider } from '../components/apiProviders'
+import { SHARED_PROVIDER_OPTIONS, providerLabel, sourceOption, selectableProvider } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 const IST = 'Asia/Kolkata'
@@ -892,7 +892,7 @@ const ApiKeyDetail = () => {
                   onChange={(e) => setEditing((f) => ({ ...f, provider: e.target.value }))}
                   className={`${inputClass} cursor-pointer`}
                 >
-                  {PROVIDER_OPTIONS.map((p) => (
+                  {SHARED_PROVIDER_OPTIONS.map((p) => (
                     <option key={p.value} value={p.value}>
                       {p.label}
                     </option>

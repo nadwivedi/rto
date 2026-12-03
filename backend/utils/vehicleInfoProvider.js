@@ -2,6 +2,7 @@ const axios = require('axios')
 const ApiUsage = require('../models/ApiUsage')
 const { raiseAlert, autoResolveAlerts } = require('./adminAlerts')
 const { withLogContext } = require('./logContext')
+const { askLocalAgent } = require('./localAgent')
 
 const toNumber = (value) => {
   const n = Number(value)
@@ -43,8 +44,12 @@ const PROVIDERS = {
   // Full RC record (owner, mobile, chassis, engine, insurance, PUC, tax, permit) from Satmat RC Verification Plus
   api8: 'API 8 – Satmat API',
   // Advanced RC record from RechargeKit (rechargkit.biz) Advanced RC Verification
-  api9: 'API 9 – RechargeKit API'
+  api9: 'API 9 – RechargeKit API',
+  // Surepass console on the owner's PC, over a WebSocket (utils/localAgent). App users only, not API keys
+  localapi: 'Localhost API (Permit)'
 }
+// One browser on one PC, one search at a time: too slow for API keys
+const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => id !== 'localapi'))
 
 // The fields every reply has, in the order the old API 1 used. Every
 // API's reply is turned into exactly these fields, so a customer gets the same JSON from all of them.
@@ -1210,6 +1215,62 @@ const fetchFromApi9 = async (vehicleNumber) => {
   return { found: true, data: reply, charged: null }
 }
 
+// Localhost API (Permit): Surepass RC Text, searched in the console on the owner's PC (utils/localAgent).
+// Surepass replies { success, status_code, message, message_code, data: { rc_number, owner_name, ... } }.
+const LOCAL_ALIASES = {
+  CHASI_NO: ['vehicle_chasi_number'],
+  ENG_NO: ['vehicle_engine_number'],
+  MANU_MONTH_YR: ['manufacturing_date'],
+  OWNER_SERIAL_NO: ['owner_number'],
+  NO_OF_CYLINDERS: ['no_cylinders'],
+  LADEN_WEIGHT: ['vehicle_gross_weight'],
+  VEHICLE_CLASS: ['vehicle_category_description'],
+  STATUS_AS_ON: ['latest_by']
+}
+const LOCAL_FIELDS = Object.fromEntries(
+  Object.entries(API8_FIELDS).map(([field, names]) => [field, [...(LOCAL_ALIASES[field] || []), ...names]])
+)
+// Bookkeeping in Surepass's record, not vehicle details
+const LOCAL_SKIP = ['client_id', 'less_info', 'masked_name', 'manufacturing_date_formatted']
+const LOCAL_ACCOUNT_ERROR = /token|unauthori[sz]ed|permission|credit|balance|wallet|limit|not allowed|inactive|suspend/i
+
+const fetchFromLocalApi = async (vehicleNumber) => {
+  let answer
+  try {
+    answer = await askLocalAgent(vehicleNumber)
+  } catch (err) {
+    if (err.agentCode) throw new ProviderError(`Localhost API: ${err.message}`, err.agentCode)
+    throw err
+  }
+  const raw = answer.result && typeof answer.result === 'object' ? answer.result : {}
+  const record = raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data) ? raw.data : null
+  const status = Number(raw.status_code || answer.httpStatus) || 0
+  const message = String(raw.message || raw.message_code || '').trim()
+
+  if (raw.success !== true || !record) {
+    const ok = raw.success === true && status < 400
+    // Only a plain "no such record" is the vehicle's problem; anything else is ours
+    if (!ok && (![400, 404, 422].includes(status) || LOCAL_ACCOUNT_ERROR.test(message))) {
+      throw new ProviderError(`Localhost API: Surepass refused the request: HTTP ${status} ${message}`.trim(), `HTTP_${status}`)
+    }
+    console.warn(`[Localhost API] ${vehicleNumber} no record: HTTP ${status} ${message}`)
+    return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
+  }
+  // The sandbox can answer with a sample vehicle: never show one vehicle's details as another's
+  if (cleanVehicleNumber(record.rc_number) !== cleanVehicleNumber(vehicleNumber)) {
+    throw new ProviderError(`Localhost API: Surepass sent details of ${record.rc_number || 'no vehicle'} (${answer.mode || 'unknown'} mode) for ${vehicleNumber}`, 'WRONG_VEHICLE')
+  }
+
+  const details = Object.fromEntries(Object.entries(record).filter(([key]) => !LOCAL_SKIP.includes(key)))
+  const { data, extra } = mapApi8Fields(details, { fields: LOCAL_FIELDS })
+  if (!hasVehicleDetails(data)) {
+    return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
+  }
+  const reply = toApi1Reply(data)
+  if (Object.keys(extra).length) reply.EXTRA_DETAILS = extra
+  return { found: true, data: reply, charged: null }
+}
+
 // API 5 HSRP: GET /v1/hsrp?number=<no> with the same key. data is
 // { status, regno, chassis, engine, hsrp_response: { message, fuel, maker, vchType, norms, vchCatg, regnDate,
 //   hsrpFrontLaserCode, hsrpRearLaserCode, stateCd, offCd, ... } }, sent on as it is.
@@ -1440,7 +1501,8 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
   if (provider === 'api8') return fetchFromApi8(vehicleNumber)
   if (provider === 'api9') return fetchFromApi9(vehicleNumber)
+  if (provider === 'localapi') return fetchFromLocalApi(vehicleNumber)
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, DEFAULT_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }
