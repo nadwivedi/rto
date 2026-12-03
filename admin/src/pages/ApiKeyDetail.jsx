@@ -936,7 +936,7 @@ const ApiKeyDetail = () => {
 
       {showDelete && (
         <ApiKeyDeleteModal
-          apiKey={apiKey}
+          apiKey={{ ...apiKey, soldQty: stats.soldQty, soldAmount: stats.soldAmount }}
           onClose={() => setShowDelete(false)}
           onDeleted={() => navigate('/api-keys', { replace: true })}
         />

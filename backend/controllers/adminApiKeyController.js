@@ -316,15 +316,25 @@ exports.regenerateApiKey = async (req, res) => {
 }
 
 // Delete a key for good: it stops working at once and its call log goes with it.
-// Its sales stay on the books so money totals in Vehicle API Sales do not change.
+// Its sales stay on the books, so money totals in Vehicle API Sales do not change, unless
+// deleteSales is true (e.g. the customer was refunded).
 exports.deleteApiKey = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return badRequest(res, 'Invalid API key')
     if (req.body?.confirm !== 'delete') return badRequest(res, 'Type delete to confirm')
 
-    const apiKey = await ApiKey.findByIdAndDelete(req.params.id)
+    const apiKey = await ApiKey.findById(req.params.id)
     if (!apiKey) return notFound(res)
 
+    // Sales go before the key: if this fails the key is still there and the admin can try again
+    const deleteSales = req.body.deleteSales === true
+    const sales = deleteSales ? await ApiKeySale.find({ apiKeyId: apiKey._id }).lean() : []
+    const salesQty = sales.reduce((s, x) => s + x.quantity, 0)
+    const salesAmount = roundMoney(sales.reduce((s, x) => s + x.amount, 0))
+    const salesPaid = roundMoney(sales.reduce((s, x) => s + salePaid(x), 0))
+    if (sales.length) await ApiKeySale.deleteMany({ _id: { $in: sales.map((s) => s._id) } })
+
+    await ApiKey.deleteOne({ _id: apiKey._id })
     const { deletedCount: callsDeleted } = await ApiKeyCall.deleteMany({ apiKeyId: apiKey._id })
 
     recordActivity(req, {
@@ -332,15 +342,22 @@ exports.deleteApiKey = async (req, res) => {
       entity: 'api_key',
       entityId: apiKey._id,
       entityName: apiKey.name,
-      summary: `Deleted vehicle API key "${apiKey.name}" (${callsDeleted} call logs removed)`,
+      summary: `Deleted vehicle API key "${apiKey.name}" (${callsDeleted} call logs removed${sales.length ? `, ${sales.length} sale(s) of ${salesQty} API calls worth ₹${salesAmount} deleted` : ''})`,
       changes: [
         { field: 'Name', from: apiKey.name, to: null },
         { field: 'Limit', from: apiKey.callLimit || 0, to: null },
-        { field: 'Used', from: apiKey.callCount || 0, to: null }
+        { field: 'Used', from: apiKey.callCount || 0, to: null },
+        ...(sales.length
+          ? [
+              { field: 'Sold API calls', from: salesQty, to: null },
+              { field: 'Sales amount', from: salesAmount, to: null },
+              { field: 'Sales paid', from: salesPaid, to: null }
+            ]
+          : [])
       ]
     })
 
-    res.json({ success: true, message: `API key "${apiKey.name}" deleted`, data: { callsDeleted } })
+    res.json({ success: true, message: `API key "${apiKey.name}"${sales.length ? ` and its sales (₹${salesAmount})` : ''} deleted`, data: { callsDeleted, salesDeleted: sales.length } })
   } catch (error) {
     sendError(res, req, error)
   }

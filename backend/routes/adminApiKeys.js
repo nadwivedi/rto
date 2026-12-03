@@ -20,7 +20,7 @@ router.get('/:id', adminApiKeyController.getApiKey)
 // Change name / user / note / on-off
 router.patch('/:id', adminApiKeyController.updateApiKey)
 
-// Delete a key for good (body: { confirm: 'delete' })
+// Delete a key for good (body: { confirm: 'delete', deleteSales }: deleteSales true removes its sales too)
 router.delete('/:id', adminApiKeyController.deleteApiKey)
 
 // Replace the secret (the old one stops working)
