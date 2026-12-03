@@ -1,11 +1,11 @@
-// Localhost API (Permit): a real WebSocket between the server side and a fake PC; no Surepass, no database.
+// Localhost API (Permit): real HTTP between the server side and a fake PC; no Surepass, no database.
 process.env.DEMOAPI_AGENT_TOKEN = 'secret'
 process.env.LOCAL_AGENT_TIMEOUT_MS = '400'
+process.env.LOCAL_AGENT_POLL_MS = '100'
 const { test, before, after } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('path')
-const http = require('http')
-const { WebSocket } = require('ws')
+const express = require('express')
 
 const alerts = []
 const stubModule = (rel, exports) => {
@@ -15,23 +15,28 @@ const stubModule = (rel, exports) => {
 stubModule('models/ApiUsage.js', { findOneAndUpdate: async () => {} })
 stubModule('utils/adminAlerts.js', { raiseAlert: async (a) => { alerts.push(a.code) }, autoResolveAlerts: async () => {} })
 
-const { attachLocalAgent, closeLocalAgent, localAgentStatus, AGENT_PATH } = require('../utils/localAgent')
+const { closeLocalAgent, localAgentStatus } = require('../utils/localAgent')
 const { fetchVehicleInfo, KEY_PROVIDERS } = require('../utils/vehicleInfoProvider')
 
-const server = http.createServer()
+let server
 let answer
+let stop = false
 const lookup = (vno) => fetchVehicleInfo(vno, { provider: 'localapi' })
-const until = async (ok) => { for (let i = 0; i < 100 && !ok(); i++) await new Promise((resolve) => setTimeout(resolve, 10)); assert.ok(ok()) }
-const open = (token, route = AGENT_PATH) => new Promise((resolve, reject) => {
-  const ws = new WebSocket(`ws://localhost:${server.address().port}${route}`, { headers: { Authorization: `Bearer ${token}` } })
-  ws.on('open', () => resolve(ws))
-  ws.on('error', reject)
-  ws.on('message', (d) => {
-    const msg = JSON.parse(d)
-    const reply = answer(msg, ws)
-    if (reply) ws.send(JSON.stringify({ type: 'result', id: msg.id, ...reply }))
-  })
+const post = (route, body, token = 'secret') => fetch(`http://localhost:${server.address().port}/api/local-agent/${route}`, {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify(body)
 })
+const send = (id, reply) => post('result', { id, ...reply })
+const runPc = async () => {
+  while (!stop) {
+    const { jobs } = await (await post('poll', { agent: 'PC' })).json()
+    for (const job of jobs) {
+      const reply = answer(job)
+      if (reply) await send(job.id, reply)
+    }
+  }
+}
 const surepass = (data, more) => ({ ok: true, httpStatus: 200, mode: 'sandbox', result: { success: true, status_code: 200, message_code: 'success', data, ...more } })
 const RECORD = {
   client_id: 'x', rc_number: 'CG04AB1234', registration_date: '2017-09-05', owner_name: 'RAM', vehicle_chasi_number: 'CH1', vehicle_engine_number: 'EN1',
@@ -40,25 +45,30 @@ const RECORD = {
 }
 
 before(async () => {
-  attachLocalAgent(server)
-  await new Promise((resolve) => server.listen(0, resolve))
+  const app = express()
+  app.use(express.json())
+  app.use('/api/local-agent', require('../routes/localAgent'))
+  server = app.listen(0)
+  await new Promise((resolve) => server.on('listening', resolve))
 })
-after(() => { closeLocalAgent(); server.close() })
+after(() => { stop = true; closeLocalAgent(); server.close(); server.closeAllConnections() })
 
 test('no PC connected: unavailable, the admin is alerted', async () => {
   await assert.rejects(lookup('CG04AB1234'), (e) => e.providerUnavailable === true)
   assert.equal(alerts.at(-1), 'AGENT_OFFLINE')
 })
 
-test('a wrong token or path is refused', async () => {
-  await assert.rejects(open('wrong'), /401/)
-  await assert.rejects(open('secret', '/other'), /404/)
+test('a wrong token is refused', async () => {
+  assert.equal((await post('poll', {}, 'wrong')).status, 401)
+  assert.equal((await post('result', { id: 'x', ok: true }, 'wrong')).status, 401)
   assert.equal(localAgentStatus().connected, false)
 })
 
 test('a found vehicle comes back in the regular format', async () => {
-  await open('secret')
   answer = () => surepass(RECORD)
+  runPc().catch(() => {})
+  while (!localAgentStatus().connected) await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(localAgentStatus().name, 'PC')
   const r = await lookup('CG04AB1234')
   const d = r.data
   assert.equal(r.found, true)
@@ -72,9 +82,9 @@ test('a found vehicle comes back in the regular format', async () => {
 
 test('answers in another order reach the right search', async () => {
   const held = []
-  answer = (msg, ws) => {
+  answer = (msg) => {
     held.push(msg)
-    if (held.length === 2) for (const m of held.reverse()) ws.send(JSON.stringify({ type: 'result', id: m.id, ...surepass({ ...RECORD, rc_number: m.vehicleNumber }) }))
+    if (held.length === 2) for (const m of held.reverse()) send(m.id, surepass({ ...RECORD, rc_number: m.vehicleNumber }))
   }
   const [a, b] = await Promise.all([lookup('CG04AA0001'), lookup('CG04AA0002')])
   assert.deepEqual([a.data.REGN_NO, b.data.REGN_NO], ['CG04AA0001', 'CG04AA0002'])
@@ -100,11 +110,11 @@ test('not found is not found; no credit, logged out and no answer are failures',
   assert.equal(alerts.at(-1), 'AGENT_TIMEOUT')
 })
 
-test('the PC disconnecting ends the search at once', async () => {
-  answer = (msg, ws) => { ws.terminate() }
+test('a late answer is ignored', async () => {
+  let id
+  answer = (job) => { id = job.id; return null }
   await assert.rejects(lookup('CG04AB1234'))
-  assert.equal(alerts.at(-1), 'AGENT_DISCONNECTED')
-  await until(() => !localAgentStatus().connected)
+  assert.equal((await (await send(id, surepass(RECORD))).json()).used, false)
 })
 
 test('API keys cannot use it', () => assert.equal(KEY_PROVIDERS.localapi, undefined))

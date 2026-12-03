@@ -45,7 +45,7 @@ const PROVIDERS = {
   api8: 'API 8 – Satmat API',
   // Advanced RC record from RechargeKit (rechargkit.biz) Advanced RC Verification
   api9: 'API 9 – RechargeKit API',
-  // Surepass console on the owner's PC, over a WebSocket (utils/localAgent). App users only, not API keys
+  // Surepass console on the owner's PC (utils/localAgent). App users only, not API keys
   localapi: 'Localhost API (Permit)'
 }
 // One browser on one PC, one search at a time: too slow for API keys
