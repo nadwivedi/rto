@@ -58,9 +58,56 @@ function label(doc, text, x, y, opts = {}) {
     .text(text, x, y, { lineBreak: false })
 }
 
-function value(doc, text, x, y, opts = {}) {
-  doc.fillColor('#222').font('Helvetica').fontSize(opts.size || 6.5)
-    .text(text || '', x, y, { width: opts.width, lineBreak: opts.width ? true : false })
+// Break text into lines no wider than `width` at the current font. A single word
+// that is too wide on its own is split between letters.
+function wrapLines(doc, text, width) {
+  const lines = []
+  let line = ''
+  for (let word of text.split(/\s+/)) {
+    const joined = line ? `${line} ${word}` : word
+    if (doc.widthOfString(joined) <= width) {
+      line = joined
+      continue
+    }
+    if (line) lines.push(line)
+    while (doc.widthOfString(word) > width && word.length > 1) {
+      let n = word.length - 1
+      while (n > 1 && doc.widthOfString(word.slice(0, n)) > width) n--
+      lines.push(word.slice(0, n))
+      word = word.slice(n)
+    }
+    line = word
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+// Print text inside a box that it can never leave: it wraps, then the font gets
+// smaller, and only text that still does not fit at the smallest size is cut with "...".
+function value(doc, text, x, y, { width, height = 9, size = 6.5, minSize = 3.8, font = 'Helvetica', color = '#222' }) {
+  const str = String(text || '').trim().replace(/\s+/g, ' ')
+  if (!str) return
+  doc.fillColor(color).font(font)
+  let fs = size
+  let lines
+  let lineH
+  for (;;) {
+    doc.fontSize(fs)
+    lineH = doc.currentLineHeight()
+    lines = wrapLines(doc, str, width)
+    const wordsFit = str.split(' ').every((w) => doc.widthOfString(w) <= width)
+    if (lines.length * lineH <= height && (wordsFit || fs <= minSize)) break
+    if (fs <= minSize) break
+    fs = Math.max(minSize, fs - 0.1)
+  }
+  const max = Math.max(1, Math.floor(height / lineH))
+  if (lines.length > max) {
+    lines = lines.slice(0, max)
+    let last = lines[max - 1]
+    while (last && doc.widthOfString(`${last}...`) > width) last = last.slice(0, -1)
+    lines[max - 1] = `${last}...`
+  }
+  lines.forEach((l, i) => doc.text(l, x, y + i * lineH, { lineBreak: false }))
 }
 
 function verticalText(doc, text, cx, cy, font = 'Helvetica', size = 6) {
@@ -116,13 +163,13 @@ async function generateRcCardPDF(d = {}) {
       // emblem is optional; skip if the file is missing
     }
 
-    doc.fillColor('#000').font('Helvetica-Bold').fontSize(7.3)
-      .text('Indian Union Vehicle Registration Certificate', x1 + 62, y + 11, { lineBreak: false })
-    doc.text(`Issued by Government of ${stateName}`, x1 + 62, y + 21, { lineBreak: false })
+    value(doc, 'Indian Union Vehicle Registration Certificate', x1 + 62, y + 11, { width: 156, size: 7.3, font: 'Helvetica-Bold', color: '#000' })
+    value(doc, `Issued by Government of ${stateName}`, x1 + 62, y + 21, { width: 156, size: 7.3, font: 'Helvetica-Bold', color: '#000' })
     badge(doc, x1 + W - 42, y + 19, 7.5, BLUE, 'NT')
     badge(doc, x1 + W - 24, y + 19, 7.5, ORANGE, stateCode)
 
     const cx = x1 + 62
+    const frontW = W - 62 - 18 // up to the vertical card issue date
     let cy = y + 38
     label(doc, 'Regn. No', cx, cy)
     label(doc, 'Date of Regn.', cx + 46, cy)
@@ -133,31 +180,31 @@ async function generateRcCardPDF(d = {}) {
     doc.fillColor('#000').font('Helvetica-Bold').fontSize(7)
       .text(val(d.OWNER_SERIAL_NO) || '1', cx + 176.5, cy + 6.5, { width: 11, align: 'center', lineBreak: false })
     cy += 8
-    value(doc, regNo, cx, cy)
-    value(doc, val(d.REGN_DT), cx + 46, cy)
-    value(doc, val(d.REGN_UPTO), cx + 96, cy)
+    value(doc, regNo, cx, cy, { width: 44 })
+    value(doc, val(d.REGN_DT), cx + 46, cy, { width: 48 })
+    value(doc, val(d.REGN_UPTO), cx + 96, cy, { width: 54 })
 
     cy += 10
     label(doc, 'Chassis Number', cx, cy)
-    value(doc, val(d.CHASI_NO), cx, cy + 8)
+    value(doc, val(d.CHASI_NO), cx, cy + 8, { width: frontW, height: 11.5 })
     cy += 20
     label(doc, 'Engine / Motor Number', cx, cy)
-    value(doc, val(d.ENG_NO), cx, cy + 8)
+    value(doc, val(d.ENG_NO), cx, cy + 8, { width: frontW, height: 11.5 })
     cy += 20
     label(doc, 'Owner Name', cx, cy)
-    value(doc, val(d.OWNER_NAME), cx, cy + 8)
+    value(doc, val(d.OWNER_NAME), cx, cy + 8, { width: frontW, height: 11.5 })
     cy += 20
     label(doc, 'Son / Daughter / Wife of', cx, cy)
     doc.font('Helvetica-Bold').fontSize(4.5).text(' (In case of Individual Owner)', cx + 84, cy + 1.5, { lineBreak: false })
-    value(doc, val(d.F_NAME), cx, cy + 8)
+    value(doc, val(d.F_NAME), cx, cy + 8, { width: frontW, height: 11.5 })
     cy += 20
     label(doc, 'Address', cx, cy)
-    value(doc, val(d.PERMANENT_ADDRESS) || val(d.PRESENT_ADDRESS), cx, cy + 8, { width: W - 62 - 26 })
+    value(doc, val(d.PERMANENT_ADDRESS) || val(d.PRESENT_ADDRESS), cx, cy + 8, { width: frontW, height: 25 })
 
     label(doc, 'Fuel', x1 + 8, y + 96)
-    value(doc, val(d.FUEL_DESC), x1 + 8, y + 104, { width: 50 })
+    value(doc, val(d.FUEL_DESC), x1 + 8, y + 104, { width: 50, height: 15 })
     label(doc, 'Emission Norms', x1 + 8, y + 120)
-    value(doc, val(d.FUEL_NORMS), x1 + 8, y + 128, { width: 58, size: 5.8 })
+    value(doc, val(d.FUEL_NORMS), x1 + 8, y + 128, { width: 50, height: 40, size: 5.8 })
 
     verticalText(doc, `Card Issue Date (${monthYear(d.REGN_DT)})`, x1 + W - 10, y + 95)
 
@@ -166,37 +213,37 @@ async function generateRcCardPDF(d = {}) {
 
     badge(doc, x2 + 15, y + 17, 7.5, BLUE, 'NT')
     badge(doc, x2 + 33, y + 17, 7.5, ORANGE, stateCode)
-    label(doc, `VEHICLE CLASS : ${val(d.VEHICLE_CLASS)}`, x2 + 50, y + 14, { size: 7 })
+    value(doc, `VEHICLE CLASS : ${val(d.VEHICLE_CLASS)}`, x2 + 50, y + 13, { width: W - 60, height: 17, size: 7, font: 'Helvetica-Bold', color: '#000' })
 
     label(doc, 'Regn. Number', x2 + 8, y + 33)
-    label(doc, regNo, x2 + 8, y + 41)
+    value(doc, regNo, x2 + 8, y + 41, { width: 64, font: 'Helvetica-Bold', color: '#000' })
     doc.image(qrBuf, x2 + 8, y + 50, { width: 62, height: 62 })
     label(doc, 'Month - Year of Mfg.', x2 + 8, y + 119)
-    value(doc, val(d.MANU_MONTH_YR), x2 + 8, y + 127)
-    label(doc, 'No of Cylinders :', x2 + 8, y + 140, { size: 6.5 })
-    value(doc, val(d.NO_CYL || d.NO_OF_CYL || d.NO_CYLINDERS), x2 + 66, y + 140)
+    value(doc, val(d.MANU_MONTH_YR), x2 + 8, y + 127, { width: 64, height: 11 })
+    label(doc, 'No of Cylinders :', x2 + 8, y + 140, { size: 6 })
+    value(doc, val(d.NO_CYL || d.NO_OF_CYL || d.NO_CYLINDERS), x2 + 60, y + 140, { width: 15 })
 
     const bx = x2 + 78
     label(doc, 'Maker:', bx, y + 33)
-    value(doc, val(d.MAKER_DESC), bx, y + 41, { width: 170 })
+    value(doc, val(d.MAKER_DESC), bx, y + 41, { width: 174, height: 11.5 })
     label(doc, 'Model:', bx, y + 53)
-    value(doc, val(d.MAKER_MODEL), bx, y + 61, { width: 170 })
+    value(doc, val(d.MAKER_MODEL), bx, y + 61, { width: 174, height: 11.5 })
     label(doc, 'Color:', bx, y + 73)
     label(doc, '/ Body Type', bx + 62, y + 73)
-    value(doc, val(d.COLOR), bx, y + 81, { width: 60 })
-    value(doc, val(d.BODY_TYPE_DESC) || val(d.VEHICLE_CLASS), bx + 62, y + 81, { width: 100 })
+    value(doc, val(d.COLOR), bx, y + 81, { width: 58, height: 11.5 })
+    value(doc, val(d.BODY_TYPE_DESC) || val(d.VEHICLE_CLASS), bx + 62, y + 81, { width: 120, height: 11.5 })
     label(doc, 'Seating (in all) Capacity', bx, y + 93)
-    value(doc, val(d.SEATING_CAPACITY), bx, y + 101)
+    value(doc, val(d.SEATING_CAPACITY), bx, y + 101, { width: 180 })
     label(doc, 'Unladen Weight (Kg)', bx, y + 113)
-    value(doc, val(d.UNLADEN_WEIGHT), bx, y + 121)
-    label(doc, 'Cubic Cap. / Horse Power (BHP/Kw) / Wheel Base(mm)', bx, y + 133, { size: 5.3 })
-    value(doc, val(d.CUBIC_CAPACITY), bx, y + 141)
-    value(doc, val(d.HORSE_POWER || d.HP), bx + 40, y + 141)
-    value(doc, val(d.WHEELBASE || d.WHEEL_BASE), bx + 100, y + 141)
-    label(doc, 'Financier', bx, y + 152)
-    label(doc, 'Registration Authority', bx + 90, y + 152, { size: 6 })
-    value(doc, val(d.FINANCER_DETAILS), bx, y + 160, { width: 88 })
-    value(doc, val(d.REGISTERED_AT), bx + 90, y + 160, { width: 90 })
+    value(doc, val(d.UNLADEN_WEIGHT), bx, y + 121, { width: 180 })
+    label(doc, 'Cubic Cap. / Horse Power (BHP/Kw) / Wheel Base(mm)', bx, y + 131, { size: 5.3 })
+    value(doc, val(d.CUBIC_CAPACITY), bx, y + 138, { width: 36 })
+    value(doc, val(d.HORSE_POWER || d.HP), bx + 40, y + 138, { width: 56 })
+    value(doc, val(d.WHEELBASE || d.WHEEL_BASE), bx + 100, y + 138, { width: 80 })
+    label(doc, 'Financier', bx, y + 147)
+    label(doc, 'Registration Authority', bx + 90, y + 147, { size: 6 })
+    value(doc, val(d.FINANCER_DETAILS), bx, y + 154.5, { width: 86, height: 13.8 })
+    value(doc, val(d.REGISTERED_AT), bx + 90, y + 154.5, { width: 94, height: 13.8 })
 
     verticalText(doc, 'Form : 23A', x2 + W - 10, y + 40, 'Helvetica-Bold', 6.5)
 
