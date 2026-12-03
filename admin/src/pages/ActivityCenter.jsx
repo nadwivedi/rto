@@ -75,7 +75,8 @@ const ENTITIES = {
   admin: 'Admin Logins',
   server: 'Deploys',
   alert: 'Alerts',
-  log: 'Logs'
+  log: 'Logs',
+  chassis_search: 'Chassis Searches'
 }
 
 const ENTITY_SINGULAR = {
@@ -88,7 +89,8 @@ const ENTITY_SINGULAR = {
   admin: 'Admin',
   server: 'Server',
   alert: 'Alert',
-  log: 'Logs'
+  log: 'Logs',
+  chassis_search: 'Chassis Search'
 }
 
 const ICON_PATHS = {

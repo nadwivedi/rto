@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Newspaper,
   ScrollText,
+  ScanLine,
   Search,
   ShieldCheck,
   Users2,
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
 // Less used pages, tucked away behind the "More" arrow
 const MORE_ITEMS = [
   { to: '/api-searches', label: 'API Searches', icon: Search },
+  { to: '/chassis-search', label: 'Search RC by Chassis', icon: ScanLine },
   { to: '/blogs', label: 'Manage Blogs', icon: Newspaper },
   { to: '/vehicle-registrations', label: 'Vehicle Registrations', icon: Car },
   { to: '/export', label: 'Export Data', icon: Download },

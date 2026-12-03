@@ -14,6 +14,7 @@ import Export from './pages/Export';
 import Alerts from './pages/Alerts';
 import Logs from './pages/Logs';
 import ApiSearches from './pages/ApiSearches';
+import ChassisSearch from './pages/ChassisSearch';
 import Login from './pages/Login';
 import ProtectedRoute from './components/ProtectedRoute';
 import ActivityShortcut from './components/ActivityShortcut';
@@ -151,6 +152,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ApiSearches />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/chassis-search"
+                element={
+                  <ProtectedRoute>
+                    <ChassisSearch />
                   </ProtectedRoute>
                 }
               />

@@ -375,6 +375,50 @@ const fetchChassisFromApi3 = async (chassisNumber, { userId } = {}) => {
   return { found: true, data: { chassisNumber, matches: matches.map(toApi1Reply) }, charged }
 }
 
+/**
+ * The admin panel's own chassis search: one ParzivalHub call (never retried, each vehicle found is paid)
+ * with the reply text exactly as sent. Returns { result: 'found' | 'not_found' | 'failed', message,
+ * registrationNumber, ownerName, charged, statusCode, replyText }; throws only when the key is not set up.
+ */
+const searchChassisRaw = async (chassisNumber) => {
+  const apiKey = process.env.PARZIVAL_API_KEY
+  if (!apiKey) throw new Error('API 3 is not set up (PARZIVAL_API_KEY)')
+
+  let response
+  try {
+    response = await axios.post(API3_CHASSIS_URL, { chassis_number: chassisNumber }, {
+      timeout: 45000,
+      validateStatus: () => true,
+      responseType: 'text',
+      transformResponse: [(text) => text],
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' }
+    })
+  } catch (err) {
+    console.error('Admin chassis search: no answer from ParzivalHub:', err.message)
+    return { result: 'failed', message: `No answer from ParzivalHub (${err.code || err.message}). Check your ParzivalHub wallet before trying again.` }
+  }
+
+  const replyText = String(response.data ?? '')
+  let raw = null
+  try {
+    raw = JSON.parse(replyText)
+  } catch { /* not JSON, e.g. a gateway's HTML page: shown as it came */ }
+  await recordApi3Usage(raw?.meta, { vehicleNumber: chassisNumber, api: 'chassis' })
+
+  const base = { statusCode: response.status, replyText, charged: toNumber(raw?.meta?.charged) }
+  if (!raw?.success) {
+    const code = raw?.error?.code
+    return {
+      ...base,
+      result: code === 'RECORD_NOT_FOUND' ? 'not_found' : 'failed',
+      message: raw?.error?.message || code || `ParzivalHub answered HTTP ${response.status}`
+    }
+  }
+  const matches = chassisRecordsOf(raw.data).filter((r) => r && typeof r === 'object').map(mapChassisRecord).filter((d) => isReal(d.REGN_NO) || hasVehicleDetails(d))
+  if (!matches.length) return { ...base, result: 'not_found', message: CHASSIS_NOT_FOUND }
+  return { ...base, result: 'found', registrationNumber: matches[0].REGN_NO, ownerName: matches[0].OWNER_NAME }
+}
+
 // API 4 (PeriOne VAHAN): POST https://api.perione.in/vahan/vehicleno?email=<registered email> with
 // client_id / client_secret headers and { vehiclenumber }. Transport (commercial) vehicles only.
 // It replies { code: '200', message: 'Success', response: [{ response: { rcRegnNo, ... }, responseStatus: 'SUCCESS' }] }
@@ -1399,4 +1443,4 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, DEFAULT_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, DEFAULT_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }
