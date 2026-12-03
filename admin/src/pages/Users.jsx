@@ -1101,7 +1101,7 @@ const Users = () => {
             </p>
             {stats.localAgent && (
               <p className={`text-xs mt-1 font-semibold ${stats.localAgent.connected ? 'text-emerald-700' : 'text-red-600'}`}>
-                Localhost API: {stats.localAgent.connected ? `PC connected${stats.localAgent.name ? ` (${stats.localAgent.name})` : ''}` : stats.localAgent.setUp ? 'PC not connected' : 'not set up on the server'}
+                Localhost API: {stats.localAgent.connected ? `PC connected${stats.localAgent.name ? ` (${stats.localAgent.name})` : ''}` : 'PC not connected'}
               </p>
             )}
           </div>

@@ -27,11 +27,16 @@ const settle = (id, ws, fn) => {
   fn(job)
 }
 
+// SHA-256 of the owner's PC token (random, 256 bits; the token itself is only in the PC's .env), so the
+// server needs no setting. DEMOAPI_AGENT_TOKEN in the server's .env, if set, is used instead.
+const AGENT_TOKEN_SHA256 = '7c6d710218b18ae41ea510dce4a2008b38107154e825dbfc4c4eecfdce453199'
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest()
+
 const tokenMatches = (req) => {
   const token = process.env.DEMOAPI_AGENT_TOKEN
-  if (!token) return false
-  const hash = (s) => crypto.createHash('sha256').update(s).digest()
-  return crypto.timingSafeEqual(hash(String(req.headers.authorization || '')), hash(`Bearer ${token}`))
+  const expected = token ? sha256(token) : Buffer.from(AGENT_TOKEN_SHA256, 'hex')
+  const sent = String(req.headers.authorization || '').replace(/^Bearer /, '')
+  return crypto.timingSafeEqual(sha256(sent), expected)
 }
 
 const onMessage = (ws, data) => {
@@ -88,7 +93,6 @@ const attachLocalAgent = (server) => {
 const closeLocalAgent = () => { if (agent) agent.ws.terminate() }
 
 const localAgentStatus = () => ({
-  setUp: Boolean(process.env.DEMOAPI_AGENT_TOKEN),
   connected: agent?.ws.readyState === WebSocket.OPEN,
   name: agent?.name || '',
   connectedAt: agent?.connectedAt || null
@@ -96,8 +100,7 @@ const localAgentStatus = () => ({
 
 // Resolves { httpStatus, mode, result } (Surepass's JSON); rejects with err.agentCode
 const askLocalAgent = (vehicleNumber) => new Promise((resolve, reject) => {
-  const { setUp, connected } = localAgentStatus()
-  if (!setUp) return reject(new Error('Localhost API is not set up (DEMOAPI_AGENT_TOKEN)'))
+  const { connected } = localAgentStatus()
   if (!connected) return reject(agentError('The PC is not connected. Start the demo backend on your PC.', 'AGENT_OFFLINE'))
   const { ws } = agent
   const id = crypto.randomUUID()
