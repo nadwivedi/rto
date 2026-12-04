@@ -46,10 +46,14 @@ const PROVIDERS = {
   // Advanced RC record from RechargeKit (rechargkit.biz) Advanced RC Verification
   api9: 'API 9 – RechargeKit API',
   // Surepass console on the owner's PC (utils/localAgent). App users only, not API keys
-  localapi: 'Localhost API (Permit)'
+  localapi: 'Localhost API (Permit)',
+  // API 7 first; only when API 7 fails or does not find the vehicle, API 3 is asked (see FALLBACK).
+  // Given to chosen app users only, not API keys
+  api73: 'API 7 or API 3 (fallback)'
 }
-// One browser on one PC, one search at a time: too slow for API keys
-const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => id !== 'localapi'))
+// Localhost API: one browser on one PC, one search at a time: too slow for API keys
+const USER_ONLY_PROVIDERS = ['localapi', 'api73']
+const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => !USER_ONLY_PROVIDERS.includes(id)))
 
 // The fields every reply has, in the order the old API 1 used. Every
 // API's reply is turned into exactly these fields, so a customer gets the same JSON from all of them.
@@ -1406,7 +1410,7 @@ const alertCodeOf = (err) => {
 
 /**
  * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4', 'api8' or
- * 'api9', or a combined source (COMBINED: 'api47').
+ * 'api9', a combined source (COMBINED: 'api47') or a fallback source (FALLBACK: 'api73').
  * Resolves to { found: true, data, charged } or { found: false, message, charged }, where
  * `charged` says whether the provider used one of our credits (null when it did not say).
  * When the provider fails (down, timeout, 5xx, bad key, empty wallet) an admin alert is raised
@@ -1417,6 +1421,7 @@ const alertCodeOf = (err) => {
 const fetchVehicleInfo = (vehicleNumber, { userId, staffId, provider, via } = {}) =>
   withLogContext({ vehicleNumber, userId, staffId, via }, () => {
     if (COMBINED[provider]) return fetchSequential(vehicleNumber, COMBINED[provider], { userId, via })
+    if (FALLBACK[provider]) return fetchWithFallback(vehicleNumber, FALLBACK[provider], { userId, via })
     return lookupOne(PROVIDERS[provider] ? provider : DEFAULT_PROVIDER, vehicleNumber, { userId, via })
   })
 
@@ -1496,6 +1501,22 @@ const fetchSequential = async (vehicleNumber, { first, then, groups }, { userId,
   return { found: true, data, charged: record.charged, servedBy: [first, then] }
 }
 
+// Fallback sources: `first` is asked first and its record is sent when it finds the vehicle (`then` is
+// never called). When `first` fails (down, timeout, no credits ...) or does not find the vehicle, `then`
+// is asked and its answer (record, "not found" or "unavailable") is what the user gets.
+const FALLBACK = {
+  api73: { first: 'api7', then: 'api3' }
+}
+
+const fetchWithFallback = async (vehicleNumber, { first, then }, { userId, via } = {}) => {
+  const primary = await settle(lookupOne(first, vehicleNumber, { userId, via }))
+  if (primary.status === 'fulfilled' && primary.value.found) return primary.value
+  const why = primary.status === 'fulfilled' ? 'did not find the vehicle' : 'failed'
+  console.log(`${PROVIDERS[first]} ${why}, asking ${PROVIDERS[then]}`)
+  const second = await lookupOne(then, vehicleNumber, { userId, via })
+  return { ...second, servedBy: [first, then] }
+}
+
 const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   if (provider === 'api3') return fetchFromApi3(vehicleNumber, { userId })
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
@@ -1505,4 +1526,4 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }

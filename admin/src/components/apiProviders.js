@@ -12,7 +12,9 @@ export const PROVIDER_OPTIONS = [
   // RechargeKit Advanced RC Verification: advanced RC record
   { value: 'api9', label: 'API 9 – RechargeKit API', short: 'API 9 (RechargeKit)', tag: 'bg-orange-50 text-orange-700 border-orange-200', button: 'hover:bg-orange-100' },
   // Surepass console on the owner's PC, one search at a time: given to chosen app users only
-  { value: 'localapi', label: 'Localhost API (Permit)', short: 'Localhost API', tag: 'bg-teal-50 text-teal-700 border-teal-200', button: 'hover:bg-teal-100', userOnly: true }
+  { value: 'localapi', label: 'Localhost API (Permit)', short: 'Localhost API', tag: 'bg-teal-50 text-teal-700 border-teal-200', button: 'hover:bg-teal-100', userOnly: true },
+  // API 7 first; API 3 only when API 7 fails or does not find the vehicle: given to chosen app users only
+  { value: 'api73', label: 'API 7 or API 3 (fallback)', short: 'API 7 or API 3', tag: 'bg-indigo-50 text-indigo-700 border-indigo-200', button: 'hover:bg-indigo-100', userOnly: true }
 ]
 
 // The sources an API key can use, and that everyone can be switched to at once
