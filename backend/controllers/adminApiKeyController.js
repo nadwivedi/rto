@@ -440,7 +440,8 @@ exports.getApiKey = async (req, res) => {
     res.json({
       success: true,
       data: {
-        apiKey: withRemaining(apiKey),
+        // A key saved before `active` existed is on (the model's default)
+        apiKey: { ...withRemaining(apiKey), active: apiKey.active !== false },
         stats: {
           total: stats.total,
           success: stats.success,

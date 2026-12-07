@@ -328,7 +328,7 @@ const ApiKeyDetail = () => {
                 apiKey.active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-500 border-gray-200'
               }`}
             >
-              {apiKey.active ? 'Active' : 'Switched off'}
+              {apiKey.active ? 'Active' : 'Inactive'}
             </span>
           </h1>
           <p className='text-xs sm:text-sm text-gray-600 mt-1'>

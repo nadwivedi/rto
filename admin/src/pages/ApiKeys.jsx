@@ -310,11 +310,13 @@ const ApiKeys = () => {
                           <Link to={`/api-keys/${k._id}`} className='font-semibold text-gray-900 hover:text-indigo-600'>
                             {k.name}
                           </Link>
-                          {!k.active && (
-                            <span className='ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-gray-100 text-gray-500 border border-gray-200'>
-                              Off
-                            </span>
-                          )}
+                          <span
+                            className={`ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                              k.active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-100 text-gray-500 border-gray-200'
+                            }`}
+                          >
+                            {k.active ? 'Active' : 'Inactive'}
+                          </span>
                           {k.product === 'chassis' && (
                             <span className='ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border bg-violet-50 text-violet-700 border-violet-200'>
                               Chassis to RC
