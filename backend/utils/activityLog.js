@@ -7,13 +7,16 @@ const clientIp = (req) => {
 }
 
 // Save one activity row. Never throws: a failed log must not fail the admin's action.
-const recordActivity = (req, { action, entity, entityId, entityName, summary, changes, admin }) => {
+// `userId`: the app user the change is about (a user's sale, API key, fitness work...), for the user-wise
+// activity; a change to the user record itself is theirs without it
+const recordActivity = (req, { action, entity, entityId, entityName, summary, changes, admin, userId }) => {
   const who = admin || req.admin || {}
   return ActivityLog.create({
     action,
     entity,
     entityId: entityId ? String(entityId) : undefined,
     entityName,
+    userId: userId ? String(userId._id || userId) : entity === 'user' && entityId ? String(entityId) : undefined,
     summary,
     changes: changes && changes.length ? changes : undefined,
     adminId: who.id ? String(who.id) : undefined,

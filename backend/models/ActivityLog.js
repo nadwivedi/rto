@@ -14,6 +14,8 @@ const activityLogSchema = new mongoose.Schema({
     required: true
   },
   entityId: { type: String },
+  // The app user this change is about (their account, sale, API key, fitness work...); not set on older rows
+  userId: { type: String },
   // Name shown for the record (user name, blog title, vehicle number...) - kept so it survives a delete
   entityName: { type: String, trim: true },
   summary: { type: String, required: true, trim: true },
@@ -34,5 +36,7 @@ const activityLogSchema = new mongoose.Schema({
 
 activityLogSchema.index({ createdAt: -1 })
 activityLogSchema.index({ entity: 1, createdAt: -1 })
+activityLogSchema.index({ userId: 1, createdAt: -1 })
+activityLogSchema.index({ entityId: 1 })
 
 module.exports = mongoose.model('ActivityLog', activityLogSchema)

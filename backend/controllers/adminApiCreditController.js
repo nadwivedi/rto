@@ -218,6 +218,7 @@ exports.createTransaction = async (req, res) => {
       action: 'create',
       entity: 'api_credit',
       entityId: transaction._id,
+      userId: transaction.userId,
       entityName: type === 'sale' ? user.name : 'Provider purchase',
       summary:
         type === 'sale'
@@ -355,6 +356,7 @@ exports.updateTransaction = async (req, res) => {
         action: 'update',
         entity: 'api_credit',
         entityId: transaction._id,
+        userId: transaction.userId,
         entityName: isSale ? userName || 'Deleted user' : 'Provider purchase',
         summary: `Edited ${isSale ? `sale to ${userName || 'a deleted user'}` : 'purchase from provider'}: ${changes
           .map((ch) => `${ch.field} ${ch.from ?? '-'} → ${ch.to ?? '-'}`)
@@ -401,6 +403,7 @@ exports.deleteTransaction = async (req, res) => {
         action: 'delete',
         entity: 'api_credit',
         entityId: transaction._id,
+        userId: transaction.userId,
         entityName: user?.name || 'Deleted user',
         summary: `Deleted rate adjustment (${transaction.callsBefore} calls @ ₹${transaction.oldRate} -> ${transaction.quantity} @ ₹${transaction.rate}). Limit ${limitChange >= 0 ? '+' : ''}${limitChange}`,
         changes: [
@@ -433,6 +436,7 @@ exports.deleteTransaction = async (req, res) => {
       action: 'delete',
       entity: 'api_credit',
       entityId: transaction._id,
+      userId: transaction.userId,
       entityName: transaction.type === 'sale' ? saleUserName || 'Deleted user' : 'Provider purchase',
       summary:
         transaction.type === 'sale'
@@ -578,6 +582,7 @@ exports.createAdjustment = async (req, res) => {
       action: 'create',
       entity: 'api_credit',
       entityId: transaction._id,
+      userId: transaction.userId,
       entityName: user.name,
       summary: `${P.label} rate adjustment for ${user.name}: ${autoNote}. Limit ${limit} -> ${newLimit}`,
       changes: [

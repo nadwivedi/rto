@@ -176,6 +176,7 @@ exports.createApiKey = async (req, res) => {
       action: 'create',
       entity: 'api_key',
       entityId: apiKey._id,
+      userId: apiKey.userId,
       entityName: apiKey.name,
       summary: `Created ${KEY_PRODUCTS[apiKey.product] || 'Vehicle RC'} API key "${apiKey.name}"`
     })
@@ -282,6 +283,7 @@ exports.updateApiKey = async (req, res) => {
         action: 'update',
         entity: 'api_key',
         entityId: apiKey._id,
+        userId: apiKey.userId,
         entityName: apiKey.name,
         summary: `Updated vehicle API key "${apiKey.name}"`,
         changes
@@ -305,6 +307,7 @@ exports.regenerateApiKey = async (req, res) => {
       action: 'update',
       entity: 'api_key',
       entityId: apiKey._id,
+      userId: apiKey.userId,
       entityName: apiKey.name,
       summary: `Regenerated secret of vehicle API key "${apiKey.name}"`
     })
@@ -341,6 +344,7 @@ exports.deleteApiKey = async (req, res) => {
       action: 'delete',
       entity: 'api_key',
       entityId: apiKey._id,
+      userId: apiKey.userId,
       entityName: apiKey.name,
       summary: `Deleted vehicle API key "${apiKey.name}" (${callsDeleted} call logs removed${sales.length ? `, ${sales.length} sale(s) of ${salesQty} API calls worth ₹${salesAmount} deleted` : ''})`,
       changes: [
@@ -541,7 +545,7 @@ exports.createSale = async (req, res) => {
     const paid = parsePaid(paidAmount, amount)
     if (paid.error) return badRequest(res, paid.error)
 
-    const apiKey = await ApiKey.findById(req.params.id).select('name callLimit')
+    const apiKey = await ApiKey.findById(req.params.id).select('name callLimit userId')
     if (!apiKey) return notFound(res)
 
     const sale = await ApiKeySale.create({
@@ -568,6 +572,7 @@ exports.createSale = async (req, res) => {
       action: 'create',
       entity: 'api_key',
       entityId: sale._id,
+      userId: apiKey?.userId,
       entityName: apiKey.name,
       summary: `Sold ${qty} API calls on key "${apiKey.name}" @ ₹${price} (₹${sale.amount}). Limit +${qty}`,
       changes: [
@@ -609,11 +614,12 @@ exports.updateSalePaid = async (req, res) => {
     await sale.save()
 
     if (oldPaid !== sale.paidAmount) {
-      const apiKey = await ApiKey.findById(id).select('name').lean()
+      const apiKey = await ApiKey.findById(id).select('name userId').lean()
       recordActivity(req, {
         action: 'update',
         entity: 'api_key',
         entityId: sale._id,
+        userId: apiKey?.userId,
         entityName: apiKey?.name || 'Deleted API key',
         summary: `Payment on sale of ${sale.quantity} API calls on key "${apiKey?.name || 'deleted'}": paid ₹${oldPaid} → ₹${sale.paidAmount} of ₹${sale.amount}`,
         changes: [{ field: 'Paid', from: oldPaid, to: sale.paidAmount }]
@@ -652,6 +658,7 @@ exports.deleteSale = async (req, res) => {
       action: 'delete',
       entity: 'api_key',
       entityId: sale._id,
+      userId: apiKey?.userId,
       entityName: apiKey?.name || 'Deleted API key',
       summary: `Deleted sale of ${sale.quantity} API calls on key "${apiKey?.name || 'deleted'}" (₹${sale.amount}). Limit -${limitReducedBy}`,
       changes: [

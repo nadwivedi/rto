@@ -204,6 +204,7 @@ exports.createWork = async (req, res) => {
       action: 'create',
       entity: 'fitness_work',
       entityId: work._id,
+      userId: work.userId?._id || work.userId,
       entityName: user.name,
       summary: `Recorded fitness work from ${user.name}: ₹${work.amount}, profit ₹${work.profit}`,
       changes: [
@@ -255,6 +256,7 @@ exports.updateWork = async (req, res) => {
       action: 'update',
       entity: 'fitness_work',
       entityId: work._id,
+      userId: work.userId?._id || work.userId,
       entityName: user.name,
       summary: `Edited fitness work from ${user.name}`,
       changes
@@ -278,6 +280,7 @@ exports.deleteWork = async (req, res) => {
       action: 'delete',
       entity: 'fitness_work',
       entityId: work._id,
+      userId: work.userId?._id || work.userId,
       entityName: partyName,
       summary: `Deleted fitness work from ${partyName} (₹${work.amount}, profit ₹${work.profit})`,
       changes: [
