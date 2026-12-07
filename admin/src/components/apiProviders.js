@@ -11,8 +11,6 @@ export const PROVIDER_OPTIONS = [
   { value: 'api8', label: 'API 8 – Surepass API', short: 'API 8 (Surepass)', tag: 'bg-lime-50 text-lime-700 border-lime-200', button: 'hover:bg-lime-100' },
   // RechargeKit Advanced RC Verification: advanced RC record
   { value: 'api9', label: 'API 9 – RechargeKit API', short: 'API 9 (RechargeKit)', tag: 'bg-orange-50 text-orange-700 border-orange-200', button: 'hover:bg-orange-100' },
-  // Surepass console on the owner's PC, one search at a time: given to chosen app users only
-  { value: 'localapi', label: 'Localhost API (Permit)', short: 'Localhost API', tag: 'bg-teal-50 text-teal-700 border-teal-200', button: 'hover:bg-teal-100', userOnly: true },
   // API 7 first; API 3 only when API 7 fails or does not find the vehicle: given to chosen app users only
   { value: 'api73', label: 'API 7 or API 3 (fallback)', short: 'API 7 or API 3', tag: 'bg-indigo-50 text-indigo-700 border-indigo-200', button: 'hover:bg-indigo-100', userOnly: true }
 ]
@@ -29,7 +27,8 @@ const REMOVED_OPTIONS = [
   { value: 'api2', label: 'API 2 (removed)', short: 'API 2 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api5', label: 'API 5 (removed)', short: 'API 5 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api24', label: 'API 2 + API 4 (removed)', short: 'API 2 + 4 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
-  { value: 'api32', label: 'API 3 + API 2 (removed)', short: 'API 3 + 2 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' }
+  { value: 'api32', label: 'API 3 + API 2 (removed)', short: 'API 3 + 2 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
+  { value: 'localapi', label: 'Localhost API (removed)', short: 'Localhost API (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' }
 ]
 
 // For showing a saved or logged source (old logs keep their removed source's name)

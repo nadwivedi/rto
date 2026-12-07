@@ -2,7 +2,6 @@ const axios = require('axios')
 const ApiUsage = require('../models/ApiUsage')
 const { raiseAlert, autoResolveAlerts } = require('./adminAlerts')
 const { withLogContext } = require('./logContext')
-const { askLocalAgent } = require('./localAgent')
 
 const toNumber = (value) => {
   const n = Number(value)
@@ -41,18 +40,16 @@ const PROVIDERS = {
   api7: 'API 7 – Telegram basic details',
   // PeriOne first; only when it has the vehicle, API 7 fills in owner / mobile / chassis / address
   api47: 'PeriOne + API 7 (transport advanced)',
-  // Full RC record from Surepass RC Full (kyc-api.surepass.app), the same record as the Localhost API
+  // Full RC record from Surepass RC Full (kyc-api.surepass.app)
   api8: 'API 8 – Surepass API',
   // Advanced RC record from RechargeKit (rechargkit.biz) Advanced RC Verification
   api9: 'API 9 – RechargeKit API',
-  // Surepass console on the owner's PC (utils/localAgent). App users only, not API keys
-  localapi: 'Localhost API (Permit)',
   // API 7 first; only when API 7 fails or does not find the vehicle, API 3 is asked (see FALLBACK).
   // Given to chosen app users only, not API keys
   api73: 'API 7 or API 3 (fallback)'
 }
-// Localhost API: one browser on one PC, one search at a time: too slow for API keys
-const USER_ONLY_PROVIDERS = ['localapi', 'api73']
+// Sources given to chosen app users only, never to API keys
+const USER_ONLY_PROVIDERS = ['api73']
 const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => !USER_ONLY_PROVIDERS.includes(id)))
 
 // The fields every reply has, in the order the old API 1 used. Every
@@ -789,7 +786,7 @@ const fetchFromApi7 = async (vehicleNumber, { userId } = {}) => {
   return { found: true, data: toApi1Reply(data), charged: null }
 }
 
-// The flexible RC field matcher used by API 9 and the Localhost API.
+// The flexible RC field matcher used by API 8 (Surepass) and API 9 (RechargeKit).
 // API 1 field <- provider field (first one with a real value wins). Names are matched in lower case,
 // and fields inside nested objects (e.g. permit_details: { permit_number }) count too, so a reply that
 // uses other names still fills make, model, permit and the rest.
@@ -1136,9 +1133,9 @@ const fetchFromApi9 = async (vehicleNumber) => {
   return { found: true, data: reply, charged: null }
 }
 
-// Localhost API (Permit): Surepass RC Text, searched in the console on the owner's PC (utils/localAgent).
-// Surepass replies { success, status_code, message, message_code, data: { rc_number, owner_name, ... } }.
-const LOCAL_ALIASES = {
+// Surepass RC Full (API 8) replies { success, status_code, message, message_code, data: { rc_number,
+// owner_name, ... } }. Its own field names first, then the common ones (RC_FIELDS).
+const SUREPASS_ALIASES = {
   CHASI_NO: ['vehicle_chasi_number'],
   ENG_NO: ['vehicle_engine_number'],
   MANU_MONTH_YR: ['manufacturing_date'],
@@ -1148,47 +1145,35 @@ const LOCAL_ALIASES = {
   VEHICLE_CLASS: ['vehicle_category_description'],
   STATUS_AS_ON: ['latest_by']
 }
-const LOCAL_FIELDS = Object.fromEntries(
-  Object.entries(RC_FIELDS).map(([field, names]) => [field, [...(LOCAL_ALIASES[field] || []), ...names]])
+const SUREPASS_FIELDS = Object.fromEntries(
+  Object.entries(RC_FIELDS).map(([field, names]) => [field, [...(SUREPASS_ALIASES[field] || []), ...names]])
 )
 // Bookkeeping in Surepass's record, not vehicle details
-const LOCAL_SKIP = ['client_id', 'less_info', 'masked_name', 'manufacturing_date_formatted', 'response_metadata']
-const LOCAL_ACCOUNT_ERROR = /token|unauthori[sz]ed|permission|credit|balance|wallet|limit|not allowed|inactive|suspend/i
+const SUREPASS_SKIP = ['client_id', 'less_info', 'masked_name', 'manufacturing_date_formatted', 'response_metadata']
+const SUREPASS_ACCOUNT_ERROR = /token|unauthori[sz]ed|permission|credit|balance|wallet|limit|not allowed|inactive|suspend/i
 
-const fetchFromLocalApi = async (vehicleNumber) => {
-  let answer
-  try {
-    answer = await askLocalAgent(vehicleNumber)
-  } catch (err) {
-    if (err.agentCode) throw new ProviderError(`Localhost API: ${err.message}`, err.agentCode)
-    throw err
-  }
-  const raw = answer.result && typeof answer.result === 'object' ? answer.result : {}
-  return readSurepassReply(vehicleNumber, raw, Number(raw.status_code || answer.httpStatus) || 0, { name: 'Localhost API', mode: answer.mode })
-}
-
-// A Surepass RC reply (Localhost API and API 8) -> our reply. `name` starts the log lines and errors.
-const readSurepassReply = (vehicleNumber, raw, status, { name, mode, balanceAlert = false }) => {
+// A Surepass RC reply -> our reply
+const readSurepassReply = (vehicleNumber, raw, status) => {
   const record = raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data) ? raw.data : null
   const message = String(raw.message || raw.message_code || '').trim()
 
   if (raw.success !== true || !record) {
     const ok = raw.success === true && status < 400
     // Only a plain "no such record" is the vehicle's problem; anything else is ours
-    if (!ok && (![400, 404, 422].includes(status) || LOCAL_ACCOUNT_ERROR.test(message))) {
-      const code = balanceAlert && /credit|balance|wallet/i.test(message) ? 'INSUFFICIENT_BALANCE' : `HTTP_${status}`
-      throw new ProviderError(`${name}: Surepass refused the request: HTTP ${status} ${message}`.trim(), code)
+    if (!ok && (![400, 404, 422].includes(status) || SUREPASS_ACCOUNT_ERROR.test(message))) {
+      const code = /credit|balance|wallet/i.test(message) ? 'INSUFFICIENT_BALANCE' : `HTTP_${status}`
+      throw new ProviderError(`API 8: Surepass refused the request: HTTP ${status} ${message}`.trim(), code)
     }
-    console.warn(`[${name}] ${vehicleNumber} no record: HTTP ${status} ${message}`)
+    console.warn(`[API 8] ${vehicleNumber} no record: HTTP ${status} ${message}`)
     return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
   }
-  // The sandbox can answer with a sample vehicle: never show one vehicle's details as another's
+  // Never show one vehicle's details as another's
   if (cleanVehicleNumber(record.rc_number) !== cleanVehicleNumber(vehicleNumber)) {
-    throw new ProviderError(`${name}: Surepass sent details of ${record.rc_number || 'no vehicle'} (${mode || 'unknown'} mode) for ${vehicleNumber}`, 'WRONG_VEHICLE')
+    throw new ProviderError(`API 8: Surepass sent details of ${record.rc_number || 'no vehicle'} for ${vehicleNumber}`, 'WRONG_VEHICLE')
   }
 
-  const details = Object.fromEntries(Object.entries(record).filter(([key]) => !LOCAL_SKIP.includes(key)))
-  const { data, extra } = mapRcFields(details, { fields: LOCAL_FIELDS })
+  const details = Object.fromEntries(Object.entries(record).filter(([key]) => !SUREPASS_SKIP.includes(key)))
+  const { data, extra } = mapRcFields(details, { fields: SUREPASS_FIELDS })
   if (!hasVehicleDetails(data)) {
     return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
   }
@@ -1198,8 +1183,7 @@ const readSurepassReply = (vehicleNumber, raw, status, { name, mode, balanceAler
 }
 
 // API 8 (Surepass RC Full): POST <SUREPASS_API8_URL> with JSON { id_number } and our token
-// (SUREPASS_TOKEN) as Authorization: Bearer. The reply is the same as the Localhost API's:
-// { success, status_code, message, message_code, data: { rc_number, owner_name, ... } }.
+// (SUREPASS_TOKEN) as Authorization: Bearer. See readSurepassReply for the reply.
 const API8_URL = 'https://kyc-api.surepass.app/api/v1/rc/rc-full'
 
 const fetchFromApi8 = async (vehicleNumber) => {
@@ -1222,7 +1206,7 @@ const fetchFromApi8 = async (vehicleNumber) => {
   }
   const raw = response.data && typeof response.data === 'object' ? response.data : {}
   if (raw.success !== true) console.error(`[API 8] ${vehicleNumber} -> ${url}: HTTP ${response.status} ${replyLog(response.data)}`)
-  return readSurepassReply(vehicleNumber, raw, Number(raw.status_code || response.status) || 0, { name: 'API 8', mode: 'production', balanceAlert: true })
+  return readSurepassReply(vehicleNumber, raw, Number(raw.status_code || response.status) || 0)
 }
 
 // API 5 HSRP: GET /v1/hsrp?number=<no> with the same key. data is
@@ -1472,7 +1456,6 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
   if (provider === 'api8') return fetchFromApi8(vehicleNumber)
   if (provider === 'api9') return fetchFromApi9(vehicleNumber)
-  if (provider === 'localapi') return fetchFromLocalApi(vehicleNumber)
   return fetchFromApi7(vehicleNumber, { userId })
 }
 

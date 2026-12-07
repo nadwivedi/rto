@@ -891,7 +891,6 @@ exports.getUserStatistics = async (req, res) => {
     const rcApi47Users = await User.countDocuments({ rcProvider: 'api47' })
     const rcApi8Users = await User.countDocuments({ rcProvider: 'api8' })
     const rcApi9Users = await User.countDocuments({ rcProvider: 'api9' })
-    const rcLocalUsers = await User.countDocuments({ rcProvider: 'localapi' })
     const rcApi73Users = await User.countDocuments({ rcProvider: 'api73' })
     // Plan fee (lifetime fee or yearly price) against the money received
     const [fees] = await User.aggregate([
@@ -923,14 +922,11 @@ exports.getUserStatistics = async (req, res) => {
         inactive: inactiveUsers,
         rcApi3: rcApi3Users,
         rcApi4: rcApi4Users,
-        rcApi7: totalUsers - rcApi3Users - rcApi4Users - rcApi47Users - rcApi8Users - rcApi9Users - rcLocalUsers - rcApi73Users,
+        rcApi7: totalUsers - rcApi3Users - rcApi4Users - rcApi47Users - rcApi8Users - rcApi9Users - rcApi73Users,
         rcApi47: rcApi47Users,
         rcApi8: rcApi8Users,
         rcApi9: rcApi9Users,
-        rcLocal: rcLocalUsers,
         rcApi73: rcApi73Users,
-        // Is the owner's PC connected (Localhost API)
-        localAgent: require('../utils/localAgent').localAgentStatus(),
         fees: {
           totalFee: fees?.totalFee || 0,
           paidAmount: fees?.paidAmount || 0,

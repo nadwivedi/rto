@@ -1097,13 +1097,8 @@ const Users = () => {
           <div>
             <p className='text-sm font-semibold text-gray-800'>RC Details API for app users</p>
             <p className='text-xs text-gray-500 mt-0.5'>
-              {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi7 ?? stats.total} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Surepass) · {stats.rcApi9 || 0} on API 9 (RechargeKit) · {stats.rcLocal || 0} on Localhost API · {stats.rcApi73 || 0} on API 7 or API 3 (fallback). Switch every user at once when one API is down, or change one user in Edit.
+              {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi7 ?? stats.total} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Surepass) · {stats.rcApi9 || 0} on API 9 (RechargeKit) · {stats.rcApi73 || 0} on API 7 or API 3 (fallback). Switch every user at once when one API is down, or change one user in Edit.
             </p>
-            {stats.localAgent && (
-              <p className={`text-xs mt-1 font-semibold ${stats.localAgent.connected ? 'text-emerald-700' : 'text-red-600'}`}>
-                Localhost API: {stats.localAgent.connected ? `PC connected${stats.localAgent.name ? ` (${stats.localAgent.name})` : ''}` : 'PC not connected'}
-              </p>
-            )}
           </div>
           <div className='flex flex-wrap gap-2'>
             {SHARED_PROVIDER_OPTIONS.map((p) => {

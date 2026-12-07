@@ -222,9 +222,6 @@ app.use('/api/license-classes', userAuth, licenseClassRoutes)
 app.use('/api/speed-governor', userAuth, speedGovernorRoutes)
 app.use('/api/sarthi-dashboard', userAuth, sarthiDashboardRoutes)
 
-// Localhost API (Permit): the owner's PC takes searches here (its own token check)
-app.use('/api/local-agent', require('./routes/localAgent'))
-
 // Public routes (no auth)
 app.use('/api/blogs', publicBlogRoutes)
 // Vehicle info API for customers with an API key
@@ -277,7 +274,6 @@ const shutdown = async (signal) => {
   const forceExit = setTimeout(() => process.exit(0), 25000)
   forceExit.unref()
   server.close()
-  require('./utils/localAgent').closeLocalAgent()
   try { await whatsappService.shutdown() } catch (err) { console.error('WhatsApp shutdown error:', err) }
   if (signal === 'SIGUSR2') process.kill(process.pid, 'SIGUSR2') // nodemon restart
   else process.exit(0)
