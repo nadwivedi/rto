@@ -20,10 +20,14 @@ const matches = (doc, q) =>
     const v = doc[k]
     if (cond instanceof RegExp) return cond.test(String(v ?? ''))
     if (cond && typeof cond === 'object' && !(cond instanceof mongoose.Types.ObjectId) && !(cond instanceof Date)) {
-      if (cond.$in) return cond.$in.map(String).includes(String(v))
+      // { $in: [null, []] }: missing or an empty array
+      const empty = v === undefined || v === null || (Array.isArray(v) && v.length === 0)
+      if (cond.$in) return (empty && cond.$in.some((c) => c === null || (Array.isArray(c) && !c.length))) || cond.$in.map(String).includes(String(v))
       if (cond.$nin) return !cond.$nin.map(String).includes(String(v))
-      if (cond.$lt) return v < cond.$lt
+      return (!cond.$gte || v >= cond.$gte) && (!cond.$lt || v < cond.$lt)
     }
+    // A plain value matches an array that has it (servedBy: 'api7')
+    if (Array.isArray(v)) return v.map(String).includes(String(cond))
     return String(v) === String(cond)
   })
 const model = (docs) => ({
@@ -59,7 +63,9 @@ const keyCalls = [
   // Refused (limit used up): never searched, not listed
   { _id: id(), apiKeyId: keyRc._id, vehicleNumber: 'MH12AB0002', source: 'rtosarthi_api7', statusCode: 403, createdAt: t(4) },
   // Chassis key: not a vehicle number search
-  { _id: id(), apiKeyId: keyChassis._id, vehicleNumber: 'MH12AB0003', statusCode: 200, createdAt: t(6) }
+  { _id: id(), apiKeyId: keyChassis._id, vehicleNumber: 'MH12AB0003', statusCode: 200, createdAt: t(6) },
+  // API 8 failed: no servedBy saved, counted for the key's source
+  { _id: id(), apiKeyId: keyRc._id, vehicleNumber: 'MH12AB0004', source: 'rtosarthi_api8', statusCode: 502, createdAt: new Date(Date.UTC(2026, 10, 16, 10, 0)) }
 ]
 stubModule('models/RcSearchLog.js', model(appLogs))
 stubModule('models/ApiKeyCall.js', model(keyCalls))
@@ -79,7 +85,7 @@ const call = async (handler, req) => {
 test('lists app searches and Vehicle RC key calls newest first, with names and the API that answered', async () => {
   const r = await call(listSearches, {})
   assert.equal(r.success, true)
-  assert.deepEqual(r.data.map((d) => d.vehicleNumber), ['CG12BU5574', 'MH12AB0001', 'CG04AB1234'])
+  assert.deepEqual(r.data.map((d) => d.vehicleNumber), ['CG12BU5574', 'MH12AB0001', 'CG04AB1234', 'MH12AB0004'])
   const [app, key, miss] = r.data
   assert.equal(app.kind, 'app')
   assert.equal(app.userName, 'Ravi Transport')
@@ -99,14 +105,26 @@ test('pages with nextBefore', async () => {
   assert.equal(first.data.length, 2)
   assert.ok(first.nextBefore)
   const second = await call(listSearches, { query: { limit: '2', before: new Date(first.nextBefore).toISOString() } })
-  assert.deepEqual(second.data.map((d) => d.vehicleNumber), ['CG04AB1234'])
+  assert.deepEqual(second.data.map((d) => d.vehicleNumber), ['CG04AB1234', 'MH12AB0004'])
 })
 
 test('filters by type, result and text (vehicle number or user name)', async () => {
-  assert.deepEqual((await call(listSearches, { query: { type: 'key' } })).data.map((d) => d.vehicleNumber), ['MH12AB0001'])
+  assert.deepEqual((await call(listSearches, { query: { type: 'key' } })).data.map((d) => d.vehicleNumber), ['MH12AB0001', 'MH12AB0004'])
   assert.deepEqual((await call(listSearches, { query: { result: 'not_found' } })).data.map((d) => d.vehicleNumber), ['CG04AB1234'])
   assert.deepEqual((await call(listSearches, { query: { q: 'cg 12' } })).data.map((d) => d.vehicleNumber), ['CG12BU5574'])
-  assert.equal((await call(listSearches, { query: { q: 'ravi' } })).data.length, 3)
+  assert.equal((await call(listSearches, { query: { q: 'ravi' } })).data.length, 4)
+})
+
+test('report filters: one API (answered it, or its failed search), success / failed, a date range', async () => {
+  const list = async (query) => (await call(listSearches, { query })).data.map((d) => d.vehicleNumber)
+  assert.deepEqual(await list({ api: 'api7' }), ['CG12BU5574', 'MH12AB0001'])
+  assert.deepEqual(await list({ api: 'api4' }), ['CG12BU5574', 'CG04AB1234'])
+  assert.deepEqual(await list({ api: 'api8' }), ['MH12AB0004'])
+  assert.deepEqual(await list({ result: 'failed' }), ['CG04AB1234', 'MH12AB0004'])
+  assert.deepEqual(await list({ api: 'api4', result: 'found' }), ['CG12BU5574'])
+  assert.deepEqual(await list({ from: '2026-11-18', to: '2026-11-18' }), ['CG12BU5574', 'MH12AB0001', 'CG04AB1234'])
+  assert.deepEqual(await list({ to: '2026-11-17' }), ['MH12AB0004'])
+  assert.equal((await call(listSearches, { query: { from: '18-11-2026' } })).code, 400)
 })
 
 test('eye button: the full vehicle details of one search', async () => {

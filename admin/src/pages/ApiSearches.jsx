@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Check, Copy, Eye, RefreshCw, Search, X } from 'lucide-react'
-import { providerOption } from '../components/apiProviders'
+import { providerOption, PROVIDER_OPTIONS } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 const IST = 'Asia/Kolkata'
@@ -82,7 +82,10 @@ const ProviderCell = ({ row }) => {
 const th = 'px-2.5 sm:px-3 py-2 text-[10px] sm:text-[11px] font-semibold text-gray-500 uppercase tracking-wider text-left whitespace-nowrap'
 const td = 'px-2.5 sm:px-3 py-2 text-xs align-top'
 
-const ApiSearches = () => {
+// `embedded`: shown inside another page (API Report) without its own heading; `api`, `from`, `to`
+// ('YYYY-MM-DD', India dates) narrow the list to one API and a date range
+// `apiPick` changes each time the page picks an API again, so it wins over the dropdown
+const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from = '', to = '' }) => {
   const [rows, setRows] = useState([])
   const [nextBefore, setNextBefore] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -90,6 +93,8 @@ const ApiSearches = () => {
   const [error, setError] = useState('')
   const [type, setType] = useState('all')
   const [result, setResult] = useState('all')
+  const [api, setApi] = useState(apiProp)
+  useEffect(() => setApi(apiProp), [apiProp, apiPick])
   const [query, setQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
   const [open, setOpen] = useState(null)
@@ -105,6 +110,9 @@ const ApiSearches = () => {
     try {
       const params = new URLSearchParams({ type, result, limit: '50' })
       if (appliedQuery) params.set('q', appliedQuery)
+      if (api !== 'all') params.set('api', api)
+      if (from) params.set('from', from)
+      if (to) params.set('to', to)
       if (before) params.set('before', before)
       const response = await fetch(`${BACKEND_URL}/api/admin/searches?${params}`, { credentials: 'include' })
       const json = await response.json()
@@ -120,7 +128,7 @@ const ApiSearches = () => {
         setLoadingMore(false)
       }
     }
-  }, [type, result, appliedQuery])
+  }, [type, result, appliedQuery, api, from, to])
 
   useEffect(() => {
     load()
@@ -168,13 +176,20 @@ const ApiSearches = () => {
 
   return (
     <div>
-      <div className='flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-3 sm:mb-4'>
-        <div>
-          <h1 className='text-xl sm:text-2xl font-bold text-gray-800'>API Searches</h1>
-          <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
-            Every vehicle RC search, by app users and API keys, with the API that answered. Click the eye to see the exact JSON the user got.
-          </p>
-        </div>
+      <div className={`flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 ${embedded ? 'mb-2' : 'mb-3 sm:mb-4'}`}>
+        {embedded ? (
+          <div>
+            <h2 className='text-base font-bold text-gray-800'>Search logs</h2>
+            <p className='text-xs text-gray-500 mt-0.5'>Every search in the dates above, with the user who made it. Click the eye to see the exact JSON the user got.</p>
+          </div>
+        ) : (
+          <div>
+            <h1 className='text-xl sm:text-2xl font-bold text-gray-800'>API Searches</h1>
+            <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
+              Every vehicle RC search, by app users and API keys, with the API that answered. Click the eye to see the exact JSON the user got.
+            </p>
+          </div>
+        )}
         <button
           onClick={() => load()}
           disabled={loading}
@@ -222,9 +237,16 @@ const ApiSearches = () => {
           <option value='app'>App users only</option>
           <option value='key'>API keys only</option>
         </select>
+        <select value={api} onChange={(e) => setApi(e.target.value)} className={select} aria-label='API'>
+          <option value='all'>Every API</option>
+          {PROVIDER_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
         <select value={result} onChange={(e) => setResult(e.target.value)} className={select} aria-label='Result'>
           <option value='all'>Any result</option>
-          <option value='found'>Found</option>
+          <option value='found'>Success (found)</option>
+          <option value='failed'>Failed (not found or API failed)</option>
           <option value='not_found'>Not found</option>
           <option value='unavailable'>API failed</option>
         </select>

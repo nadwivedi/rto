@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Activity,
+  BarChart3,
   Bell,
   Car,
   ChevronRight,
@@ -37,6 +38,7 @@ const NAV_ITEMS = [
 
 // Less used pages, tucked away behind the "More" arrow
 const MORE_ITEMS = [
+  { to: '/api-report', label: 'API Report', icon: BarChart3 },
   { to: '/api-searches', label: 'API Searches', icon: Search },
   { to: '/chassis-search', label: 'Search RC by Chassis', icon: ScanLine },
   { to: '/blogs', label: 'Manage Blogs', icon: Newspaper },

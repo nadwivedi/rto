@@ -17,10 +17,29 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 // API key calls that reached a provider: details sent (200), not found (404) or the provider failed (502).
 // Refused calls (bad number, limit used up, key off) never searched anything.
 const KEY_SEARCH_CODES = [200, 404, 502]
-const KEY_RESULT_CODE = { found: 200, not_found: 404, unavailable: 502 }
 const keyResult = (call) => (call.statusCode === 200 ? 'found' : call.statusCode === 404 ? 'not_found' : 'unavailable')
 // 'rtosarthi_api47' -> 'api47'
 const keyProvider = (source) => String(source || '').replace(/^rtosarthi_/, '') || undefined
+
+// 'failed' = not found or the API failed
+const APP_RESULT_FILTER = { found: 'found', not_found: 'not_found', unavailable: 'unavailable', failed: { $in: ['not_found', 'unavailable'] } }
+const KEY_RESULT_FILTER = { found: 200, not_found: 404, unavailable: 502, failed: { $in: [404, 502] } }
+
+// 'YYYY-MM-DD' (India date) -> the first moment of that day; null when not a date
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const istDayStart = (day) => {
+  if (!DAY.test(String(day || ''))) return null
+  const d = new Date(`${day}T00:00:00+05:30`)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
+const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+
+// The rows a given API answered: the API is in servedBy, or (a failed search, no servedBy saved) it is
+// the source the user / key was set to
+const apiFilter = (api, sourceField, sourceValue) => ({
+  $or: [{ servedBy: api }, { servedBy: { $in: [null, []] }, [sourceField]: sourceValue }]
+})
 
 /**
  * GET /api/admin/searches?type=all|app|key&q=&result=all|found|not_found|unavailable&before=<ISO>&limit=50
@@ -31,7 +50,11 @@ const keyProvider = (source) => String(source || '').replace(/^rtosarthi_/, '') 
 exports.listSearches = async (req, res) => {
   try {
     const type = ['app', 'key'].includes(req.query.type) ? req.query.type : 'all'
-    const result = KEY_RESULT_CODE[req.query.result] ? req.query.result : 'all'
+    const result = APP_RESULT_FILTER[req.query.result] ? req.query.result : 'all'
+    const api = /^[a-z0-9]{2,20}$/.test(String(req.query.api || '')) ? req.query.api : null
+    const from = req.query.from ? istDayStart(req.query.from) : null
+    const to = req.query.to ? istDayStart(req.query.to) : null
+    if ((req.query.from && !from) || (req.query.to && !to)) return badRequest(res, 'Invalid date')
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50))
     const before = req.query.before ? new Date(req.query.before) : null
     if (before && Number.isNaN(before.getTime())) return badRequest(res, 'Invalid date')
@@ -41,13 +64,24 @@ exports.listSearches = async (req, res) => {
     const chassisKeyIds = await ApiKey.find({ product: 'chassis' }).distinct('_id')
     const appQuery = {}
     const keyQuery = { apiKeyId: { $nin: chassisKeyIds }, statusCode: { $in: KEY_SEARCH_CODES } }
-    if (before) {
-      appQuery.createdAt = { $lt: before }
-      keyQuery.createdAt = { $lt: before }
+    const createdAt = {}
+    if (from) createdAt.$gte = from
+    // `to` is a whole day: up to the start of the next one
+    const end = to ? new Date(to.getTime() + 86400000) : null
+    if (end || before) createdAt.$lt = end && before ? new Date(Math.min(end, before)) : end || before
+    if (Object.keys(createdAt).length) {
+      appQuery.createdAt = createdAt
+      keyQuery.createdAt = createdAt
     }
     if (result !== 'all') {
-      appQuery.result = result
-      keyQuery.statusCode = KEY_RESULT_CODE[result]
+      appQuery.result = APP_RESULT_FILTER[result]
+      keyQuery.statusCode = KEY_RESULT_FILTER[result]
+    }
+    const appAnd = []
+    const keyAnd = []
+    if (api) {
+      appAnd.push(apiFilter(api, 'provider', api))
+      keyAnd.push(apiFilter(api, 'source', `rtosarthi_${api}`))
     }
     if (q) {
       const vehicle = new RegExp(escapeRegex(q.replace(/[\s-]/g, '').toUpperCase()))
@@ -57,9 +91,11 @@ exports.listSearches = async (req, res) => {
         ApiKey.find({ name: text }).distinct('_id')
       ])
       const keysOfUsers = userIds.length ? await ApiKey.find({ userId: { $in: userIds } }).distinct('_id') : []
-      appQuery.$or = [{ vehicleNumber: vehicle }, { userId: { $in: userIds } }]
-      keyQuery.$and = [{ $or: [{ vehicleNumber: vehicle }, { apiKeyId: { $in: [...keyIds, ...keysOfUsers] } }] }]
+      appAnd.push({ $or: [{ vehicleNumber: vehicle }, { userId: { $in: userIds } }] })
+      keyAnd.push({ $or: [{ vehicleNumber: vehicle }, { apiKeyId: { $in: [...keyIds, ...keysOfUsers] } }] })
     }
+    if (appAnd.length) appQuery.$and = appAnd
+    if (keyAnd.length) keyQuery.$and = keyAnd
 
     const [appRows, keyRows] = await Promise.all([
       type === 'key' ? [] : RcSearchLog.find(appQuery).select('-response -replyBody').sort({ createdAt: -1 }).limit(limit + 1).lean(),
@@ -133,6 +169,95 @@ exports.listSearches = async (req, res) => {
       success: true,
       data,
       nextBefore: merged.length > limit && page.length ? page[page.length - 1].createdAt : null
+    })
+  } catch (error) {
+    sendError(res, req, error)
+  }
+}
+
+/**
+ * GET /api/admin/searches/report?from=YYYY-MM-DD&to=YYYY-MM-DD (India dates, both included; default: the
+ * last 7 days). How many RC searches each API answered, by app users and by Vehicle RC API keys, found /
+ * not found / failed: in total and day by day. A search answered by two APIs (PeriOne + API 7, or API 7
+ * then API 3) counts once for each. A failed search with no answering API saved counts for the source the
+ * user / key was set to.
+ */
+exports.getReport = async (req, res) => {
+  try {
+    const today = istToday()
+    const toDay = req.query.to || today
+    const fromDay = req.query.from || addDays(toDay, -6)
+    const from = istDayStart(fromDay)
+    const to = istDayStart(toDay)
+    if (!from || !to) return badRequest(res, 'Invalid date')
+    if (from > to) return badRequest(res, 'The start date is after the end date')
+    if (to - from > 366 * 86400000) return badRequest(res, 'Choose at most one year')
+    const createdAt = { $gte: from, $lt: new Date(to.getTime() + 86400000) }
+
+    const chassisKeyIds = await ApiKey.find({ product: 'chassis' }).distinct('_id')
+    const day = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Kolkata' } }
+    const apisOf = (source) => ({
+      $cond: [{ $gt: [{ $size: { $ifNull: ['$servedBy', []] } }, 0] }, '$servedBy', [{ $ifNull: [source, 'unknown'] }]]
+    })
+    const group = [
+      { $unwind: '$apis' },
+      { $group: { _id: { day: '$day', api: '$apis', result: '$result' }, count: { $sum: 1 } } }
+    ]
+    const [appRows, keyRows] = await Promise.all([
+      RcSearchLog.aggregate([
+        { $match: { createdAt } },
+        { $project: { day, result: 1, apis: apisOf('$provider') } },
+        ...group
+      ]),
+      ApiKeyCall.aggregate([
+        { $match: { createdAt, apiKeyId: { $nin: chassisKeyIds }, statusCode: { $in: KEY_SEARCH_CODES } } },
+        {
+          $project: {
+            day,
+            result: { $switch: { branches: [{ case: { $eq: ['$statusCode', 200] }, then: 'found' }, { case: { $eq: ['$statusCode', 404] }, then: 'not_found' }], default: 'unavailable' } },
+            apis: apisOf({ $substrCP: [{ $ifNull: ['$source', ''] }, 10, 40] })
+          }
+        },
+        ...group
+      ])
+    ])
+    // ('rtosarthi_' is 10 characters: 'rtosarthi_api8' -> 'api8')
+
+    const blank = () => ({ total: 0, found: 0, not_found: 0, unavailable: 0, app: 0, key: 0 })
+    const totals = {}
+    const days = new Map()
+    for (let d = fromDay; d <= toDay; d = addDays(d, 1)) days.set(d, { date: d, total: 0, apis: {} })
+    const add = (rows, kind) => {
+      for (const { _id, count } of rows) {
+        const api = _id.api || 'unknown'
+        const dayRow = days.get(_id.day)
+        if (!totals[api]) totals[api] = blank()
+        const buckets = [totals[api]]
+        if (dayRow) {
+          if (!dayRow.apis[api]) dayRow.apis[api] = blank()
+          buckets.push(dayRow.apis[api])
+          dayRow.total += count
+        }
+        for (const bucket of buckets) {
+          bucket.total += count
+          bucket[_id.result] += count
+          bucket[kind] += count
+        }
+      }
+    }
+    add(appRows, 'app')
+    add(keyRows, 'key')
+
+    res.json({
+      success: true,
+      data: {
+        from: fromDay,
+        to: toDay,
+        today,
+        totals,
+        // Newest day first
+        days: [...days.values()].reverse()
+      }
     })
   } catch (error) {
     sendError(res, req, error)

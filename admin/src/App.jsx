@@ -14,6 +14,7 @@ import Export from './pages/Export';
 import Alerts from './pages/Alerts';
 import Logs from './pages/Logs';
 import ApiSearches from './pages/ApiSearches';
+import ApiReport from './pages/ApiReport';
 import ChassisSearch from './pages/ChassisSearch';
 import Login from './pages/Login';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -152,6 +153,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ApiSearches />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/api-report"
+                element={
+                  <ProtectedRoute>
+                    <ApiReport />
                   </ProtectedRoute>
                 }
               />
