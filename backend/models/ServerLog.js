@@ -7,7 +7,7 @@ const LOG_RETENTION_DAYS = Number(process.env.SERVER_LOG_RETENTION_DAYS) || 30
 const serverLogSchema = new mongoose.Schema(
   {
     level: { type: String, enum: ['error', 'warn', 'info'], default: 'info' },
-    // The [TAG] the line started with, e.g. 'API 8', 'API 3', 'Chassis to RC'
+    // The [TAG] the line started with, e.g. 'API 9', 'API 3', 'Chassis to RC'
     source: { type: String, trim: true },
     message: { type: String, default: '' },
     // The search the line was printed during (utils/logContext): vehicle / chassis number, the account

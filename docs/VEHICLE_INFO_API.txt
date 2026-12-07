@@ -69,7 +69,7 @@ number as JSON, in seconds.
    ▸ Only successful calls use your limit
    ▸ source = which RTO Sarthi API served
      the call (rtosarthi_api3, _api4,
-     _api7, _api47, _api8 or _api9). The data
+     _api7, _api47 or _api9). The data
      fields are
      the same for all.
 

@@ -16,7 +16,7 @@ let buffer = []
 let flushing = false
 let dropped = 0
 
-// '[API 8] CG04...' -> 'API 8'; 'API 8 – Satmat API lookup failed: ...' -> 'API 8'
+// '[API 9] CG04...' -> 'API 9'; 'API 9 – RechargeKit API lookup failed: ...' -> 'API 9'
 const sourceOf = (message) => {
   const tag = message.match(/^\s*\[([^\]\n]{1,40})\]/)
   if (tag) return tag[1].trim()

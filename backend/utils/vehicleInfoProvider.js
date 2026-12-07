@@ -29,7 +29,7 @@ const hasVehicleDetails = (data) =>
 const cleanVehicleNumber = (raw) => String(raw || '').replace(/[\s-]/g, '').toUpperCase()
 
 // The vehicle info sources an API key can be set to use (ApiKey.provider)
-// (API 1, API 2, API 5 and the API 2 + 4 / API 3 + 2 combinations were removed; their keys and users
+// (API 1, API 2, API 5, API 8 and the API 2 + 4 / API 3 + 2 combinations were removed; their keys and users
 // were moved to API 7, see utils/migrateRemovedProviders)
 // Used when a key or user has no (or a removed) provider saved
 const DEFAULT_PROVIDER = 'api7'
@@ -41,8 +41,6 @@ const PROVIDERS = {
   api7: 'API 7 – Telegram basic details',
   // PeriOne first; only when it has the vehicle, API 7 fills in owner / mobile / chassis / address
   api47: 'PeriOne + API 7 (transport advanced)',
-  // Full RC record (owner, mobile, chassis, engine, insurance, PUC, tax, permit) from Satmat RC Verification Plus
-  api8: 'API 8 – Satmat API',
   // Advanced RC record from RechargeKit (rechargkit.biz) Advanced RC Verification
   api9: 'API 9 – RechargeKit API',
   // Surepass console on the owner's PC (utils/localAgent). App users only, not API keys
@@ -789,19 +787,11 @@ const fetchFromApi7 = async (vehicleNumber, { userId } = {}) => {
   return { found: true, data: toApi1Reply(data), charged: null }
 }
 
-// API 8 (Satmat API, RC Verification Plus): POST <SATMAT_API8_URL> with JSON { member_id, member_password,
-// reference_number (unique per request), vehicle_number }. Satmat only answers from the server IPs it
-// has whitelisted. It replies { status: true, message: 'RC Verification Success', data: { result: { reg_no,
-// owner_name, chassis, engine, ... }, result_code: 101, http_response_code: 200 } }, or status false with
-// data.result_code 102 (invalid data) / 103 (no record) / 104 (too many responses), or an HTTP error:
-// 401 bad credentials / IP / no production access, 403 service not enabled, 409 empty wallet or a
-// duplicate reference_number, 422 / 400 bad input, 503 source busy.
-const API8_URL = 'https://satmatapi.com/public/apiPrdtSg/verify-basic-rc'
-
-// API 1 field <- API 8 result field (first one with a real value wins). Names are matched in lower case,
+// The flexible RC field matcher used by API 9 and the Localhost API.
+// API 1 field <- provider field (first one with a real value wins). Names are matched in lower case,
 // and fields inside nested objects (e.g. permit_details: { permit_number }) count too, so a reply that
-// uses other names than the UAT document still fills make, model, permit and the rest.
-const API8_FIELDS = {
+// uses other names still fills make, model, permit and the rest.
+const RC_FIELDS = {
   REGN_NO: ['reg_no', 'regn_no', 'registration_number', 'rc_number', 'vehicle_number'],
   REGN_DT: ['reg_date', 'regn_dt', 'registration_date'],
   REGN_UPTO: ['rc_expiry_date', 'regn_upto', 'registration_upto', 'reg_upto', 'rc_valid_upto'],
@@ -856,36 +846,35 @@ const API8_FIELDS = {
   IS_COMMERCIAL: ['is_commercial'],
   VEHICLE_SURRENDERED_TO_DEALER: ['vehicle_surrendered_to_dealer']
 }
-const API8_DATE_FIELDS = [...RC_DATE_FIELDS, 'STATUS_AS_ON']
-// A message that means our account / setup is the problem, not the vehicle number
-const API8_ACCOUNT_ERROR = /credential|ip address|production access|not enabled|wallet|balance|duplicate/i
-// Satmat fields that are request bookkeeping, not vehicle details (left out of EXTRA_DETAILS)
-const API8_OTHER_GROUP = /permit|insur|puc|tax|fitness|challan|noc|blacklist|financ/
-const API8_SKIP =new Set(['rto_code', 'financed', 'result_code', 'http_response_code', 'reference_number', 'request_id', 'message'])
+const RC_ALL_DATE_FIELDS = [...RC_DATE_FIELDS, 'STATUS_AS_ON']
+// A one-word field inside one of these groups is about that group, not the vehicle
+const RC_OTHER_GROUP = /permit|insur|puc|tax|fitness|challan|noc|blacklist|financ/
+// Request bookkeeping, not vehicle details (left out of EXTRA_DETAILS)
+const RC_SKIP = new Set(['rto_code', 'financed', 'result_code', 'http_response_code', 'reference_number', 'request_id', 'message'])
 
 // '14-02-2025' / '14/02/2025' / '2025-02-14' -> '14-Feb-2025'
-const api8Date = (value) => {
+const rcDate = (value) => {
   const s = String(value).trim()
   const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/)
   return toApi1Date(dmy ? `${dmy[1].padStart(2, '0')}/${dmy[2].padStart(2, '0')}/${dmy[3]}` : s)
 }
 // 'permit_valid_upto' -> 'Permit Valid Upto'
-const api8Label = (name) => name.replace(/_+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase())
+const rcLabel = (name) => name.replace(/_+/g, ' ').trim().replace(/\b\w/g, (c) => c.toUpperCase())
 // An array of records (challans, blacklist entries) -> one readable line per record
-const api8List = (list) => list
+const rcList = (list) => list
   .map((item) => (item && typeof item === 'object'
-    ? Object.entries(item).filter(([, v]) => isReal(v) && typeof v !== 'object').map(([k, v]) => `${api8Label(k)}: ${String(v).trim()}`).join(', ')
+    ? Object.entries(item).filter(([, v]) => isReal(v) && typeof v !== 'object').map(([k, v]) => `${rcLabel(k)}: ${String(v).trim()}`).join(', ')
     : isReal(item) ? String(item).trim() : ''))
   .filter(Boolean)
 
 // Every field of the result by lower-case name, nested objects flattened: permit_details.permit_number is
 // stored as 'permit_details_permit_number' and also as 'permit_number' (an outer field of that name wins)
-const flattenApi8 = (value, prefix = '', out = new Map(), depth = 0) => {
+const flattenRc = (value, prefix = '', out = new Map(), depth = 0) => {
   if (!value || typeof value !== 'object' || Array.isArray(value) || depth > 3) return out
   for (const [key, v] of Object.entries(value)) {
     const name = key.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
     if (v && typeof v === 'object' && !Array.isArray(v)) {
-      flattenApi8(v, `${prefix}${name}_`, out, depth + 1)
+      flattenRc(v, `${prefix}${name}_`, out, depth + 1)
       continue
     }
     if (!out.has(`${prefix}${name}`)) out.set(`${prefix}${name}`, { value: v })
@@ -894,29 +883,29 @@ const flattenApi8 = (value, prefix = '', out = new Map(), depth = 0) => {
   return out
 }
 
-// Everything Satmat sent that no field above took (challans, extra permit / RTO fields, ...)
+// Everything the provider sent that no field above took (challans, extra permit / RTO fields, ...)
 // as { 'Readable Label': 'value' }
-const api8Extra = (flat, used) => {
+const rcExtra = (flat, used) => {
   const extra = {}
   for (const [key, entry] of flat) {
     if (entry.nested || used.has(key)) continue
     if (Array.isArray(entry.value)) {
-      const lines = api8List(entry.value)
-      if (lines.length) extra[api8Label(key)] = lines.join(' | ')
+      const lines = rcList(entry.value)
+      if (lines.length) extra[rcLabel(key)] = lines.join(' | ')
       continue
     }
     if (!isReal(entry.value)) continue
     let value = typeof entry.value === 'boolean' ? (entry.value ? 'Yes' : 'No') : String(entry.value).trim().replace(/\s{2,}/g, ' ')
-    if (/(date|upto|from|till|expiry)$/.test(key)) value = api8Date(value)
-    extra[api8Label(key)] = value
+    if (/(date|upto|from|till|expiry)$/.test(key)) value = rcDate(value)
+    extra[rcLabel(key)] = value
   }
   return extra
 }
 
 // `fields` / `rtoKeys`: another API's names (API 9 RechargeKit sends ownername, chassisno, rtocode ...)
-const mapApi8Fields = (result, { fields = API8_FIELDS, rtoKeys = ['rto_code'] } = {}) => {
-  const flat = flattenApi8(result)
-  const used = new Set([...API8_SKIP, ...rtoKeys])
+const mapRcFields = (result, { fields = RC_FIELDS, rtoKeys = ['rto_code'] } = {}) => {
+  const flat = flattenRc(result)
+  const used = new Set([...RC_SKIP, ...rtoKeys])
   const take = (key) => {
     used.add(key)
     if (flat.get(key)?.nested) used.add(flat.get(key).nested)
@@ -927,7 +916,7 @@ const mapApi8Fields = (result, { fields = API8_FIELDS, rtoKeys = ['rto_code'] } 
       const entry = flat.get(n)
       if (!entry || !isReal(entry.value) || typeof entry.value === 'object') return false
       // A one-word name ('type', 'status', 'category') inside permit / insurance / ... is about that, not the vehicle
-      return !(entry.nested && !n.includes('_') && API8_OTHER_GROUP.test(entry.nested))
+      return !(entry.nested && !n.includes('_') && RC_OTHER_GROUP.test(entry.nested))
     })
     if (name) {
       const value = flat.get(name).value
@@ -954,12 +943,12 @@ const mapApi8Fields = (result, { fields = API8_FIELDS, rtoKeys = ['rto_code'] } 
   if (split('pincode')) data.CURRENTADD_PINCODE = split('pincode')
   if (split('state')) data.CURRENTADD_STATENAME = split('state')
   for (const key of flat.keys()) if (key.startsWith('split_')) used.add(key)
-  // Satmat sends financed: true with no financer name for some vehicles
+  // Some replies have financed: true with no financer name
   if (!data.FINANCER_DETAILS && result.financed === true) data.FINANCER_DETAILS = 'Financed'
   // blacklist_details / noc lists -> BLACKLIST_STATUS / NOC_DETAILS when there is no plain field
   for (const [key, entry] of flat) {
     if (!Array.isArray(entry.value)) continue
-    const lines = api8List(entry.value)
+    const lines = rcList(entry.value)
     if (/blacklist/.test(key)) {
       used.add(key)
       if (lines.length && !data.BLACKLIST_STATUS) data.BLACKLIST_STATUS = lines.join(' | ')
@@ -975,88 +964,14 @@ const mapApi8Fields = (result, { fields = API8_FIELDS, rtoKeys = ['rto_code'] } 
   // '1/2025' -> '01/2025'
   const mfg = String(data.MANU_MONTH_YR || '').match(/^(\d{1,2})\/(\d{4})$/)
   if (mfg) data.MANU_MONTH_YR = `${mfg[1].padStart(2, '0')}/${mfg[2]}`
-  for (const field of API8_DATE_FIELDS) if (data[field]) data[field] = api8Date(data[field])
-  return { data, extra: api8Extra(flat, used) }
+  for (const field of RC_ALL_DATE_FIELDS) if (data[field]) data[field] = rcDate(data[field])
+  return { data, extra: rcExtra(flat, used) }
 }
 
-// A unique reference_number for every request (Satmat refuses a repeated one with 409)
-const api8Reference = () => `RTOS${Date.now()}${Math.floor(Math.random() * 1e6).toString().padStart(6, '0')}`
-
-// Satmat's reply as one line for the console (cut short so a huge HTML error page does not flood it)
-const api8Log = (body) => {
+// A provider's reply as one line for the console (cut short so a huge HTML error page does not flood it)
+const replyLog = (body) => {
   const text = typeof body === 'string' ? body : JSON.stringify(body)
   return String(text ?? '').slice(0, 2000)
-}
-
-const fetchFromApi8 = async (vehicleNumber) => {
-  const memberId = process.env.SATMAT_MEMBER_ID
-  const memberPassword = process.env.SATMAT_MEMBER_PASSWORD
-  if (!memberId || !memberPassword) throw new Error('API 8 is not set up (SATMAT_MEMBER_ID, SATMAT_MEMBER_PASSWORD)')
-
-  const url = process.env.SATMAT_API8_URL || API8_URL
-  const referenceNumber = api8Reference()
-  let response
-  try {
-    response = await axios.post(url, {
-      member_id: memberId,
-      member_password: memberPassword,
-      reference_number: referenceNumber,
-      vehicle_number: vehicleNumber
-    }, {
-      timeout: Number(process.env.SATMAT_API8_TIMEOUT_MS) || 30000,
-      validateStatus: (status) => status < 500,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' }
-    })
-  } catch (err) {
-    // Network error, timeout or a 5xx from Satmat
-    console.error(`[API 8] ${vehicleNumber} ref ${referenceNumber} -> ${url} FAILED:`, err.response
-      ? `HTTP ${err.response.status} ${api8Log(err.response.data)}`
-      : `${err.code || ''} ${err.message}`.trim())
-    throw err
-  }
-
-  const logError = (reason) => console.error(`[API 8] ${vehicleNumber} ref ${referenceNumber} -> ${url} ${reason}: HTTP ${response.status} ${api8Log(response.data)}`)
-
-  const raw = response.data && typeof response.data === 'object' ? response.data : null
-  const message = String(raw?.message || '').trim()
-  const body = raw?.data && typeof raw.data === 'object' ? raw.data : raw?.result && typeof raw.result === 'object' ? raw.result : null
-  const resultCode = Number(body?.result_code)
-
-  if ([401, 402, 403, 409, 429].includes(response.status) || API8_ACCOUNT_ERROR.test(message)) {
-    logError('REFUSED')
-    const code = /wallet|balance/i.test(message) ? 'INSUFFICIENT_BALANCE' : `HTTP_${response.status}`
-    throw new ProviderError(`API 8 refused the request: HTTP ${response.status} ${message}`.trim(), code)
-  }
-  // 104 'Too many responses' is Satmat's problem, not a missing vehicle
-  if (resultCode === 104) {
-    logError('TOO MANY RESPONSES (104)')
-    throw new ProviderError(`API 8 refused the request: ${message || 'Too many responses'} (104)`, 'RESULT_104')
-  }
-
-  // The record is under data.result (the document); accept it straight under data too
-  const ok = raw?.status === true || /^(true|success)$/i.test(String(raw?.status ?? '')) || resultCode === 101
-  const record = body?.result && typeof body.result === 'object' && !Array.isArray(body.result) ? body.result : body
-  const result = ok && record && Object.keys(record).some((k) => /reg_no|regn_no|owner|chassis|engine|model/i.test(k)) ? record : null
-  if (!result) {
-    const invalid = [400, 422].includes(response.status) || resultCode === 102
-    logError(invalid ? 'INVALID VEHICLE NUMBER' : 'NO RECORD')
-    return {
-      found: false,
-      charged: null,
-      message: invalid ? 'Invalid vehicle number. Please check registration number.' : 'Vehicle details not found. Please check registration number.'
-    }
-  }
-
-  const { data, extra } = mapApi8Fields(result)
-  if (!hasVehicleDetails(data)) {
-    logError('REPLY HAS NO VEHICLE DETAILS')
-    return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
-  }
-  if (!data.REGN_NO) data.REGN_NO = vehicleNumber
-  const reply = toApi1Reply(data)
-  // Every other detail Satmat sent, so nothing in its reply is lost
-  if (Object.keys(extra).length) reply.EXTRA_DETAILS = extra
-  return { found: true, data: reply, charged: null }
 }
 
 // API 9 (RechargeKit API, Advanced RC Verification): POST <RECHARGEKIT_API9_URL> with JSON { rc_no,
@@ -1064,13 +979,13 @@ const fetchFromApi8 = async (vehicleNumber) => {
 // Authorization: Bearer. It replies { error: 0, status: 1, msg: 'RC Advance validation successfull',
 // orderid, optransid, cardData: { ...RC fields }, partnerreqid }; status 2 (HTTP 202) is pending (retried),
 // status 3 (HTTP 404) 'RC Advance validation failed' is no record; error 422 is a bad number. cardData field names are not fixed in the document, so they go through the same flexible
-// matcher as API 8 (any common name, nested fields, every leftover detail in EXTRA_DETAILS).
+// RC field matcher (any common name, nested fields, every leftover detail in EXTRA_DETAILS).
 const API9_URL = 'https://verify.rechargkit.biz/validation/rcAdvanceVerify'
 // RechargeKit's cardData names: one word, no underscores (real reply, 27 Nov 2026: regno, ownername,
 // fathername, regdate '11-Aug-2010', rtocode 'CG-12', state, vehiclecategory 'M-Cycle/Scooter',
 // vehiclecolor, makermodal, fueltype, chassisno, engineno, fitnessupto, inscompany, insupto,
 // financerdetails). The other names are the same style for fields that reply did not have. They are tried
-// first, then API 8's names; anything still not taken goes to EXTRA_DETAILS.
+// first, then the common names (RC_FIELDS); anything still not taken goes to EXTRA_DETAILS.
 const API9_ALIASES = {
   REGN_NO: ['regno', 'rcno', 'registrationno', 'vehicleno'],
   REGN_DT: ['regdate', 'registrationdate', 'regndate'],
@@ -1118,8 +1033,8 @@ const API9_ALIASES = {
   NOC_DETAILS: ['nocdetails']
 }
 const API9_FIELDS = Object.fromEntries(
-  [...new Set([...Object.keys(API8_FIELDS), ...Object.keys(API9_ALIASES)])]
-    .map((field) => [field, [...(API9_ALIASES[field] || []), ...(API8_FIELDS[field] || [])]])
+  [...new Set([...Object.keys(RC_FIELDS), ...Object.keys(API9_ALIASES)])]
+    .map((field) => [field, [...(API9_ALIASES[field] || []), ...(RC_FIELDS[field] || [])]])
 )
 const API9_RTO_KEYS = ['rtocode', 'rto_code']
 // A message that means our account / setup is the problem, not the vehicle number
@@ -1151,7 +1066,7 @@ const api9Post = async (vehicleNumber, url, token) => {
   } catch (err) {
     // Network error, timeout or a 5xx from RechargeKit
     console.error(`[API 9] ${vehicleNumber} ref ${referenceNumber} -> ${url} FAILED:`, err.response
-      ? `HTTP ${err.response.status} ${api8Log(err.response.data)}`
+      ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`
       : `${err.code || ''} ${err.message}`.trim())
     throw err
   }
@@ -1171,7 +1086,7 @@ const fetchFromApi9 = async (vehicleNumber) => {
     if (!pending) break
     console.warn(`[API 9] ${vehicleNumber} ref ${referenceNumber} PENDING` +
       (attempt < API9_PENDING_RETRY_MS.length ? ` - retry ${attempt + 1}/${API9_PENDING_RETRY_MS.length}` : ' - giving up') +
-      `: HTTP ${response.status} ${api8Log(response.data)}`)
+      `: HTTP ${response.status} ${replyLog(response.data)}`)
     if (attempt >= API9_PENDING_RETRY_MS.length) {
       // RechargeKit's source is slow or stuck: the vehicle may well exist, so do not say "not found"
       throw new ProviderError(`API 9 is still processing (pending) after ${attempt + 1} tries: ${raw?.msg || 'pending'}`, 'PENDING')
@@ -1179,7 +1094,7 @@ const fetchFromApi9 = async (vehicleNumber) => {
     await sleep(API9_PENDING_RETRY_MS[attempt])
   }
 
-  const logError = (reason) => console.error(`[API 9] ${vehicleNumber} ref ${referenceNumber} -> ${url} ${reason}: HTTP ${response.status} ${api8Log(response.data)}`)
+  const logError = (reason) => console.error(`[API 9] ${vehicleNumber} ref ${referenceNumber} -> ${url} ${reason}: HTTP ${response.status} ${replyLog(response.data)}`)
 
   const message = String(raw?.msg || raw?.message || '').trim()
   const ok = raw && Number(raw.error) === 0 && Number(raw.status) === 1
@@ -1207,7 +1122,7 @@ const fetchFromApi9 = async (vehicleNumber) => {
     }
   }
 
-  const { data, extra } = mapApi8Fields(card, { fields: API9_FIELDS, rtoKeys: API9_RTO_KEYS })
+  const { data, extra } = mapRcFields(card, { fields: API9_FIELDS, rtoKeys: API9_RTO_KEYS })
   if (!hasVehicleDetails(data)) {
     logError('REPLY HAS NO VEHICLE DETAILS')
     return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
@@ -1232,7 +1147,7 @@ const LOCAL_ALIASES = {
   STATUS_AS_ON: ['latest_by']
 }
 const LOCAL_FIELDS = Object.fromEntries(
-  Object.entries(API8_FIELDS).map(([field, names]) => [field, [...(LOCAL_ALIASES[field] || []), ...names]])
+  Object.entries(RC_FIELDS).map(([field, names]) => [field, [...(LOCAL_ALIASES[field] || []), ...names]])
 )
 // Bookkeeping in Surepass's record, not vehicle details
 const LOCAL_SKIP = ['client_id', 'less_info', 'masked_name', 'manufacturing_date_formatted']
@@ -1266,7 +1181,7 @@ const fetchFromLocalApi = async (vehicleNumber) => {
   }
 
   const details = Object.fromEntries(Object.entries(record).filter(([key]) => !LOCAL_SKIP.includes(key)))
-  const { data, extra } = mapApi8Fields(details, { fields: LOCAL_FIELDS })
+  const { data, extra } = mapRcFields(details, { fields: LOCAL_FIELDS })
   if (!hasVehicleDetails(data)) {
     return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
   }
@@ -1312,7 +1227,7 @@ const fetchHsrpFromApi5 = async (vehicleNumber, { userId } = {}) => {
   // one of their searches either.
   const hasDetails = hsrp && HSRP_DETAIL_FIELDS.some((k) => isReal(hsrp[k]) && !NOT_FOUND_TEXT.test(String(hsrp[k])))
   if (!data || !hasDetails) {
-    if (data) console.warn(`[API 5 HSRP] ${vehicleNumber} NO HSRP DETAILS (not charged to the user): ${api8Log(data)}`)
+    if (data) console.warn(`[API 5 HSRP] ${vehicleNumber} NO HSRP DETAILS (not charged to the user): ${replyLog(data)}`)
     return { found: false, charged, message: HSRP_NOT_FOUND }
   }
   return { found: true, data: { ...data, regno: data.regno || vehicleNumber }, charged }
@@ -1409,7 +1324,7 @@ const alertCodeOf = (err) => {
 }
 
 /**
- * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4', 'api8' or
+ * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4' or
  * 'api9', a combined source (COMBINED: 'api47') or a fallback source (FALLBACK: 'api73').
  * Resolves to { found: true, data, charged } or { found: false, message, charged }, where
  * `charged` says whether the provider used one of our credits (null when it did not say).
@@ -1520,10 +1435,9 @@ const fetchWithFallback = async (vehicleNumber, { first, then }, { userId, via }
 const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   if (provider === 'api3') return fetchFromApi3(vehicleNumber, { userId })
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
-  if (provider === 'api8') return fetchFromApi8(vehicleNumber)
   if (provider === 'api9') return fetchFromApi9(vehicleNumber)
   if (provider === 'localapi') return fetchFromLocalApi(vehicleNumber)
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapApi8Fields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapRcFields, API9_FIELDS, API9_RTO_KEYS }

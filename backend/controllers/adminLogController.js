@@ -36,7 +36,7 @@ const withNames = async (logs) => {
   })
 }
 
-// GET /api/admin/logs?level=error|warn|info|all&source=API 8&q=CG04&before=<log id>
+// GET /api/admin/logs?level=error|warn|info|all&source=API 9&q=CG04&before=<log id>
 // Newest first, PAGE_SIZE at a time; pass the last id as `before` for the next page. `q` matches the
 // text, the vehicle / chassis number searched, or the searching user's name / mobile.
 exports.listLogs = async (req, res) => {

@@ -157,7 +157,7 @@ const ApiSearches = () => {
   const fields = detail.response
     ? [
         ...Object.entries(detail.response).filter(([field, value]) => hasValue(value) && !DUPLICATE_FIELDS.has(field) && typeof value !== 'object'),
-        // Every other detail the API sent (API 8 puts them in EXTRA_DETAILS: { 'Label': 'value' })
+        // Every other detail the API sent (API 9 and the Localhost API put them in EXTRA_DETAILS: { 'Label': 'value' })
         ...Object.entries(detail.response.EXTRA_DETAILS && typeof detail.response.EXTRA_DETAILS === 'object' ? detail.response.EXTRA_DETAILS : {})
           .filter(([, value]) => hasValue(value) && typeof value !== 'object')
           .map(([label, value]) => [`extra:${label}`, value])
