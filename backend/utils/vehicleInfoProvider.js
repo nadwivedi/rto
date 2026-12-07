@@ -1152,7 +1152,7 @@ const LOCAL_FIELDS = Object.fromEntries(
   Object.entries(RC_FIELDS).map(([field, names]) => [field, [...(LOCAL_ALIASES[field] || []), ...names]])
 )
 // Bookkeeping in Surepass's record, not vehicle details
-const LOCAL_SKIP = ['client_id', 'less_info', 'masked_name', 'manufacturing_date_formatted']
+const LOCAL_SKIP = ['client_id', 'less_info', 'masked_name', 'manufacturing_date_formatted', 'response_metadata']
 const LOCAL_ACCOUNT_ERROR = /token|unauthori[sz]ed|permission|credit|balance|wallet|limit|not allowed|inactive|suspend/i
 
 const fetchFromLocalApi = async (vehicleNumber) => {

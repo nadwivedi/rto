@@ -28,7 +28,8 @@ const RECORD = {
   client_id: 'rc_x', rc_number: 'RJ12XJ1234', registration_date: '2017-09-05', owner_name: 'RAM KUMAR', father_name: 'SHYAM',
   present_address: 'JAIPUR', mobile_number: '9999999999', vehicle_chasi_number: 'CH123', vehicle_engine_number: 'EN123',
   maker_description: 'TATA MOTORS', maker_model: 'NEXON', fuel_type: 'PETROL', color: 'WHITE', insurance_company: 'ICICI',
-  insurance_upto: '2027-01-10', fit_up_to: '2032-09-04', manufacturing_date: '8/2017', financed: false, permit_number: 'P/1'
+  insurance_upto: '2027-01-10', fit_up_to: '2032-09-04', manufacturing_date: '8/2017', financed: false, permit_number: 'P/1',
+  owner_entity_type: 'INDIVIDUAL', rto_code: 'RJ12', response_metadata: { masked_chassis: false, masked_engine: false, masked_owner_name: false }
 }
 
 beforeEach(() => { alerts.length = 0; requests = [] })
@@ -48,6 +49,9 @@ test('API 8: Surepass record in the usual fields, token and id_number sent', asy
   assert.equal(r.data.MAKER_DESC, 'TATA MOTORS')
   assert.equal(r.data.INSURANCE_UPTO, '10-Jan-2027')
   assert.equal(r.data.STATE_CD, 'RJ')
+  assert.equal(r.data.RTO_CD, '12')
+  // Surepass's masking flags are bookkeeping; owner_entity_type is kept as an other detail
+  assert.deepEqual(r.data.EXTRA_DETAILS, { 'Owner Entity Type': 'INDIVIDUAL' })
   assert.equal(requests[0].url, 'https://kyc-api.surepass.app/api/v1/rc/rc-full')
   assert.deepEqual(requests[0].body, { id_number: 'RJ12XJ1234' })
   assert.equal(requests[0].config.headers.Authorization, 'Bearer test-token')
