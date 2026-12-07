@@ -67,7 +67,8 @@ const ApiKeys = () => {
       const res = await fetch(`${BACKEND_URL}/api/admin/api-keys`, { credentials: 'include' })
       const json = await res.json()
       if (!json.success) throw new Error(json.message || 'Failed to load API keys')
-      setKeys(json.data)
+      // Active keys on top, switched-off keys at the bottom, newest first within each
+      setKeys([...json.data].sort((a, b) => Number(b.active !== false) - Number(a.active !== false) || new Date(b.createdAt) - new Date(a.createdAt)))
       setTotals(json.totals)
     } catch (err) {
       setError(err.message || 'Failed to load API keys')

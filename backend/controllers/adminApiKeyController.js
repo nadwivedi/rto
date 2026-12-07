@@ -104,11 +104,15 @@ exports.getApiKeys = async (req, res) => {
     const salesByKey = new Map(sales.map((s) => [String(s._id), s]))
     const callsByKey = new Map(calls.map((c) => [String(c._id), c]))
 
-    const data = keys.map((key) => {
+    // A key saved before `active` existed has none: it is on (the model's default)
+    const isOn = (key) => key.active !== false
+    const ordered = [...keys].sort((a, b) => Number(isOn(b)) - Number(isOn(a)) || new Date(b.createdAt) - new Date(a.createdAt))
+    const data = ordered.map((key) => {
       const sale = salesByKey.get(String(key._id))
       const call = callsByKey.get(String(key._id))
       return {
         ...withRemaining(key),
+        active: isOn(key),
         soldQty: sale?.quantity || 0,
         soldAmount: roundMoney(sale?.amount || 0),
         paidAmount: roundMoney(sale?.paid || 0),
