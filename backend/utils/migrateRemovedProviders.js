@@ -2,11 +2,11 @@ const ApiKey = require('../models/ApiKey')
 const User = require('../models/User')
 const { DEFAULT_PROVIDER } = require('./vehicleInfoProvider')
 
-// Vehicle info sources that were removed: API 1 (Nikhil API), API 2, API 5, API 8 (Satmat) and the combined
+// Vehicle info sources that were removed: API 1 (Nikhil API), API 2, API 5 and the combined
 // API 2 + 4 / API 3 + 2. Keys and users still on one of them, or saved before the provider field
 // existed, are moved to the default (API 7) once at startup.
 // updateMany skips validation, so these no longer being in the enums does not get in the way.
-const REMOVED = ['api1', 'api2', 'api5', 'api8', 'api24', 'api32']
+const REMOVED = ['api1', 'api2', 'api5', 'api24', 'api32']
 
 const migrateRemovedProviders = async () => {
   try {

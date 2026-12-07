@@ -1,0 +1,90 @@
+// API 8 (Surepass RC Full). No database, no network: axios, ApiUsage and the admin alerts are stubbed.
+process.env.SUREPASS_TOKEN = 'test-token'
+const { test, beforeEach } = require('node:test')
+const assert = require('node:assert/strict')
+const path = require('path')
+
+const alerts = []
+const stubModule = (rel, exports) => {
+  const file = path.join(__dirname, '..', rel)
+  require.cache[file] = { id: file, filename: file, loaded: true, exports }
+}
+stubModule('models/ApiUsage.js', { findOneAndUpdate: async () => {} })
+stubModule('utils/adminAlerts.js', { raiseAlert: async (a) => { alerts.push(a) }, autoResolveAlerts: async () => {} })
+
+const axios = require('axios')
+let reply
+let requests = []
+axios.post = async (url, body, config) => {
+  requests.push({ url, body, config })
+  if (reply instanceof Error) throw reply
+  return reply
+}
+
+const { fetchVehicleInfo, KEY_PROVIDERS } = require('../utils/vehicleInfoProvider')
+const lookup = (vno) => fetchVehicleInfo(vno, { provider: 'api8' })
+
+const RECORD = {
+  client_id: 'rc_x', rc_number: 'RJ12XJ1234', registration_date: '2017-09-05', owner_name: 'RAM KUMAR', father_name: 'SHYAM',
+  present_address: 'JAIPUR', mobile_number: '9999999999', vehicle_chasi_number: 'CH123', vehicle_engine_number: 'EN123',
+  maker_description: 'TATA MOTORS', maker_model: 'NEXON', fuel_type: 'PETROL', color: 'WHITE', insurance_company: 'ICICI',
+  insurance_upto: '2027-01-10', fit_up_to: '2032-09-04', manufacturing_date: '8/2017', financed: false, permit_number: 'P/1'
+}
+
+beforeEach(() => { alerts.length = 0; requests = [] })
+
+test('API 8 can be chosen for API keys', () => {
+  assert.equal(KEY_PROVIDERS.api8, 'API 8 – Surepass API')
+})
+
+test('API 8: Surepass record in the usual fields, token and id_number sent', async () => {
+  reply = { status: 200, data: { success: true, status_code: 200, message_code: 'success', data: RECORD } }
+  const r = await lookup('RJ12XJ1234')
+  assert.equal(r.found, true)
+  assert.deepEqual(r.servedBy, ['api8'])
+  assert.equal(r.data.OWNER_NAME, 'RAM KUMAR')
+  assert.equal(r.data.CHASI_NO, 'CH123')
+  assert.equal(r.data.ENG_NO, 'EN123')
+  assert.equal(r.data.MAKER_DESC, 'TATA MOTORS')
+  assert.equal(r.data.INSURANCE_UPTO, '10-Jan-2027')
+  assert.equal(r.data.STATE_CD, 'RJ')
+  assert.equal(requests[0].url, 'https://kyc-api.surepass.app/api/v1/rc/rc-full')
+  assert.deepEqual(requests[0].body, { id_number: 'RJ12XJ1234' })
+  assert.equal(requests[0].config.headers.Authorization, 'Bearer test-token')
+})
+
+test('API 8: 422 no record is a plain not found, no alert', async () => {
+  reply = { status: 422, data: { success: false, status_code: 422, message: 'Verification Failed.', data: {} } }
+  const r = await lookup('RJ12XJ0000')
+  assert.equal(r.found, false)
+  assert.equal(alerts.length, 0)
+})
+
+test('API 8: bad token (401) is unavailable with a critical alert', async () => {
+  reply = { status: 401, data: { success: false, status_code: 401, message: 'Unauthorized', data: null } }
+  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable)
+  assert.equal(alerts[0].source, 'api8')
+  assert.equal(alerts[0].severity, 'critical')
+})
+
+test('API 8: no credits is an INSUFFICIENT_BALANCE alert', async () => {
+  reply = { status: 403, data: { success: false, status_code: 403, message: 'Insufficient credits', data: null } }
+  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable)
+  assert.equal(alerts[0].code, 'INSUFFICIENT_BALANCE')
+})
+
+test('API 8: a record for another vehicle is never shown', async () => {
+  reply = { status: 200, data: { success: true, status_code: 200, data: { ...RECORD, rc_number: 'MH01AA0001' } } }
+  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable)
+  assert.equal(alerts[0].code, 'WRONG_VEHICLE')
+})
+
+test('API 8: not set up without SUREPASS_TOKEN', async () => {
+  delete process.env.SUREPASS_TOKEN
+  try {
+    await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable)
+    assert.equal(alerts[0].code, 'NOT_SET_UP')
+  } finally {
+    process.env.SUREPASS_TOKEN = 'test-token'
+  }
+})

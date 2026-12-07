@@ -7,6 +7,8 @@ export const PROVIDER_OPTIONS = [
   { value: 'api7', label: 'API 7 – Telegram basic details', short: 'API 7', tag: 'bg-rose-50 text-rose-700 border-rose-200', button: 'hover:bg-rose-100' },
   // PeriOne first; API 7 is called only when PeriOne has the vehicle (transport vehicles only)
   { value: 'api47', label: 'PeriOne + API 7 (transport advanced)', short: 'PeriOne + API 7 (transport advanced)', tag: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200', button: 'hover:bg-fuchsia-100' },
+  // Surepass RC Full: full RC record (owner, mobile, chassis, engine, insurance, PUC, tax, permit)
+  { value: 'api8', label: 'API 8 – Surepass API', short: 'API 8 (Surepass)', tag: 'bg-lime-50 text-lime-700 border-lime-200', button: 'hover:bg-lime-100' },
   // RechargeKit Advanced RC Verification: advanced RC record
   { value: 'api9', label: 'API 9 – RechargeKit API', short: 'API 9 (RechargeKit)', tag: 'bg-orange-50 text-orange-700 border-orange-200', button: 'hover:bg-orange-100' },
   // Surepass console on the owner's PC, one search at a time: given to chosen app users only
