@@ -453,7 +453,7 @@ const VehicleDetails = () => {
 
   const handleShareWhatsApp = () => {
     if (!vehicleData) return
-    const summary = `*VEHICLE RC DETAILS: ${vehicleData.REGN_NO || ''}*\nOwner: ${vehicleData.OWNER_NAME || 'NA'}\nModel: ${vehicleData.MAKER_MODEL || 'NA'}\nFitness: ${vehicleData.FIT_UPTO || 'NA'}\nInsurance: ${vehicleData.INSURANCE_UPTO || 'NA'}\nTax: ${vehicleData.TAX_UPTO || 'NA'}\nPUC: ${vehicleData.PUCC_UPTO || vehicleData.PUC_UPTO || 'NA'}`
+    const summary = `*VEHICLE RC DETAILS: ${vehicleData.REGN_NO || ''}*\nOwner: ${vehicleData.OWNER_NAME || 'NA'}\nModel: ${vehicleData.MAKER_MODEL || 'NA'}\nFitness: ${vehicleData.FIT_UPTO || 'NA'}\nInsurance: ${vehicleData.INSURANCE_UPTO || 'NA'}\nTax: ${vehicleData.TAX_UPTO || 'NA'}\nPUC: ${vehicleData.PUCC_UPTO || vehicleData.PUC_UPTO || 'NA'}\nPermit: ${vehicleData.PERMIT_VALID_UPTO || 'NA'}`
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`, '_blank')
   }
 
