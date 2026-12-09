@@ -286,7 +286,7 @@ const GreenTax = () => {
                   }}
                 />
 
-                <div className='hidden lg:block overflow-x-auto'>
+                <div className='hidden lg:block overflow-x-auto record-table'>
                   <table className='w-full'>
                     <thead className={theme.tableHeader}>
                       <tr>

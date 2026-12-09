@@ -258,7 +258,7 @@ const Party = () => {
                           {party.address && (
                             <div>
                               <p className='text-[10px] text-gray-500 font-semibold uppercase'>Address</p>
-                              <p className='text-xs text-gray-700 line-clamp-2'>{party.address}</p>
+                              <p className='text-xs text-gray-700 line-clamp-2 max-w-[260px] whitespace-normal'>{party.address}</p>
                             </div>
                           )}
 
@@ -280,7 +280,7 @@ const Party = () => {
                 </div>
 
                 {/* Desktop Table View */}
-                <div className='hidden lg:block overflow-x-auto'>
+                <div className='hidden lg:block overflow-x-auto record-table'>
                   <table className='w-full table-fixed'>
                     <thead className={theme.tableHeader}>
                       <tr>

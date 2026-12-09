@@ -1104,7 +1104,7 @@ const DrivingLicence = () => {
         />
 
         {/* Desktop Table View */}
-        <div className='hidden lg:block overflow-x-auto'>
+        <div className='hidden lg:block overflow-x-auto record-table'>
           <table className='w-full'>
             <thead className={theme.tableHeader}>
               <tr>
@@ -1112,7 +1112,7 @@ const DrivingLicence = () => {
                 <th className='px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wide'>Applicant Details</th>
                 <th className='px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>License Class</th>
                 <th className='px-2 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>Learning Licence No.</th>
-                <th className='px-0.5 2xl:px-1 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>LL Dates</th>
+                <th className='px-3 2xl:px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>LL Dates</th>
                 <th className='px-4 py-4 text-right text-xs font-bold text-white uppercase tracking-wide bg-white/10 pl-6 2xl:pl-8'>Total Amount</th>
                 <th className='px-4 py-4 text-right text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Paid</th>
                 <th className='px-4 py-4 text-right text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Balance</th>
@@ -1179,7 +1179,7 @@ const DrivingLicence = () => {
                     </td>
 
                     {/* LL Dates - Issue Date (top/green) + Expiry Date (bottom/red) */}
-                    <td className='px-0.5 2xl:px-1 py-3 2xl:py-5'>
+                    <td className='px-3 2xl:px-4 py-3 2xl:py-5'>
                       <div className='flex flex-col items-center gap-1 text-[10px] 2xl:text-xs'>
                         {(() => {
                           const llIssueDate = app.fullData?.learningLicenseIssueDate;

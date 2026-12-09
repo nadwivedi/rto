@@ -612,7 +612,7 @@ const Gps = () => {
             />
 
             {/* Desktop Table View */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto record-table">
               <table className="w-full">
                 <thead className={theme.tableHeader}>
                   <tr>
@@ -631,7 +631,7 @@ const Gps = () => {
                     <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Valid To
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10 pl-12 2xl:pl-16">
+                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
                       Total Fee
                     </th>
                     <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
@@ -640,7 +640,7 @@ const Gps = () => {
                     <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
                       Balance
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide pl-20 2xl:pl-32">
+                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Status
                     </th>
                     <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
@@ -732,7 +732,7 @@ const Gps = () => {
                         </td>
 
                         {/* Valid From */}
-                        <td className="px-0.5 2xl:px-1 py-3 2xl:py-5 pl-8 2xl:pl-12 whitespace-nowrap">
+                        <td className="px-3 2xl:px-4 py-3 2xl:py-5 whitespace-nowrap">
                           <div className="flex items-center text-[11px] 2xl:text-[13.8px]">
                             <span className="inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-green-100 text-green-700 font-semibold border border-green-200 whitespace-nowrap">
                               <svg
@@ -754,7 +754,7 @@ const Gps = () => {
                         </td>
 
                         {/* Valid To */}
-                        <td className="px-0.5 2xl:px-1 py-3 2xl:py-5 whitespace-nowrap">
+                        <td className="px-3 2xl:px-4 py-3 2xl:py-5 whitespace-nowrap">
                           <div className="flex items-center text-[11px] 2xl:text-[13.8px]">
                             <span className="inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-red-100 text-red-700 font-semibold border border-red-200 whitespace-nowrap">
                               <svg
@@ -776,7 +776,7 @@ const Gps = () => {
                         </td>
 
                         {/* Total Fee */}
-                        <td className="px-4 py-4 bg-gray-50/50 group-hover:bg-purple-50/30 pl-12 2xl:pl-16">
+                        <td className="px-4 py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
                           <div className="text-right">
                             <div className="text-[11px] 2xl:text-sm font-bold text-gray-900">₹{(record.totalFee || 0).toLocaleString("en-IN")}</div>
                             <div className="text-[10px] 2xl:text-xs text-gray-500 mt-0.5">Total Amount</div>
@@ -804,7 +804,7 @@ const Gps = () => {
                         </td>
 
                         {/* Status */}
-                        <td className="px-4 2xl:px-6 py-3 2xl:py-4 pl-20 2xl:pl-32">
+                        <td className="px-4 2xl:px-6 py-3 2xl:py-4">
                           <span
                             className={`inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${getStatusColor(
                               record.status

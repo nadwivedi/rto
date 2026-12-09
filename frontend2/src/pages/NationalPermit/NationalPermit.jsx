@@ -854,7 +854,7 @@ const NationalPermit = () => {
         />
 
         {/* Desktop Table View */}
-        <div className='hidden lg:block overflow-x-auto bg-white rounded-xl shadow-lg border border-gray-200'>
+        <div className='hidden lg:block overflow-x-auto record-table bg-white rounded-xl shadow-lg border border-gray-200'>
           <table className='w-full'>
             <thead className={theme.tableHeader}>
               <tr>
@@ -946,7 +946,7 @@ const NationalPermit = () => {
                         </div>
                       </div>
                     </td>
-                    <td className='px-0.5 2xl:px-1 py-3 2xl:py-5 pl-4 2xl:pl-8'>
+                    <td className='px-3 2xl:px-4 py-3 2xl:py-5 pl-4 2xl:pl-8'>
                       <div className='flex items-center text-[11px] 2xl:text-[13.8px]'>
                         <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-green-100 text-green-700 font-semibold border border-green-200 whitespace-nowrap'>
                           <svg className='w-3 h-3 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -956,7 +956,7 @@ const NationalPermit = () => {
                         </span>
                       </div>
                     </td>
-                    <td className='px-0.5 2xl:px-1 py-3 2xl:py-5'>
+                    <td className='px-3 2xl:px-4 py-3 2xl:py-5'>
                       <div className='flex items-center text-[11px] 2xl:text-[13.8px]'>
                         <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-red-100 text-red-700 font-semibold border border-red-200 whitespace-nowrap'>
                           <svg className='w-3 h-3 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
