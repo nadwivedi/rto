@@ -613,7 +613,7 @@ const shiftDate = (iso, days) => {
 const CHARGED_KEY_CALL = { $or: [{ charged: true }, { charged: { $exists: false }, success: true }] }
 // 'rtosarthi_api3' -> 'api3', ...; anything else ('api1' here) is a removed API: API 1, API 2, API 5,
 // API 2 + 4 or API 3 + 2 (old calls only - their keys now use API 7)
-const sourceApi = (source) => ({ rtosarthi_api3: 'api3', rtosarthi_api4: 'api4', rtosarthi_api7: 'api7', rtosarthi_api47: 'api47', rtosarthi_api8: 'api8', rtosarthi_api9: 'api9', rtosarthi_api10: 'api10' })[source] || 'api1'
+const sourceApi = (source) => ({ rtosarthi_api3: 'api3', rtosarthi_api4: 'api4', rtosarthi_api7: 'api7', rtosarthi_api47: 'api47', rtosarthi_api8: 'api8', rtosarthi_api9: 'api9', rtosarthi_api10: 'api10', rtosarthi_api107: 'api107' })[source] || 'api1'
 
 // How many searches were actually made, by app users (RC search) and by API keys:
 // day-wise for the last 28 days, and per user / per key for today / 7 / 28 days
@@ -647,10 +647,10 @@ exports.getUsage = async (req, res) => {
     const dayMap = new Map()
     for (let i = 0; i < 28; i++) {
       const date = shiftDate(today, -i)
-      dayMap.set(date, { date, count: 0, appCount: 0, keyCount: 0, api1Count: 0, api3Count: 0, api4Count: 0, api7Count: 0, api47Count: 0, api8Count: 0, api9Count: 0, api10Count: 0, users: 0, keys: 0, keyIds: new Set() })
+      dayMap.set(date, { date, count: 0, appCount: 0, keyCount: 0, api1Count: 0, api3Count: 0, api4Count: 0, api7Count: 0, api47Count: 0, api8Count: 0, api9Count: 0, api10Count: 0, api107Count: 0, users: 0, keys: 0, keyIds: new Set() })
     }
 
-    const totals = { today: 0, last7: 0, last28: 0, appLast28: 0, keyLast28: 0, api1Last28: 0, api3Last28: 0, api4Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0, api10Last28: 0, api1Today: 0, api3Today: 0, api4Today: 0, api7Today: 0, api47Today: 0, api8Today: 0, api9Today: 0, api10Today: 0 }
+    const totals = { today: 0, last7: 0, last28: 0, appLast28: 0, keyLast28: 0, api1Last28: 0, api3Last28: 0, api4Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0, api10Last28: 0, api107Last28: 0, api1Today: 0, api3Today: 0, api4Today: 0, api7Today: 0, api47Today: 0, api8Today: 0, api9Today: 0, api10Today: 0, api107Today: 0 }
     // Adds one day's count to the day, the totals and the user / key row it belongs to
     const add = (map, id, base, row, kind) => {
       const day = dayMap.get(row.date)
@@ -674,7 +674,7 @@ exports.getUsage = async (req, res) => {
         totals.appLast28 += row.count
       }
 
-      if (!map.has(id)) map.set(id, { ...base, today: 0, last7: 0, last28: 0, api1Last28: 0, api3Last28: 0, api4Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0, api10Last28: 0 })
+      if (!map.has(id)) map.set(id, { ...base, today: 0, last7: 0, last28: 0, api1Last28: 0, api3Last28: 0, api4Last28: 0, api7Last28: 0, api47Last28: 0, api8Last28: 0, api9Last28: 0, api10Last28: 0, api107Last28: 0 })
       const usage = map.get(id)
       if (kind === 'key') usage[`${sourceApi(row.source)}Last28`] += row.count
       usage.last28 += row.count

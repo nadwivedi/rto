@@ -13,6 +13,8 @@ export const PROVIDER_OPTIONS = [
   { value: 'api9', label: 'API 9 – RechargeKit API', short: 'API 9 (RechargeKit)', tag: 'bg-orange-50 text-orange-700 border-orange-200', button: 'hover:bg-orange-100' },
   // KDAPI (kdapi.in) RC details
   { value: 'api10', label: 'API 10 – KDAPI', short: 'API 10 (KDAPI)', tag: 'bg-teal-50 text-teal-700 border-teal-200', button: 'hover:bg-teal-100' },
+  // API 10 first; API 7 only when API 10 fails or does not find the vehicle
+  { value: 'api107', label: 'API 10 + API 7 (fallback)', short: 'API 10 + 7', tag: 'bg-cyan-50 text-cyan-700 border-cyan-200', button: 'hover:bg-cyan-100' },
   // API 7 first; API 3 only when API 7 fails or does not find the vehicle: given to chosen app users only
   { value: 'api73', label: 'API 7 or API 3 (fallback)', short: 'API 7 or API 3', tag: 'bg-indigo-50 text-indigo-700 border-indigo-200', button: 'hover:bg-indigo-100', userOnly: true }
 ]

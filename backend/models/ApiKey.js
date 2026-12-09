@@ -48,7 +48,7 @@ const apiKeySchema = new mongoose.Schema(
     // RC keys only: Chassis keys use the Chassis to RC API (CHASSIS_PROVIDER)
     provider: {
       type: String,
-      enum: ['api3', 'api4', 'api7', 'api47', 'api8', 'api9', 'api10'],
+      enum: ['api3', 'api4', 'api7', 'api47', 'api8', 'api9', 'api10', 'api107'],
       default: 'api7'
     },
     // Switched off keys are refused without calling the provider

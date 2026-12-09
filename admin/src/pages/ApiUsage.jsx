@@ -178,6 +178,7 @@ const ApiUsage = () => {
               {' · '}API 8 (Surepass) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api8Today)}</span>
               {' · '}API 9 (RechargeKit) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api9Today)}</span>
               {' · '}API 10 (KDAPI) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api10Today)}</span>
+              {' · '}API 10 + 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api107Today)}</span>
               {' · last 28 days: '}Parzival API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api3Last28)}</span>
               {' · '}PeriOne API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api4Last28)}</span>
               {' · '}API 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api7Last28)}</span>
@@ -185,6 +186,7 @@ const ApiUsage = () => {
               {' · '}API 8 (Surepass) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api8Last28)}</span>
               {' · '}API 9 (RechargeKit) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api9Last28)}</span>
               {' · '}API 10 (KDAPI) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api10Last28)}</span>
+              {' · '}API 10 + 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api107Last28)}</span>
               {' · '}App <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.appLast28)}</span>
               {/* Calls served by the removed APIs (API 1, API 2, API 5, API 2 + 4, API 3 + 2) before they went */}
               {usage?.totals?.api1Last28 > 0 && <>{' · '}removed APIs <span className='font-semibold text-gray-800'>{formatNumber(usage.totals.api1Last28)}</span></>}
@@ -209,6 +211,7 @@ const ApiUsage = () => {
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 8 – Surepass API'>API 8</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 9 – RechargeKit API'>API 9</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 10 – KDAPI'>API 10</th>}
+                      {!appOnly && <th className={`${th} text-right`} title='API key calls of keys set to API 10 + API 7 (fallback)'>API 10 + 7</th>}
                       <th className={`${th} text-right`}>Total</th>
                       <th className={`${th} text-right`} title='Users and API keys that searched that day'>Active</th>
                     </tr>
@@ -229,6 +232,7 @@ const ApiUsage = () => {
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api8Count)}</td>}
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api9Count)}</td>}
                         {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api10Count)}</td>}
+                        {!appOnly && <td className='px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-gray-700 text-right tabular-nums'>{formatNumber(day.api107Count)}</td>}
                         <td className={`px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs text-right tabular-nums ${day.count ? 'font-bold text-gray-900' : 'text-gray-400'}`}>
                           {formatNumber(day.count)}
                         </td>

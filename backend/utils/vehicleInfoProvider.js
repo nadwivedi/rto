@@ -48,7 +48,10 @@ const PROVIDERS = {
   api10: 'API 10 – KDAPI',
   // API 7 first; only when API 7 fails or does not find the vehicle, API 3 is asked (see FALLBACK).
   // Given to chosen app users only, not API keys
-  api73: 'API 7 or API 3 (fallback)'
+  api73: 'API 7 or API 3 (fallback)',
+  // API 10 (KDAPI) first; only when API 10 fails (500 / 502, timeout, no access ...) or does not find the
+  // vehicle, API 7 is asked (see FALLBACK). For API keys and app users
+  api107: 'API 10 + API 7 (fallback)'
 }
 // Sources given to chosen app users only, never to API keys
 const USER_ONLY_PROVIDERS = ['api73']
@@ -1472,7 +1475,7 @@ const alertCodeOf = (err) => {
 
 /**
  * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4', 'api8',
- * 'api9' or 'api10', a combined source (COMBINED: 'api47') or a fallback source (FALLBACK: 'api73').
+ * 'api9' or 'api10', a combined source (COMBINED: 'api47') or a fallback source (FALLBACK: 'api73', 'api107').
  * Resolves to { found: true, data, charged } or { found: false, message, charged }, where
  * `charged` says whether the provider used one of our credits (null when it did not say).
  * When the provider fails (down, timeout, 5xx, bad key, empty wallet) an admin alert is raised
@@ -1567,7 +1570,8 @@ const fetchSequential = async (vehicleNumber, { first, then, groups }, { userId,
 // never called). When `first` fails (down, timeout, no credits ...) or does not find the vehicle, `then`
 // is asked and its answer (record, "not found" or "unavailable") is what the user gets.
 const FALLBACK = {
-  api73: { first: 'api7', then: 'api3' }
+  api73: { first: 'api7', then: 'api3' },
+  api107: { first: 'api10', then: 'api7' }
 }
 
 const fetchWithFallback = async (vehicleNumber, { first, then }, { userId, via } = {}) => {
