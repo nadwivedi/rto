@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import OrderBadge from '../../components/OrderBadge'
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../../context/AuthContext";
@@ -1332,6 +1333,7 @@ const Insurance = () => {
                                 <span className='text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate max-w-[200px] block'>
                                   {insurance.policyHolderName || 'N/A'}
                                 </span>
+                                <OrderBadge number={insurance.orderNumber} />
                                 {insurance.vehicleNumber && (
                                   <div className='flex items-center gap-2'>
                                     <svg className='w-4 h-4 text-gray-500 flex-shrink-0 mr-0.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>

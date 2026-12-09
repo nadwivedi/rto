@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import OrderBadge from '../../components/OrderBadge'
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../../context/AuthContext";
@@ -921,6 +922,7 @@ const Tax = () => {
                                 {record.ownerName}
                               </div>
                             )}
+                            <OrderBadge number={record.orderNumber} />
                             {record.mobileNumber && (
                               <div className="flex items-center mt-0.5 text-[10px] 2xl:text-xs text-gray-500">
                                 <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

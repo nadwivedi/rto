@@ -110,6 +110,12 @@ pucSchema.index({ balance: 1 })
 // Index 4: createdAt (for default sorting - newest first)
 pucSchema.index({ createdAt: -1 })
 
+// Set when the record was made from Order Book work (work done on an order)
+pucSchema.add({
+  orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
+  orderNumber: { type: String, trim: true }
+})
+
 const Puc = mongoose.model('Puc', pucSchema)
 
 module.exports = Puc

@@ -110,6 +110,12 @@ gpsSchema.index({ balance: 1 })
 // Index 4: createdAt (for default sorting - newest first)
 gpsSchema.index({ createdAt: -1 })
 
+// Set when the record was made from Order Book work (work done on an order)
+gpsSchema.add({
+  orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
+  orderNumber: { type: String, trim: true }
+})
+
 const Gps = mongoose.model('Gps', gpsSchema)
 
 module.exports = Gps

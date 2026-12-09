@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import {
   Search, ShieldCheck, BadgeCheck, Landmark, Wind, MapPin, Globe2, FileText, Bus, Timer, Truck,
-  IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature, Car, Users,
+  IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature, Car, Users, ClipboardCheck,
   CheckCircle2, Clock, AlertTriangle, Layers, ChevronRight, MessageCircle, RotateCw, Bookmark, ExternalLink,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -29,6 +29,7 @@ const DOC_TYPES = [
 const TYPE_BY_KEY = Object.fromEntries(DOC_TYPES.map((t) => [t.key, t]))
 
 const QUICK_ACTIONS = [
+  { name: 'Order Book', path: '/order-book', icon: ClipboardCheck, tone: 'text-brand bg-brand-soft' },
   { name: 'Register Vehicle', path: '/vehicle-registration', icon: Car, tone: 'text-blue-700 bg-blue-50' },
   { name: 'Driving Licence', path: '/driving', icon: IdCard, tone: 'text-indigo-700 bg-indigo-50' },
   { name: 'Vehicle Transfer', path: '/vehicle-transfer', icon: ArrowLeftRight, tone: 'text-orange-700 bg-orange-50' },
@@ -478,7 +479,7 @@ const Dashboard = () => {
             {quickActions.length > 0 && (
               <section className='rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200'>
                 <h2 className='mb-3 font-bold text-ink'>Quick actions</h2>
-                <div className='grid grid-cols-4 gap-2 sm:grid-cols-7 xl:grid-cols-3'>
+                <div className='grid grid-cols-4 gap-2 sm:grid-cols-8 xl:grid-cols-3'>
                   {quickActions.map((a) => {
                     const Icon = a.icon
                     return (

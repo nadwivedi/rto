@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import OrderBadge from '../../components/OrderBadge'
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../../context/AuthContext";
@@ -1041,6 +1042,7 @@ const Puc = () => {
                             </div>
                             <div className='ml-2 2xl:ml-4'>
                               <div className='text-[11px] 2xl:text-sm font-bold text-gray-900'>{record.ownerName || 'N/A'}</div>
+                              <OrderBadge number={record.orderNumber} />
                               {record.mobileNumber && (
                                 <div className='text-[10px] 2xl:text-xs text-gray-500 flex items-center mt-0.5 2xl:mt-1'>
                                   <svg className='w-3 h-3 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'>

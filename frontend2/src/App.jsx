@@ -33,6 +33,7 @@ import Puc from './pages/Puc/Puc'
 import Gps from './pages/Gps/Gps'
 import Home2 from './pages/home2'
 import Dashboard from './pages/Dashboard/Dashboard'
+import OrderBook from './pages/OrderBook/OrderBook'
 import Sidebar from './layout/Sidebar'
 import { MobileTopBar, BottomNav } from './layout/MobileBars'
 import Party from './pages/Party/Party'
@@ -141,6 +142,7 @@ function ProtectedLayout() {
               <Routes>
                 <Route path='/' element={<Dashboard />} />
                 <Route path='/quick-links' element={<Home2 />} />
+                <Route path='/order-book' element={<OrderBook />} />
                 <Route path='/vahan' element={<Vahan />} />
                 <Route path='/sarthi' element={<Sarthi />} />
                 <Route path='/driving' element={<DrivingLicence />} />

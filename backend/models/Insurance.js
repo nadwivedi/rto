@@ -201,6 +201,12 @@ const InsuranceSchema = new mongoose.Schema({
 
 
 
+// Set when the record was made from Order Book work (work done on an order)
+InsuranceSchema.add({
+  orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
+  orderNumber: { type: String, trim: true }
+})
+
 const Insurance = mongoose.model('Insurance', InsuranceSchema)
 
 module.exports = Insurance

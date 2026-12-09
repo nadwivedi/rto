@@ -38,6 +38,7 @@ const employeeSchema = new mongoose.Schema({
     }
   },
   sections: {
+    orderBook: { type: Boolean, default: true },
     vehicleRegistration: { type: Boolean, default: true },
     insurance: { type: Boolean, default: true },
     fitness: { type: Boolean, default: true },

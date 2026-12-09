@@ -117,6 +117,12 @@ taxSchema.index({ ownerName: 1 })
 // Index 5: createdAt (for default sorting - newest first)
 taxSchema.index({ createdAt: -1 })
 
+// Set when the record was made from Order Book work (work done on an order)
+taxSchema.add({
+  orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
+  orderNumber: { type: String, trim: true }
+})
+
 const Tax = mongoose.model('Tax', taxSchema)
 
 module.exports = Tax

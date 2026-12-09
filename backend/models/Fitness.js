@@ -124,6 +124,12 @@ fitnessSchema.index({ ownerName: 1 })
 // Index 5: createdAt (for default sorting - newest first)
 fitnessSchema.index({ createdAt: -1 })
 
+// Set when the record was made from Order Book work (work done on an order)
+fitnessSchema.add({
+  orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
+  orderNumber: { type: String, trim: true }
+})
+
 const Fitness = mongoose.model('Fitness', fitnessSchema)
 
 module.exports = Fitness

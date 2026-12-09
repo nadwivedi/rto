@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Search, History, ScanLine, Fingerprint,
+  LayoutDashboard, ClipboardCheck, Search, History, ScanLine, Fingerprint,
   Car, ShieldCheck, BadgeCheck, Landmark, Leaf, Briefcase, Wind, MapPin, Gauge,
   Globe2, FileText, Bus, Timer, Truck,
   IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature,
@@ -14,6 +14,7 @@ export const navSections = [
     title: 'Main',
     items: [
       { name: 'Dashboard', path: '/', icon: LayoutDashboard, bottom: true },
+      { name: 'Order Book', path: '/order-book', icon: ClipboardCheck, bottom: true },
       { name: 'RC Lookup', path: '/vehicle-details', icon: Search, feature: 'rcDetails', bottom: true },
       { name: 'Search History', path: '/vehicle-search-history', icon: History, feature: 'rcDetails' },
       { name: 'HSRP', path: '/hsrp', icon: ScanLine, feature: 'hsrp' },
@@ -79,6 +80,7 @@ export const navSections = [
 
 export const bottomNavItems = [
   { name: 'Home', path: '/', icon: LayoutDashboard },
+  { name: 'Orders', path: '/order-book', icon: ClipboardCheck },
   { name: 'RC Lookup', path: '/vehicle-details', icon: Search, feature: 'rcDetails' },
   { name: 'Insurance', path: '/insurance', icon: ShieldCheck },
   { name: 'DL', path: '/driving', icon: IdCard },

@@ -3,6 +3,7 @@ const sectionGroups = [
     id: 'vahan',
     label: 'RTO Vahan',
     sections: [
+      { key: 'orderBook', label: 'Order Book', path: '/order-book', icon: '📦' },
       { key: 'vehicleRegistration', label: 'Vehicle Registration', path: '/vehicle-registration', icon: '🚚' },
       { key: 'vehicleDetails', label: 'Vehicle Details (RC Lookup)', path: '/vehicle-details', icon: '🔍' },
       { key: 'insurance', label: 'Insurance', path: '/insurance', icon: '🛡️' },
@@ -48,6 +49,7 @@ const sectionGroups = [
 
 export const sectionKeyToRoute = {
   forms: '/forms',
+  orderBook: '/order-book',
   vehicleRegistration: '/vehicle-registration',
   vehicleDetails: '/vehicle-details',
   insurance: '/insurance',
