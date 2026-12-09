@@ -57,3 +57,52 @@ export const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
   reader.onerror = () => reject(new Error('Could not read the file'))
   reader.readAsDataURL(file)
 })
+
+// Everything the "+ Add work" list offers. The first group is saved into its own section when done;
+// the rest is tracked in the order (as 'other' with the work's name).
+export const WORK_CATALOG = [
+  {
+    group: 'Saved to its section when done',
+    items: [
+      { type: 'insurance', label: 'Insurance' },
+      { type: 'puc', label: 'PUC' },
+      { type: 'fitness', label: 'Fitness' },
+      { type: 'tax', label: 'Road Tax' },
+      { type: 'gps', label: 'GPS' },
+    ],
+  },
+  {
+    group: 'Vahan',
+    items: [
+      { type: 'other', label: 'Vehicle Registration' },
+      { type: 'other', label: 'Green Tax' },
+      { type: 'other', label: 'Professional Tax' },
+      { type: 'other', label: 'Speed Governor' },
+      { type: 'other', label: 'HSRP Number Plate' },
+    ],
+  },
+  {
+    group: 'Permits',
+    items: [
+      { type: 'other', label: 'National Permit' },
+      { type: 'other', label: 'State Permit' },
+      { type: 'other', label: 'Bus Permit' },
+      { type: 'other', label: 'Temporary Permit' },
+      { type: 'other', label: 'Temp Permit (Other State)' },
+    ],
+  },
+  {
+    group: 'Sarthi',
+    items: [
+      { type: 'other', label: 'Driving Licence' },
+      { type: 'other', label: 'Learner Licence' },
+      { type: 'other', label: 'DL Renewal' },
+      { type: 'other', label: 'Vehicle Transfer' },
+      { type: 'other', label: 'NOC' },
+      { type: 'other', label: 'RC Renewal' },
+      { type: 'other', label: 'Duplicate RC' },
+      { type: 'other', label: 'HPA' },
+      { type: 'other', label: 'HPT' },
+    ],
+  },
+]

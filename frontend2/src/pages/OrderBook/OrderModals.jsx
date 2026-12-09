@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
-import { X, Plus, Trash2, Upload, FileCheck2, Loader2 } from 'lucide-react'
+import { X, Plus, Trash2, Upload, FileCheck2, Loader2, Search, Check, PenLine } from 'lucide-react'
 import {
-  API_URL, WORK_TYPES, WORK_BY_KEY, workName, rupees,
+  API_URL, WORK_BY_KEY, WORK_CATALOG, workName, rupees,
   toInput, fromInput, todayIso, addMonthsIso, readFileAsDataUrl,
 } from './orderBookUtils'
 
@@ -52,6 +52,100 @@ const Btn = ({ kind = 'primary', loading, children, ...props }) => (
 
 const errorOf = (err, fallback) => err?.response?.data?.message || fallback
 
+// "+ Add work": one button that opens every kind of work in the software, with a search
+const AddWorkPicker = ({ added, onPick }) => {
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const isAdded = (w) => added.some((i) => i.type === w.type && (w.type !== 'other' || i.label === w.label))
+  const groups = WORK_CATALOG
+    .map((g) => ({ ...g, items: g.items.filter((w) => !needle || w.label.toLowerCase().includes(needle)) }))
+    .filter((g) => g.items.length > 0)
+
+  const pick = (w) => {
+    onPick(w)
+    setOpen(false)
+    setQ('')
+  }
+
+  if (!open) {
+    return (
+      <button
+        type='button'
+        onClick={() => setOpen(true)}
+        className='mt-2 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand/40 bg-brand-soft/40 py-2.5 text-sm font-semibold text-brand transition hover:border-brand hover:bg-brand-soft'
+      >
+        <Plus className='h-4 w-4' /> Add work
+      </button>
+    )
+  }
+
+  return (
+    <div className='mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg'>
+      <div className='flex items-center gap-2 border-b border-slate-100 p-2'>
+        <span className='relative flex-1'>
+          <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400' />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) }
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                const first = groups[0]?.items[0]
+                if (first) pick(first)
+                else if (q.trim()) pick({ type: 'other', label: q.trim() })
+              }
+            }}
+            placeholder='Search work: PUC, permit, transfer…'
+            className={`${inputCls} pl-9`}
+          />
+        </span>
+        <button type='button' onClick={() => { setOpen(false); setQ('') }} className='rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700' aria-label='Close list'>
+          <X className='h-4 w-4' />
+        </button>
+      </div>
+      <div className='max-h-72 overflow-y-auto p-2'>
+        {groups.map((g) => (
+          <div key={g.group} className='mb-2'>
+            <p className='px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-400'>{g.group}</p>
+            <div className='grid grid-cols-2 gap-1 sm:grid-cols-3'>
+              {g.items.map((w) => {
+                const work = WORK_BY_KEY[w.type] || WORK_BY_KEY.other
+                const Icon = work.icon
+                const already = isAdded(w)
+                return (
+                  <button
+                    key={`${w.type}-${w.label}`}
+                    type='button'
+                    onClick={() => pick(w)}
+                    className='flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-medium text-slate-700 transition hover:bg-slate-100'
+                  >
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${work.tone}`}>
+                      <Icon className='h-3.5 w-3.5' />
+                    </span>
+                    <span className='min-w-0 flex-1 truncate'>{w.label}</span>
+                    {already && <Check className='h-3.5 w-3.5 shrink-0 text-emerald-600' />}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+        <button
+          type='button'
+          onClick={() => pick({ type: 'other', label: q.trim() })}
+          className='flex w-full items-center gap-2 rounded-lg border border-dashed border-slate-300 px-2 py-2 text-left text-[13px] font-semibold text-slate-600 hover:border-brand hover:text-brand'
+        >
+          <PenLine className='h-4 w-4' />
+          {q.trim() ? `Add "${q.trim()}" as other work` : 'Other work (write its name)'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 // ---------- New / edit order ----------
 export const OrderFormModal = ({ order, onClose, onSaved }) => {
   const editing = Boolean(order)
@@ -67,7 +161,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
   }))
   const [items, setItems] = useState(() => (order?.items?.length
     ? order.items.map((i) => ({ _id: i._id, type: i.type, label: i.label || '', amount: String(i.amount), status: i.status }))
-    : [{ type: 'puc', label: '', amount: '' }]))
+    : []))
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -171,25 +265,40 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
           <h4 className='text-sm font-bold text-ink'>Work in this order</h4>
           <span className='text-sm font-bold text-ink'>Total {rupees(total)}</span>
         </div>
+        {items.length === 0 && (
+          <p className='rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-400'>No work added yet</p>
+        )}
         <div className='space-y-2'>
           {items.map((it, idx) => {
             const locked = it.status === 'done'
+            const work = WORK_BY_KEY[it.type] || WORK_BY_KEY.other
+            const Icon = work.icon
             return (
-              <div key={it._id || idx} className='grid grid-cols-[1fr_110px_36px] items-center gap-2 rounded-xl border border-slate-200 p-2 sm:grid-cols-[150px_1fr_120px_36px]'>
-                <select
-                  value={it.type}
-                  disabled={locked}
-                  onChange={(e) => setItem(idx, 'type', e.target.value)}
-                  className={inputCls}
-                >
-                  {WORK_TYPES.map((w) => <option key={w.key} value={w.key}>{w.label}</option>)}
-                </select>
-                <input
-                  value={it.label}
-                  onChange={(e) => setItem(idx, 'label', e.target.value)}
-                  placeholder={it.type === 'other' ? 'Work name (Transfer, NOC…) *' : 'Note (optional)'}
-                  className={`${inputCls} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`}
-                />
+              <div key={it._id || idx} className='grid grid-cols-[1fr_110px_36px] items-center gap-2 rounded-xl border border-slate-200 p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_36px]'>
+                {it.type === 'other' ? (
+                  <span className='relative'>
+                    <Icon className='pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400' />
+                    <input
+                      value={it.label}
+                      onChange={(e) => setItem(idx, 'label', e.target.value)}
+                      placeholder='Work name *'
+                      className={`${inputCls} pl-8 font-semibold`}
+                    />
+                  </span>
+                ) : (
+                  <span className={`flex h-[38px] items-center gap-2 rounded-lg px-2.5 text-sm font-semibold ring-1 ring-inset ${work.tone}`}>
+                    <Icon className='h-4 w-4 shrink-0' />
+                    <span className='truncate'>{work.label}</span>
+                  </span>
+                )}
+                {it.type === 'other' ? <span className='hidden sm:block' /> : (
+                  <input
+                    value={it.label}
+                    onChange={(e) => setItem(idx, 'label', e.target.value)}
+                    placeholder='Note (optional)'
+                    className={`${inputCls} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`}
+                  />
+                )}
                 <input
                   value={it.amount}
                   disabled={locked}
@@ -211,18 +320,10 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
             )
           })}
         </div>
-        <div className='mt-2 flex flex-wrap gap-1.5'>
-          {WORK_TYPES.map((w) => (
-            <button
-              key={w.key}
-              type='button'
-              onClick={() => setItems((list) => [...list, { type: w.key, label: '', amount: '' }])}
-              className='inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:border-brand hover:text-brand'
-            >
-              <Plus className='h-3 w-3' /> {w.label}
-            </button>
-          ))}
-        </div>
+        <AddWorkPicker
+          added={items}
+          onPick={(w) => setItems((list) => [...list, { type: w.type, label: w.type === 'other' ? w.label : '', amount: '' }])}
+        />
       </div>
 
       <div className='mt-5 grid gap-3 sm:grid-cols-2'>
