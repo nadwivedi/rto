@@ -1097,12 +1097,12 @@ const Users = () => {
           <div>
             <p className='text-sm font-semibold text-gray-800'>RC Details API for app users</p>
             <p className='text-xs text-gray-500 mt-0.5'>
-              {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi7 ?? stats.total} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Surepass) · {stats.rcApi9 || 0} on API 9 (RechargeKit) · {stats.rcApi73 || 0} on API 7 or API 3 (fallback). Switch every user at once when one API is down, or change one user in Edit.
+              {stats.rcApi3 || 0} on Parzival API · {stats.rcApi4 || 0} on PeriOne API (transport only) · {stats.rcApi7 ?? stats.total} on API 7 · {stats.rcApi47 || 0} on PeriOne + API 7 (transport advanced) · {stats.rcApi8 || 0} on API 8 (Surepass) · {stats.rcApi9 || 0} on API 9 (RechargeKit) · {stats.rcApi10 || 0} on API 10 (KDAPI) · {stats.rcApi73 || 0} on API 7 or API 3 (fallback). Switch every user at once when one API is down, or change one user in Edit.
             </p>
           </div>
           <div className='flex flex-wrap gap-2'>
             {SHARED_PROVIDER_OPTIONS.map((p) => {
-              const counts = { api3: stats.rcApi3 || 0, api4: stats.rcApi4 || 0, api7: stats.rcApi7 ?? stats.total, api47: stats.rcApi47 || 0, api8: stats.rcApi8 || 0, api9: stats.rcApi9 || 0 }
+              const counts = { api3: stats.rcApi3 || 0, api4: stats.rcApi4 || 0, api7: stats.rcApi7 ?? stats.total, api47: stats.rcApi47 || 0, api8: stats.rcApi8 || 0, api9: stats.rcApi9 || 0, api10: stats.rcApi10 || 0 }
               const already = counts[p.value] === stats.total
               return (
                 <button

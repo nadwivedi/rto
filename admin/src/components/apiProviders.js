@@ -11,6 +11,8 @@ export const PROVIDER_OPTIONS = [
   { value: 'api8', label: 'API 8 – Surepass API', short: 'API 8 (Surepass)', tag: 'bg-lime-50 text-lime-700 border-lime-200', button: 'hover:bg-lime-100' },
   // RechargeKit Advanced RC Verification: advanced RC record
   { value: 'api9', label: 'API 9 – RechargeKit API', short: 'API 9 (RechargeKit)', tag: 'bg-orange-50 text-orange-700 border-orange-200', button: 'hover:bg-orange-100' },
+  // KDAPI (kdapi.in) RC details
+  { value: 'api10', label: 'API 10 – KDAPI', short: 'API 10 (KDAPI)', tag: 'bg-teal-50 text-teal-700 border-teal-200', button: 'hover:bg-teal-100' },
   // API 7 first; API 3 only when API 7 fails or does not find the vehicle: given to chosen app users only
   { value: 'api73', label: 'API 7 or API 3 (fallback)', short: 'API 7 or API 3', tag: 'bg-indigo-50 text-indigo-700 border-indigo-200', button: 'hover:bg-indigo-100', userOnly: true }
 ]

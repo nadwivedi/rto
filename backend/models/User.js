@@ -180,7 +180,7 @@ const userSchema = new mongoose.Schema({
   // API 7 for everyone unless the admin gives a user another API
   rcProvider: {
     type: String,
-    enum: ['api3', 'api4', 'api7', 'api47', 'api8', 'api9', 'api73'],
+    enum: ['api3', 'api4', 'api7', 'api47', 'api8', 'api9', 'api10', 'api73'],
     default: 'api7'
   }
 }, {

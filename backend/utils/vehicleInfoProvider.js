@@ -44,6 +44,8 @@ const PROVIDERS = {
   api8: 'API 8 – Surepass API',
   // Advanced RC record from RechargeKit (rechargkit.biz) Advanced RC Verification
   api9: 'API 9 – RechargeKit API',
+  // RC details from KDAPI (kdapi.in), method rc-v1
+  api10: 'API 10 – KDAPI',
   // API 7 first; only when API 7 fails or does not find the vehicle, API 3 is asked (see FALLBACK).
   // Given to chosen app users only, not API keys
   api73: 'API 7 or API 3 (fallback)'
@@ -1209,6 +1211,132 @@ const fetchFromApi8 = async (vehicleNumber) => {
   return readSurepassReply(vehicleNumber, raw, Number(raw.status_code || response.status) || 0)
 }
 
+// API 10 (KDAPI, kdapi.in): POST https://kdapi.in/api/v1/<method> (KDAPI_RC_METHOD, default rc-v1)
+// with JSON { regNumber: <no> } (KDAPI_RC_FIELD to change the name) and our key / secret (KDAPI_API_KEY,
+// KDAPI_API_SECRET) as the X-API-Key / X-API-Secret headers. KDAPI replies { success, request_id, data,
+// charged } or { success: false, error, code, charged }. rc-v1 sends the record in data.detail with
+// camelCase names (registrationNumber, rc_owner_name, insuranceUpTo, RTO: { rto_code } ...): see
+// API10_ALIASES; any other name is matched like the other RC APIs (RC_FIELDS).
+// charged is the amount in ₹ (0.5), 0 when not charged.
+const API10_BASE_URL = 'https://kdapi.in/api/v1'
+// Our account's problem (bad key, method not enabled, wallet empty ...), never the vehicle's
+const API10_ACCOUNT_ERROR = /validation|required|api.?key|secret|unauthori[sz]ed|forbidden|not permitted|permission|access|method|wallet|balance|insufficient|credit|limit|suspend|inactive|blocked|ip/i
+const API10_INVALID = /invalid.*(reg|vehicle|number|rc)|(reg|vehicle).*invalid|wrong format/i
+const asRecord = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null)
+// KDAPI's names, lower-cased with camelCase run together (registeredPlace -> registeredplace)
+const API10_ALIASES = {
+  REGN_NO: ['registrationnumber'],
+  REGN_DT: ['registeredat'],
+  OWNER_NAME: ['rc_owner_name'],
+  REGISTERED_AT: ['registeredplace'],
+  STATUS: ['rcstatus'],
+  CHASI_NO: ['chassisnofull', 'chassisno'],
+  ENG_NO: ['engineno'],
+  MAKER_DESC: ['brand'],
+  MAKER_MODEL: ['rc_model', 'vehiclemmv'],
+  FUEL_DESC: ['rawfueltype', 'fueltype'],
+  FUEL_NORMS: ['rcnormsdesc'],
+  FIT_UPTO: ['fitnessupto'],
+  TAX_UPTO: ['taxupto'],
+  INSURANCE_COMP: ['insurancecompany'],
+  INSURANCE_UPTO: ['insuranceupto'],
+  POLICY_NO: ['insurancepolicyno'],
+  INS_POLICY_NO: ['insurancepolicyno'],
+  PUC_UPTO: ['pucupto'],
+  PUCC_UPTO: ['pucupto'],
+  FINANCER_DETAILS: ['financier'],
+  MANU_MONTH_YR: ['manufacturingmonthyr'],
+  VEHICLE_CLASS: ['vehicleclassdesc', 'rc_vh_class_desc'],
+  VEHICLE_CATEGORY: ['vehiclecategory'],
+  SEATING_CAPACITY: ['seatcap'],
+  UNLADEN_WEIGHT: ['unladenwt'],
+  OWNER_SERIAL_NO: ['rc_owner_sr'],
+  IS_COMMERCIAL: ['iscommercial']
+}
+const API10_FIELDS = Object.fromEntries(
+  Object.entries(RC_FIELDS).map(([field, names]) => [field, [...(API10_ALIASES[field] || []), ...names]])
+)
+// Bookkeeping and look-alikes in KDAPI's record, not vehicle details (RTO / states are read separately)
+const API10_SKIP = ['rc_owner_name_masked', 'modelImageUrl', 'full_details', 'ds_details', 'updatedAt', 'isCommercialFrachiseRegion',
+  'hypothecation', 'rtoNocIssued', 'RTO', 'states', 'year', 'regn_year', 'model', 'brand']
+
+const readKdapiReply = (vehicleNumber, raw, status) => {
+  // { error: 'Request validation failed.', errors: ["The 'regNumber' field is required."] }
+  const message = [raw.error || raw.message, ...(Array.isArray(raw.errors) ? raw.errors : [])].filter(Boolean).join(' ').trim()
+  const charged = raw.charged === undefined || raw.charged === null ? null : Boolean(Number(raw.charged))
+  const data = asRecord(raw.data)
+  const record = asRecord(data?.detail) || asRecord(data?.result) || asRecord(data?.data) || asRecord(raw.result)
+
+  // KDAPI answered but sent no record: the vehicle is not there
+  if (raw.success === true && !record) {
+    console.warn(`[API 10] ${vehicleNumber} NO RECORD: ${replyLog(raw)}`)
+    return { found: false, charged, message: 'Vehicle details not found. Please check registration number.' }
+  }
+  if (raw.success !== true) {
+    const notFound = [400, 404, 422].includes(status) || /not.?found|no record|no data/i.test(message)
+    if ([401, 402, 403, 429].includes(status) || API10_ACCOUNT_ERROR.test(`${message} ${raw.code || ''}`) || !notFound) {
+      const code = /wallet|balance|insufficient|credit/i.test(message) ? 'INSUFFICIENT_BALANCE' : raw.code || `HTTP_${status}`
+      throw new ProviderError(`API 10: KDAPI refused the request: HTTP ${status} ${message}`.trim(), code)
+    }
+    const invalid = API10_INVALID.test(message)
+    console.warn(`[API 10] ${vehicleNumber} no record: HTTP ${status} ${message}`)
+    return {
+      found: false,
+      charged,
+      message: invalid ? 'Invalid vehicle number. Please check registration number.' : 'Vehicle details not found. Please check registration number.'
+    }
+  }
+  // Never show one vehicle's details as another's
+  const replyNumber = record.registrationNumber || record.rc_number || record.reg_no || record.registration_number || record.vehicle_number
+  if (replyNumber && cleanVehicleNumber(replyNumber) !== cleanVehicleNumber(vehicleNumber)) {
+    throw new ProviderError(`API 10: KDAPI sent details of ${replyNumber} for ${vehicleNumber}`, 'WRONG_VEHICLE')
+  }
+
+  const details = Object.fromEntries(Object.entries(record).filter(([key]) => !API10_SKIP.includes(key)))
+  // brand / model / year are KDAPI's car-catalogue guess; used only when rc_model / maker are missing
+  if (!isReal(record.rc_model) && isReal(record.model)) details.model = record.model
+  if (isReal(record.brand)) details.brand = record.brand
+  // 'HR-55' -> state HR, RTO 55 (mapRcFields reads rto_code)
+  if (isReal(record.RTO?.rto_code)) details.rto_code = record.RTO.rto_code
+  // rtoNocIssued: 'false' / 'true' -> 'RTO NOC Issued: No / Yes' in EXTRA_DETAILS
+  if (/^(true|false)$/i.test(String(record.rtoNocIssued ?? ''))) details['RTO NOC Issued'] = /true/i.test(record.rtoNocIssued)
+  const { data: mapped, extra } = mapRcFields(details, { fields: API10_FIELDS })
+  if (!hasVehicleDetails(mapped)) {
+    console.warn(`[API 10] ${vehicleNumber} REPLY HAS NO VEHICLE DETAILS: ${replyLog(raw)}`)
+    return { found: false, charged, message: 'Vehicle details not found. Please check registration number.' }
+  }
+  if (!mapped.REGN_NO) mapped.REGN_NO = vehicleNumber
+  const reply = toApi1Reply(mapped)
+  if (Object.keys(extra).length) reply.EXTRA_DETAILS = extra
+  return { found: true, data: reply, charged }
+}
+
+const fetchFromApi10 = async (vehicleNumber) => {
+  const apiKey = process.env.KDAPI_API_KEY
+  const apiSecret = process.env.KDAPI_API_SECRET
+  if (!apiKey || !apiSecret) throw new Error('API 10 is not set up (KDAPI_API_KEY, KDAPI_API_SECRET)')
+  const url = `${process.env.KDAPI_BASE_URL || API10_BASE_URL}/${process.env.KDAPI_RC_METHOD || 'rc-v1'}`
+  const field = process.env.KDAPI_RC_FIELD || 'regNumber'
+  let response
+  try {
+    response = await axios.post(url, { [field]: vehicleNumber }, {
+      timeout: Number(process.env.KDAPI_TIMEOUT_MS) || 30000,
+      // KDAPI sends its refusals ("not permitted" ...) as HTTP 500 with a JSON error: read them all
+      validateStatus: () => true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-API-Key': apiKey, 'X-API-Secret': apiSecret }
+    })
+  } catch (err) {
+    // Network error or timeout
+    console.error(`[API 10] ${vehicleNumber} -> ${url} FAILED:`, err.response
+      ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`
+      : `${err.code || ''} ${err.message}`.trim())
+    throw err
+  }
+  const raw = response.data && typeof response.data === 'object' ? response.data : {}
+  if (raw.success !== true) console.error(`[API 10] ${vehicleNumber} -> ${url}: HTTP ${response.status} ${replyLog(response.data)}`)
+  return readKdapiReply(vehicleNumber, raw, response.status)
+}
+
 // API 5 HSRP: GET /v1/hsrp?number=<no> with the same key. data is
 // { status, regno, chassis, engine, hsrp_response: { message, fuel, maker, vchType, norms, vchCatg, regnDate,
 //   hsrpFrontLaserCode, hsrpRearLaserCode, stateCd, offCd, ... } }, sent on as it is.
@@ -1343,8 +1471,8 @@ const alertCodeOf = (err) => {
 }
 
 /**
- * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4', 'api8' or
- * 'api9', a combined source (COMBINED: 'api47') or a fallback source (FALLBACK: 'api73').
+ * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4', 'api8',
+ * 'api9' or 'api10', a combined source (COMBINED: 'api47') or a fallback source (FALLBACK: 'api73').
  * Resolves to { found: true, data, charged } or { found: false, message, charged }, where
  * `charged` says whether the provider used one of our credits (null when it did not say).
  * When the provider fails (down, timeout, 5xx, bad key, empty wallet) an admin alert is raised
@@ -1456,6 +1584,7 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
   if (provider === 'api8') return fetchFromApi8(vehicleNumber)
   if (provider === 'api9') return fetchFromApi9(vehicleNumber)
+  if (provider === 'api10') return fetchFromApi10(vehicleNumber)
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
