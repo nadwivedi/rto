@@ -29,7 +29,8 @@ import {
   ChevronRight,
   Save,
   Receipt,
-  Leaf
+  Leaf,
+  Route
 } from 'lucide-react'
 
 import { useAuth } from '../../context/AuthContext'
@@ -94,13 +95,13 @@ const VALIDITY_TONES = {
   none: { card: 'from-slate-50 to-gray-50 ring-slate-200', icon: 'bg-slate-400', value: 'text-slate-500', chip: 'bg-slate-200 text-slate-600' }
 }
 
-// Tinted tile for one validity date (insurance / fitness / tax / PUC)
-const ValidityTile = ({ icon, label, date, expired, okText = 'Valid', badText = 'Expired', hint }) => {
+// Tinted tile for one validity date (insurance / fitness / tax / PUC / permit)
+const ValidityTile = ({ icon, label, date, expired, okText = 'Valid', badText = 'Expired', hint, className = '' }) => {
   const Icon = icon
   const known = date && date !== 'NA'
   const t = VALIDITY_TONES[!known ? 'none' : expired ? 'bad' : 'ok']
   return (
-    <div className={`rounded-2xl bg-gradient-to-br p-3 ring-1 sm:p-3.5 ${t.card}`}>
+    <div className={`rounded-2xl bg-gradient-to-br p-3 ring-1 sm:p-3.5 ${t.card} ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <span className={`flex h-8 w-8 items-center justify-center rounded-full text-white ${t.icon}`}>
           <Icon className="h-4 w-4" />
@@ -914,11 +915,19 @@ const VehicleDetails = () => {
             </div>
 
             {/* Validity tiles */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <ValidityTile icon={Shield} label="Insurance" date={v.INSURANCE_UPTO} expired={isExpired(v.INSURANCE_UPTO)} okText="Covered" hint={v.INSURANCE_COMP} />
               <ValidityTile icon={FileCheck} label="Fitness" date={v.FIT_UPTO} expired={isExpired(v.FIT_UPTO)} />
               <ValidityTile icon={Receipt} label="Road Tax" date={v.TAX_UPTO} expired={isExpired(v.TAX_UPTO)} okText="Paid" badText="Due" />
               <ValidityTile icon={Leaf} label="PUC" date={pucUpto} expired={isExpired(pucUpto)} hint={v.PUCC_NO ? `PUCC ${v.PUCC_NO}` : undefined} />
+              <ValidityTile
+                icon={Route}
+                label="Permit"
+                date={v.PERMIT_VALID_UPTO}
+                expired={isExpired(v.PERMIT_VALID_UPTO)}
+                hint={[v.PERMIT_TYPE, v.PERMIT_NO].filter(has).join(' · ') || undefined}
+                className="col-span-2 sm:col-span-1"
+              />
             </div>
 
             {/* Detail panels */}
