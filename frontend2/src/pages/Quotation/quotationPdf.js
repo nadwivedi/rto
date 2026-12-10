@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { hasBankDetails, upiQrDataUrl } from '../../utils/upi.js'
 
 // The PDF font has no ₹ sign, so amounts print as "Rs. 1,234.00"
 const money = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -38,34 +39,56 @@ export const amountInWords = (amount) => {
   return `Rupees ${wholeToWords(rupees)}${paise ? ` and ${belowHundred(paise)} Paise` : ''} Only`
 }
 
-// Builds the quotation PDF. `business` is the logged-in account (bill name, address, mobiles).
-export const buildQuotationPdf = (q, business = {}) => {
+// Builds the quotation PDF. `business` is the account (bill name, address, mobiles);
+// `payment` is its bank / UPI details from Settings, printed at the bottom with a scan-to-pay QR.
+export const buildQuotationPdf = async (q, business = {}, payment = null) => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
   const M = 14
   const accent = [39, 55, 79]
 
-  // Business header
-  doc.setFillColor(...accent)
-  doc.rect(0, 0, pageW, 30, 'F')
-  doc.setTextColor(255, 255, 255)
+  // Business header. The name gets the left side up to the QUOTATION word: it shrinks to fit,
+  // and a very long name wraps onto a second line (the header grows instead of overlapping).
+  const businessName = business.billName || business.name || ''
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(17)
-  doc.text(business.billName || business.name || 'Quotation', M, 12)
+  doc.setFontSize(14)
+  const titleW = doc.getTextWidth('QUOTATION')
+  const nameMaxW = pageW - M * 2 - titleW - 10
+  let nameSize = 17
+  doc.setFontSize(nameSize)
+  while (nameSize > 12 && doc.getTextWidth(businessName) > nameMaxW) {
+    nameSize -= 0.5
+    doc.setFontSize(nameSize)
+  }
+  const nameLines = doc.splitTextToSize(businessName, nameMaxW).slice(0, 2)
+  const nameLineH = nameSize * 0.45
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
   const sub = [business.billDescription, business.address].filter(Boolean).join('  |  ')
-  if (sub) doc.text(doc.splitTextToSize(sub, pageW - M * 2 - 50)[0], M, 18)
+  const subLines = sub ? doc.splitTextToSize(sub, nameMaxW).slice(0, 2) : []
   const contact = [[business.mobile1, business.mobile2].filter(Boolean).join(', '), business.email].filter(Boolean).join('  |  ')
-  if (contact) doc.text(`Contact: ${contact}`, M, 24)
+  const contactLines = contact ? doc.splitTextToSize(`Contact: ${contact}`, nameMaxW).slice(0, 1) : []
+  const headerH = Math.max(30, 7 + nameLines.length * nameLineH + (subLines.length + contactLines.length) * 4.5 + 5)
+
+  doc.setFillColor(...accent)
+  doc.rect(0, 0, pageW, headerH, 'F')
+  doc.setTextColor(255, 255, 255)
+  let hy = 12
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(nameSize)
+  nameLines.forEach((line, i) => doc.text(line, M, hy + i * nameLineH))
+  hy += (nameLines.length - 1) * nameLineH + 6
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9)
+  ;[...subLines, ...contactLines].forEach((line) => { doc.text(line, M, hy); hy += 4.5 })
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(14)
   doc.text('QUOTATION', pageW - M, 13, { align: 'right' })
 
   // Quotation details (right) and party (left)
   doc.setTextColor(30, 41, 59)
-  let y = 40
+  let y = headerH + 10
   doc.setFontSize(9)
   doc.setFont('helvetica', 'bold')
   doc.text('QUOTATION TO', M, y)
@@ -158,12 +181,76 @@ export const buildQuotationPdf = (q, business = {}) => {
   block('Notes', q.notes)
   block('Terms & Conditions', q.terms)
 
-  ensure(22)
-  y = Math.max(y + 6, pageH - 36)
+  // Payment details (left) and signature (right) share the bottom band of the page
+  const showPayment = payment && payment.showOnQuotation !== false
+  const bank = showPayment && hasBankDetails(payment)
+    ? [
+        ['A/c Name', payment.accountHolderName || businessName],
+        ['Bank', payment.bankName],
+        ['A/c No.', payment.accountNumber],
+        ['IFSC', payment.ifsc],
+        ['Branch', payment.branch],
+      ].filter(([, v]) => v)
+    : []
+  const qr = showPayment
+    ? await upiQrDataUrl({ upiId: payment.upiId, name: payment.accountHolderName || businessName, amount: q.totalAmount, note: q.quotationNumber }, 240).catch(() => null)
+    : null
+  const qrSize = 30
+  const boxH = bank.length || qr ? Math.max(bank.length * 5 + 12, qr ? qrSize + 14 : 0) : 0
+  const bandH = Math.max(boxH, 26)
+  ensure(bandH + 4)
+  const top = Math.max(y + 4, pageH - 14 - bandH)
+
+  if (boxH) {
+    const boxW = 118
+    doc.setDrawColor(203, 213, 225)
+    doc.setFillColor(248, 250, 252)
+    doc.roundedRect(M, top, boxW, boxH, 2, 2, 'FD')
+    doc.setTextColor(30, 41, 59)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.text('PAYMENT DETAILS', M + 4, top + 6)
+    doc.setFontSize(8.5)
+    const textW = qr ? boxW - qrSize - 14 : boxW - 8
+    bank.forEach(([k, v], i) => {
+      const ly = top + 12 + i * 5
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(100, 116, 139)
+      doc.text(k, M + 4, ly)
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(30, 41, 59)
+      doc.text(doc.splitTextToSize(String(v), textW - 18)[0], M + 22, ly)
+    })
+    if (qr) {
+      const qx = M + boxW - qrSize - 4
+      doc.addImage(qr, 'PNG', qx, top + 3, qrSize, qrSize, undefined, 'FAST')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(7.5)
+      doc.text('Scan & pay with any UPI app', qx + qrSize / 2, top + qrSize + 6, { align: 'center', maxWidth: qrSize + 8 })
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7)
+      doc.text(payment.upiId, qx + qrSize / 2, top + qrSize + 9.5, { align: 'center', maxWidth: qrSize + 8 })
+      if (!bank.length) {
+        doc.setFontSize(8.5)
+        doc.setFont('helvetica', 'normal')
+        doc.setTextColor(100, 116, 139)
+        doc.text('UPI ID', M + 4, top + 12)
+        doc.setFont('helvetica', 'bold')
+        doc.setTextColor(30, 41, 59)
+        doc.text(payment.upiId, M + 22, top + 12)
+        doc.setFont('helvetica', 'normal')
+        doc.text(`Amount: Rs. ${money(q.totalAmount)}`, M + 4, top + 18)
+      }
+    }
+  }
+
+  doc.setTextColor(30, 41, 59)
+  doc.setFontSize(9)
   doc.setFont('helvetica', 'bold')
-  doc.text(`For ${business.billName || business.name || ''}`, pageW - M, y, { align: 'right' })
+  const sigW = boxH ? pageW - M * 2 - 124 : 90
+  doc.text(doc.splitTextToSize(`For ${businessName}`, sigW), pageW - M, top + 6, { align: 'right' })
   doc.setFont('helvetica', 'normal')
-  doc.text('Authorised Signatory', pageW - M, y + 16, { align: 'right' })
+  doc.text('Authorised Signatory', pageW - M, top + bandH - 2, { align: 'right' })
 
   return doc
 }

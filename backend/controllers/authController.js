@@ -586,6 +586,64 @@ exports.updateSettings = async (req, res) => {
   }
 }
 
+const PAYMENT_FIELDS = ['accountHolderName', 'bankName', 'accountNumber', 'ifsc', 'branch', 'upiId']
+const businessAndPayment = (user) => ({
+  business: {
+    name: user.name || '',
+    billName: user.billName || '',
+    billDescription: user.billDescription || '',
+    address: user.address || '',
+    mobile1: user.mobile1 || '',
+    mobile2: user.mobile2 || '',
+    email: user.email || ''
+  },
+  paymentDetails: {
+    ...Object.fromEntries(PAYMENT_FIELDS.map((k) => [k, user.paymentDetails?.[k] || ''])),
+    showOnQuotation: user.paymentDetails?.showOnQuotation !== false
+  }
+})
+
+// Business and payment details printed on quotations. Staff get their owner's (req.user.id is the owner).
+exports.getPaymentDetails = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('name billName billDescription address mobile1 mobile2 email paymentDetails').lean()
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' })
+    res.json({ success: true, data: businessAndPayment(user) })
+  } catch (error) {
+    console.error('Get payment details error:', error)
+    res.status(500).json({ success: false, message: 'Failed to load payment details' })
+  }
+}
+
+exports.updatePaymentDetails = async (req, res) => {
+  try {
+    if (req.user.type === 'staff') {
+      return res.status(403).json({ success: false, message: 'Only the account owner can change payment details' })
+    }
+    const next = Object.fromEntries(PAYMENT_FIELDS.map((k) => [k, String(req.body[k] || '').trim()]))
+    next.ifsc = next.ifsc.toUpperCase()
+    next.accountNumber = next.accountNumber.replace(/\s+/g, '')
+    if (next.accountNumber && !/^\d{6,18}$/.test(next.accountNumber)) {
+      return res.status(400).json({ success: false, message: 'Account number must be 6 to 18 digits' })
+    }
+    if (next.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(next.ifsc)) {
+      return res.status(400).json({ success: false, message: 'IFSC code looks wrong (e.g. SBIN0001234)' })
+    }
+    if (next.upiId && !/^[\w.-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,64}$/.test(next.upiId)) {
+      return res.status(400).json({ success: false, message: 'UPI ID looks wrong (e.g. name@okaxis)' })
+    }
+    next.showOnQuotation = req.body.showOnQuotation !== false
+
+    const user = await User.findByIdAndUpdate(req.user.id, { $set: { paymentDetails: next } }, { new: true })
+      .select('name billName billDescription address mobile1 mobile2 email paymentDetails').lean()
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' })
+    res.json({ success: true, message: 'Payment details saved', data: businessAndPayment(user) })
+  } catch (error) {
+    console.error('Update payment details error:', error)
+    res.status(500).json({ success: false, message: 'Failed to save payment details' })
+  }
+}
+
 // Upload / change profile picture (base64 image, max 5MB)
 exports.uploadProfilePicture = async (req, res) => {
   try {

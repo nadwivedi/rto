@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { useAuth } from '../../context/AuthContext'
@@ -7,6 +7,7 @@ import { Icon } from '../Leads/LeadUI'
 import { API_URL, ICON_PATHS, todayISO } from '../Leads/leadUtils'
 import { amountInWords, buildQuotationPdf, formatDMY, quotationFileName } from './quotationPdf'
 import QuotationForm from './QuotationForm'
+import { hasBankDetails, upiQrDataUrl } from '../../utils/upi'
 import { TERMS_KEY, computeTotals, emptyForm, fyOf, rupees } from './quotationUtils'
 
 // Quotation generator: pick a party, add items, get a numbered quotation (Qt-2026-27-0001) as PDF.
@@ -17,6 +18,44 @@ const STATUSES = [
   { value: 'rejected', label: 'Rejected', cls: 'bg-stone-100 text-stone-600 ring-stone-200' },
 ]
 const statusInfo = (v) => STATUSES.find((s) => s.value === v) || STATUSES[0]
+
+// Bank details + scan-to-pay QR, as they print at the bottom of the PDF
+const PaymentPreview = ({ payment, amount, note, name, isStaff }) => {
+  const [qr, setQr] = useState(null)
+  const show = payment && payment.showOnQuotation !== false
+  useEffect(() => {
+    let cancelled = false
+    if (show) upiQrDataUrl({ upiId: payment.upiId, name, amount, note }, 240).then((u) => { if (!cancelled) setQr(u) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [show, payment, name, amount, note])
+
+  if (!show || (!payment.upiId && !hasBankDetails(payment))) {
+    return (
+      <p className='rounded-xl border border-dashed border-stone-200 px-3 py-2 text-xs text-stone-400'>
+        {isStaff ? 'No bank / UPI details set by the owner.' : <>Add your bank account and UPI ID in <Link to='/setting' className='font-semibold text-blue-600 hover:underline'>Settings</Link> to print them with a QR code.</>}
+      </p>
+    )
+  }
+  const rows = [['A/c Name', payment.accountHolderName || name], ['Bank', payment.bankName], ['A/c No.', payment.accountNumber], ['IFSC', payment.ifsc], ['Branch', payment.branch], ['UPI', payment.upiId]].filter(([, v]) => v)
+  return (
+    <div className='flex items-center gap-4 rounded-2xl bg-stone-50 p-3 ring-1 ring-inset ring-stone-100'>
+      <div className='min-w-0 flex-1'>
+        <p className='mb-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-500'>Payment Details</p>
+        <dl className='grid grid-cols-[70px_1fr] gap-x-2 gap-y-0.5 text-xs'>
+          {rows.map(([k, v]) => (
+            <div key={k} className='contents'><dt className='text-stone-400'>{k}</dt><dd className='truncate font-semibold text-stone-700'>{v}</dd></div>
+          ))}
+        </dl>
+      </div>
+      {qr && (
+        <div className='shrink-0 text-center'>
+          <img src={qr} alt='UPI QR' className='h-24 w-24 rounded-lg bg-white p-1 shadow-sm' />
+          <p className='mt-1 text-[10px] font-semibold text-stone-500'>Scan to pay {rupees(amount)}</p>
+        </div>
+      )}
+    </div>
+  )
+}
 
 const StatusTag = ({ status }) => {
   const st = statusInfo(status)
@@ -61,6 +100,7 @@ const Quotation = () => {
   const [fy, setFy] = useState('')
   const [page, setPage] = useState(1)
   const [parties, setParties] = useState([])
+  const [account, setAccount] = useState(null)
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -92,6 +132,9 @@ const Quotation = () => {
   }, [fetchQuotations, search])
 
   useEffect(() => {
+    axios.get(`${API_URL}/api/auth/payment-details`, { withCredentials: true })
+      .then((res) => { if (res.data?.success) setAccount(res.data.data) })
+      .catch(() => {})
     axios.get(`${API_URL}/api/parties`, { withCredentials: true, params: { all: 'true' } })
       .then((res) => { if (res.data?.success) setParties(res.data.data || []) })
       .catch(() => {})
@@ -172,17 +215,44 @@ const Quotation = () => {
   }
 
   // ---------- Actions ----------
-  const downloadPdf = (q) => buildQuotationPdf(q, user).save(quotationFileName(q))
-  const printPdf = (q) => {
-    const doc = buildQuotationPdf(q, user)
-    doc.autoPrint()
-    window.open(doc.output('bloburl'), '_blank')
+  // Business name / address and bank + UPI from Settings (staff get their owner's)
+  const business = { ...user, ...(account?.business || {}) }
+  const payment = account?.paymentDetails || null
+  const makePdf = (q) => buildQuotationPdf(q, business, payment)
+
+  const downloadPdf = async (q) => {
+    try {
+      (await makePdf(q)).save(quotationFileName(q))
+    } catch (err) {
+      console.error('PDF error:', err)
+      toast.error('Could not create the PDF')
+    }
+  }
+  const printPdf = async (q) => {
+    // Open the tab now: browsers block pop-ups opened after waiting
+    const tab = window.open('', '_blank')
+    try {
+      const doc = await makePdf(q)
+      doc.autoPrint()
+      if (tab) tab.location.href = doc.output('bloburl')
+      else window.open(doc.output('bloburl'), '_blank')
+    } catch (err) {
+      tab?.close()
+      console.error('PDF error:', err)
+      toast.error('Could not create the PDF')
+    }
   }
   // Phones can share the PDF file straight to WhatsApp; elsewhere send a text summary
   const shareWhatsApp = async (q) => {
-    const text = `Quotation ${q.quotationNumber}\nDate: ${formatDMY(q.quotationDate)}\nTo: ${q.partyName}${q.vehicleNumber ? `\nVehicle: ${q.vehicleNumber}` : ''}\n\n${q.items.map((it, i) => `${i + 1}. ${it.description}${it.vehicleNumber ? ` (${it.vehicleNumber})` : ''} - ${rupees(it.amount)}`).join('\n')}${q.discount ? `\nDiscount: -${rupees(q.discount)}` : ''}\n*Total: ${rupees(q.totalAmount)}*${q.validUntil ? `\nValid until: ${formatDMY(q.validUntil)}` : ''}\n\n- ${user?.billName || user?.name || ''}`
+    const payLines = payment && payment.showOnQuotation !== false
+      ? [
+          payment.upiId && `UPI: ${payment.upiId}`,
+          payment.accountNumber && `A/c: ${payment.accountNumber}${payment.ifsc ? ` · IFSC: ${payment.ifsc}` : ''}${payment.bankName ? ` (${payment.bankName})` : ''}`,
+        ].filter(Boolean)
+      : []
+    const text = `Quotation ${q.quotationNumber}\nDate: ${formatDMY(q.quotationDate)}\nTo: ${q.partyName}${q.vehicleNumber ? `\nVehicle: ${q.vehicleNumber}` : ''}\n\n${q.items.map((it, i) => `${i + 1}. ${it.description}${it.vehicleNumber ? ` (${it.vehicleNumber})` : ''} - ${rupees(it.amount)}`).join('\n')}${q.discount ? `\nDiscount: -${rupees(q.discount)}` : ''}\n*Total: ${rupees(q.totalAmount)}*${q.validUntil ? `\nValid until: ${formatDMY(q.validUntil)}` : ''}${payLines.length ? `\n\n${payLines.join('\n')}` : ''}\n\n- ${business.billName || business.name || ''}`
     try {
-      const file = new File([buildQuotationPdf(q, user).output('blob')], quotationFileName(q), { type: 'application/pdf' })
+      const file = new File([(await makePdf(q)).output('blob')], quotationFileName(q), { type: 'application/pdf' })
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: q.quotationNumber, text: `Quotation ${q.quotationNumber}` })
         return
@@ -443,6 +513,7 @@ const Quotation = () => {
             </div>
             {view.notes && <div className='rounded-xl bg-amber-50/60 px-3 py-2 text-sm text-stone-700 ring-1 ring-inset ring-amber-100 whitespace-pre-line'>{view.notes}</div>}
             {view.terms && <div className='text-xs text-stone-500 whitespace-pre-line'><p className='mb-1 font-bold text-stone-600'>Terms &amp; Conditions</p>{view.terms}</div>}
+            <PaymentPreview payment={payment} amount={view.totalAmount} note={view.quotationNumber} name={payment?.accountHolderName || business.billName || business.name} isStaff={isStaff} />
 
             {canEdit && (
               <div className='flex flex-wrap items-center gap-1.5 rounded-2xl bg-stone-50 p-3'>

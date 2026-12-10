@@ -7,6 +7,7 @@ import { getAllThemes, getAllVehicleNumberDesigns } from '../context/ThemeContex
 import EmployeeManagement from './Setting/EmployeeManagement'
 import WhatsAppSettings from './Setting/WhatsAppSettings'
 import Profile from './Setting/Profile'
+import PaymentDetails from './Setting/PaymentDetails'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -101,6 +102,9 @@ const Setting = () => {
       <div className='space-y-4'>
         {/* My Profile (main user accounts only) */}
         {user?.type !== 'staff' && <Profile />}
+
+        {/* Bank & UPI details for quotations (main user accounts only) */}
+        {user?.type !== 'staff' && <PaymentDetails />}
 
         {/* Subscription Info */}
         <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200'>

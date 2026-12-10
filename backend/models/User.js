@@ -67,6 +67,16 @@ const userSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
+  // Bank account and UPI, printed at the bottom of quotations (UPI also as a QR code)
+  paymentDetails: {
+    accountHolderName: { type: String, trim: true, default: '' },
+    bankName: { type: String, trim: true, default: '' },
+    accountNumber: { type: String, trim: true, default: '' },
+    ifsc: { type: String, trim: true, uppercase: true, default: '' },
+    branch: { type: String, trim: true, default: '' },
+    upiId: { type: String, trim: true, default: '' },
+    showOnQuotation: { type: Boolean, default: true }
+  },
   password: {
     type: String,
     required: true
