@@ -125,7 +125,7 @@ const QuickPicks = ({ options, value, onChange }) => (
   </div>
 )
 
-const FollowUpDateTime = ({ label, date, time, onDate, onTime }) => (
+export const FollowUpDateTime = ({ label, date, time, onDate, onTime }) => (
   <div>
     <label className={labelCls}>{label}</label>
     <div className='grid grid-cols-[1.4fr_1fr] gap-2'>

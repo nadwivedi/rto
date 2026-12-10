@@ -42,6 +42,7 @@ const sectionGroups = [
       { key: 'kyc', label: 'KYC Zone', path: '/kyc', icon: '🛡️' },
       { key: 'javak', label: 'Javak (Notes)', path: '/javak', icon: '📋' },
       { key: 'leads', label: 'Lead Management', path: '/leads', icon: '🎯' },
+      { key: 'paymentFollowUp', label: 'Payment Follow-up', path: '/payment-follow-up', icon: '📞' },
       { key: 'cashflow', label: 'Cashflow Reports', path: '/cashflow-report', icon: '💰' }
     ]
   }
@@ -75,6 +76,7 @@ export const sectionKeyToRoute = {
   kyc: '/kyc',
   javak: '/javak',
   leads: '/leads',
+  paymentFollowUp: '/payment-follow-up',
   cashflow: '/cashflow-report'
 }
 

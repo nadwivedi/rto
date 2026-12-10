@@ -63,6 +63,7 @@ const employeeSchema = new mongoose.Schema({
     kyc: { type: Boolean, default: true },
     javak: { type: Boolean, default: true },
     leads: { type: Boolean, default: true },
+    paymentFollowUp: { type: Boolean, default: true },
     cashflow: { type: Boolean, default: true }
   },
   isActive: {
