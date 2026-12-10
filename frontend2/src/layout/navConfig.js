@@ -1,9 +1,9 @@
 import {
-  LayoutDashboard, ClipboardCheck, Search, History, ScanLine, Fingerprint,
+  LayoutDashboard, ClipboardCheck, Search, ScanLine, Fingerprint,
   Car, ShieldCheck, BadgeCheck, Landmark, Leaf, Briefcase, Wind, MapPin, Gauge,
   Globe2, FileText, Bus, Timer, Truck,
   IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature,
-  ClipboardList, Users, Wallet, Receipt, PhoneCall, BarChart3, LineChart, MessageCircle, Target, UserCheck,
+  ClipboardList, Users, Wallet, Receipt, PhoneCall, FileSpreadsheet, BarChart3, LineChart, MessageCircle, Target, UserCheck,
 } from 'lucide-react'
 import { routeToSectionKey } from '../utils/sectionConfig'
 
@@ -15,9 +15,6 @@ export const navSections = [
     items: [
       { name: 'Dashboard', path: '/', icon: LayoutDashboard, bottom: true },
       { name: 'Order Book', path: '/order-book', icon: ClipboardCheck, bottom: true },
-      { name: 'RC Lookup', path: '/vehicle-details', icon: Search, feature: 'rcDetails', bottom: true },
-      { name: 'Search History', path: '/vehicle-search-history', icon: History, feature: 'rcDetails' },
-      { name: 'HSRP', path: '/hsrp', icon: ScanLine, feature: 'hsrp' },
       { name: 'Chassis to RC', path: '/chassis-to-rc', icon: Fingerprint, feature: 'chassisToRc' },
     ],
   },
@@ -72,7 +69,10 @@ export const navSections = [
       { name: 'WhatsApp', path: '/whatsapp', icon: MessageCircle, ownerOnly: true },
       { name: 'Leads', path: '/leads', icon: Target },
       { name: 'Payment Follow-up', path: '/payment-follow-up', icon: PhoneCall },
+      { name: 'Quotation', path: '/quotation', icon: FileSpreadsheet },
       { name: 'KYC Zone', path: '/kyc', icon: UserCheck },
+      { name: 'RC Lookup', path: '/vehicle-details', icon: Search, feature: 'rcDetails', bottom: true },
+      { name: 'HSRP', path: '/hsrp', icon: ScanLine, feature: 'hsrp' },
     ],
   },
 ]
@@ -106,6 +106,7 @@ export const titleFor = (pathname) => {
       if (item.path !== '/' && isActivePath(pathname, item.path)) return item.name
     }
   }
+  if (pathname === '/vehicle-search-history' || pathname === '/vehicle-details/history') return 'Search History'
   if (pathname.startsWith('/vehicle-ledger')) return 'Vehicle Ledger'
   if (pathname === '/setting') return 'Settings'
   return 'RTO Sarthi'

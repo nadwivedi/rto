@@ -43,6 +43,7 @@ const sectionGroups = [
       { key: 'javak', label: 'Javak (Notes)', path: '/javak', icon: '📋' },
       { key: 'leads', label: 'Lead Management', path: '/leads', icon: '🎯' },
       { key: 'paymentFollowUp', label: 'Payment Follow-up', path: '/payment-follow-up', icon: '📞' },
+      { key: 'quotation', label: 'Quotation', path: '/quotation', icon: '🧾' },
       { key: 'cashflow', label: 'Cashflow Reports', path: '/cashflow-report', icon: '💰' }
     ]
   }
@@ -77,6 +78,7 @@ export const sectionKeyToRoute = {
   javak: '/javak',
   leads: '/leads',
   paymentFollowUp: '/payment-follow-up',
+  quotation: '/quotation',
   cashflow: '/cashflow-report'
 }
 

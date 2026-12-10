@@ -46,6 +46,7 @@ import WhatsApp from './pages/WhatsApp/WhatsApp'
 import Javak from './pages/Javak/Javak'
 import Leads from './pages/Leads/Leads'
 import PaymentFollowUp from './pages/PaymentFollowUp/PaymentFollowUp'
+import Quotation from './pages/Quotation/Quotation'
 import CashflowReport from './pages/Reports/CashflowReport'
 import SpeedGovernor from './pages/SpeedGovernor/SpeedGovernor'
 import MoneyReceived from './pages/MoneyReceived/MoneyReceived'
@@ -187,6 +188,7 @@ function ProtectedLayout() {
                 <Route path='/javak' element={<Javak />} />
                 <Route path='/leads' element={<Leads />} />
                 <Route path='/payment-follow-up' element={<PaymentFollowUp />} />
+                <Route path='/quotation' element={<Quotation />} />
                 <Route path='/cashflow-report' element={<CashflowReport />} />
                 <Route path='/speed-governor' element={<SpeedGovernor />} />
                 <Route path='/money-received' element={<MoneyReceived />} />
