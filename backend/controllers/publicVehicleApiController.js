@@ -122,7 +122,7 @@ const LIMIT_EXHAUSTED = { success: false, limitExhausted: true, message: 'API ca
 /**
  * GET/POST /api/v1/vehicle-info?vno=CG04AB1234
  * Key in the `x-api-key` header (or `key` in the query / body).
- * Only calls that return vehicle details use up the key's limit.
+ * Only calls that return vehicle details use up the key's limit, plus a "not found" answered by API 8.
  */
 exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, refund, apiKey: keyAtStart }) => {
   const rawVno = req.query.vno || body.vno
@@ -136,8 +136,12 @@ exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, ref
   try {
     const result = await fetchVehicleInfo(vehicleNumber, { userId: keyAtStart.userId, provider: keyAtStart.provider, via: `API key: ${keyAtStart.name || keyAtStart._id}` })
     if (!result.found) {
-      await refund()
-      return reply(404, { success: false, message: result.message }, { vehicleNumber, charged: false, servedBy: result.servedBy })
+      // A "not found" answered by API 8 (Surepass) is a valid call: it uses one call of the key's limit.
+      // A "not found" from every other API gives the call back.
+      const servedBy = result.servedBy || []
+      const chargedMiss = servedBy[servedBy.length - 1] === 'api8'
+      if (!chargedMiss) await refund()
+      return reply(404, { success: false, message: result.message }, { vehicleNumber, charged: chargedMiss, servedBy: result.servedBy })
     }
 
     // The provider's own account quota is ours, not the customer's

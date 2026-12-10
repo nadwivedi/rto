@@ -19,7 +19,7 @@ const ORDER_TABS = [
 
 const WORK_FILTERS = [
   { key: '', label: 'Any work' },
-  { key: 'pending', label: 'Not dispatched' },
+  { key: 'pending', label: 'Not forwarded' },
   { key: 'dispatched', label: 'At RTO' },
   { key: 'done', label: 'Done' },
 ]
@@ -46,7 +46,7 @@ const ItemRow = ({ order, item, onDispatch, onUndo, onDone }) => {
           <p className='truncate text-xs text-slate-500'>
             {item.type !== 'other' && item.label ? `${item.label} · ` : ''}
             {item.status === 'pending' && 'Papers not sent to RTO yet'}
-            {item.status === 'dispatched' && `Dispatched ${item.dispatchDate || ''}${item.dispatchNote ? ` · ${item.dispatchNote}` : ''}`}
+            {item.status === 'dispatched' && `Forwarded ${item.dispatchDate || ''}${item.dispatchNote ? ` · ${item.dispatchNote}` : ''}`}
             {item.status === 'done' && (item.validTo ? `Valid ${item.validFrom} → ${item.validTo}` : 'Work done')}
           </p>
         </div>
@@ -57,7 +57,7 @@ const ItemRow = ({ order, item, onDispatch, onUndo, onDone }) => {
         {item.status === 'pending' && (
           <>
             <button type='button' onClick={() => onDispatch(order, item)} className='inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600'>
-              <Send className='h-3.5 w-3.5' /> Dispatch
+              <Send className='h-3.5 w-3.5' /> Forward document
             </button>
             <button type='button' onClick={() => onDone(order, item)} className='inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100'>
               <CheckCircle2 className='h-3.5 w-3.5' /> Done
@@ -69,7 +69,7 @@ const ItemRow = ({ order, item, onDispatch, onUndo, onDone }) => {
             <button type='button' onClick={() => onDone(order, item)} className='inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700'>
               <CheckCircle2 className='h-3.5 w-3.5' /> Work done
             </button>
-            <button type='button' onClick={() => onUndo(order, item)} title='Not dispatched' className='inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100'>
+            <button type='button' onClick={() => onUndo(order, item)} title='Not forwarded' className='inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100'>
               <Undo2 className='h-3.5 w-3.5' />
             </button>
           </>
@@ -134,7 +134,7 @@ const OrderCard = ({ order, onEdit, onDelete, ...itemHandlers }) => {
         </div>
       </header>
 
-      {/* Progress: not dispatched / at RTO / done */}
+      {/* Progress: not forwarded / at RTO / done */}
       <div className='flex h-1.5 w-full bg-slate-100'>
         <div className='bg-emerald-500' style={{ width: `${((c.done || 0) / total) * 100}%` }} />
         <div className='bg-amber-400' style={{ width: `${((c.dispatched || 0) / total) * 100}%` }} />
@@ -195,7 +195,7 @@ const OrderBook = () => {
   const undoDispatch = async (order, item) => {
     try {
       await axios.patch(`${API_URL}/api/orders/${order._id}/items/${item._id}/dispatch`, { dispatched: false }, { withCredentials: true })
-      toast.info(`${workName(item)} moved back to not dispatched`)
+      toast.info(`${workName(item)} moved back to not forwarded`)
       load()
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not update')
@@ -213,7 +213,7 @@ const OrderBook = () => {
   }
 
   const tiles = [
-    { label: 'Not dispatched', value: summary?.items?.pending ?? 0, icon: Clock, cls: 'text-slate-700', iconCls: 'bg-slate-700', filter: 'pending' },
+    { label: 'Not forwarded', value: summary?.items?.pending ?? 0, icon: Clock, cls: 'text-slate-700', iconCls: 'bg-slate-700', filter: 'pending' },
     { label: 'At RTO', value: summary?.items?.dispatched ?? 0, icon: Truck, cls: 'text-amber-700', iconCls: 'bg-amber-500', filter: 'dispatched' },
     { label: 'Work done', value: summary?.items?.done ?? 0, icon: CheckCircle2, cls: 'text-emerald-700', iconCls: 'bg-emerald-600', filter: 'done' },
     { label: 'Pending work value', value: rupees(summary?.pendingValue), icon: IndianRupee, cls: 'text-brand', iconCls: 'bg-brand', filter: null },
@@ -225,7 +225,7 @@ const OrderBook = () => {
         <section className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
           <div>
             <h1 className='text-xl font-bold tracking-tight text-ink md:text-2xl'>Order Book</h1>
-            <p className='text-sm text-slate-500'>Take the order, dispatch to RTO, upload the document when the work is done</p>
+            <p className='text-sm text-slate-500'>Take the order, forward documents to RTO, upload the document when the work is done</p>
           </div>
           {canAdd && (
             <button type='button' onClick={() => setModal({ kind: 'form' })} className='add-btn inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand/20 hover:bg-brand-dark' title='Add New Order'>

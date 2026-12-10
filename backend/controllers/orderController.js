@@ -354,7 +354,7 @@ exports.setDispatch = async (req, res) => {
       item.dispatchNote = ''
     }
     await order.save()
-    res.json({ success: true, message: dispatched ? 'Marked as dispatched' : 'Moved back to pending', data: present(order) })
+    res.json({ success: true, message: dispatched ? 'Marked as forwarded' : 'Moved back to pending', data: present(order) })
   } catch (error) {
     console.error('Error updating dispatch:', error)
     res.status(500).json({ success: false, message: 'Error updating dispatch' })

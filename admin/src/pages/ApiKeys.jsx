@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ApiKeySaleModal from '../components/ApiKeySaleModal'
-import { Pencil, Power, Trash2 } from 'lucide-react'
+import { Pencil, Power, Trash2, Search, KeyRound, X } from 'lucide-react'
 import ApiKeyDeleteModal from '../components/ApiKeyDeleteModal'
 import RowMenu from '../components/RowMenu'
 import ShareApiDocButton from '../components/ShareApiDocButton'
@@ -60,6 +60,8 @@ const ApiKeys = () => {
   const [editing, setEditing] = useState(null)
   const [editError, setEditError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [nameQuery, setNameQuery] = useState('')
+  const [keyQuery, setKeyQuery] = useState('')
 
   const loadKeys = useCallback(async () => {
     try {
@@ -151,6 +153,8 @@ const ApiKeys = () => {
       contactEmail: apiKey.contactEmail || '',
       userId: apiKey.userId?._id || '',
       provider: selectableProvider(apiKey.provider),
+      // What was saved, so a Save that did not touch the data source never changes it
+      savedProvider: apiKey.provider,
       product: apiKey.product || 'rc',
       website: apiKey.website || '',
       note: apiKey.note || ''
@@ -165,8 +169,9 @@ const ApiKeys = () => {
       setSaving(true)
       setEditError('')
       // The product is fixed when the key is made
-      const { _id, product, ...body } = editing
-      if (product === 'chassis') delete body.provider
+      const { _id, product, savedProvider, ...body } = editing
+      // Only send the data source when the admin picked a different one
+      if (product === 'chassis' || body.provider === selectableProvider(savedProvider)) delete body.provider
       const res = await fetch(`${BACKEND_URL}/api/admin/api-keys/${_id}`, {
         method: 'PATCH',
         credentials: 'include',
@@ -184,6 +189,17 @@ const ApiKeys = () => {
       setSaving(false)
     }
   }
+
+  // Search by name (also matches mobile, email, linked user and website) and by the API key itself
+  const nameTerm = nameQuery.trim().toLowerCase()
+  const keyTerm = keyQuery.trim().toLowerCase()
+  const filteredKeys = keys.filter((k) => {
+    if (keyTerm && !String(k.key || '').toLowerCase().includes(keyTerm)) return false
+    if (!nameTerm) return true
+    return [k.name, k.contactMobile, k.contactEmail, k.website, k.userId?.name, k.userId?.mobile1]
+      .some((v) => String(v || '').toLowerCase().includes(nameTerm))
+  })
+  const filtering = Boolean(nameTerm || keyTerm)
 
   const rowActions = (k) => [
     { label: 'Edit', icon: Pencil, onClick: () => openEdit(k) },
@@ -283,11 +299,53 @@ const ApiKeys = () => {
             <Tile label='Calls Today' value={formatNumber(totals?.callsToday)} sub='all calls, incl. failed' />
           </div>
 
+          {keys.length > 0 && (
+            <div className='mb-3 flex flex-col sm:flex-row sm:items-center gap-2'>
+              <div className='relative flex-1'>
+                <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400' />
+                <input
+                  value={nameQuery}
+                  onChange={(e) => setNameQuery(e.target.value)}
+                  placeholder='Search by name, mobile, email or user'
+                  className={`${inputClass} pl-9 bg-white`}
+                />
+              </div>
+              <div className='relative flex-1'>
+                <KeyRound className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400' />
+                <input
+                  value={keyQuery}
+                  onChange={(e) => setKeyQuery(e.target.value)}
+                  placeholder='Filter by API key (paste full key or part of it)'
+                  className={`${inputClass} pl-9 bg-white font-mono`}
+                />
+              </div>
+              {filtering && (
+                <button
+                  type='button'
+                  onClick={() => {
+                    setNameQuery('')
+                    setKeyQuery('')
+                  }}
+                  className='inline-flex items-center justify-center gap-1 px-3 py-2 text-sm font-semibold rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 cursor-pointer'
+                >
+                  <X className='h-4 w-4' /> Clear
+                </button>
+              )}
+            </div>
+          )}
+          {filtering && keys.length > 0 && (
+            <p className='mb-2 text-xs text-gray-500'>
+              Showing {formatNumber(filteredKeys.length)} of {formatNumber(keys.length)} keys
+            </p>
+          )}
+
           <div className='bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden'>
             {keys.length === 0 ? (
               <p className='p-8 text-center text-sm text-gray-500'>
                 No API key yet. Click "New API Key", then sell API calls on it and share the key with your customer.
               </p>
+            ) : filteredKeys.length === 0 ? (
+              <p className='p-8 text-center text-sm text-gray-500'>No API key matches your search.</p>
             ) : (
               <div className='overflow-x-auto'>
                 <table className='w-full'>
@@ -304,7 +362,7 @@ const ApiKeys = () => {
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-gray-100'>
-                    {keys.map((k) => (
+                    {filteredKeys.map((k) => (
                       <tr key={k._id} className='hover:bg-gray-50/80 transition-colors'>
                         <td className={td}>
                           <Link to={`/api-keys/${k._id}`} className='font-semibold text-gray-900 hover:text-indigo-600'>
@@ -315,7 +373,8 @@ const ApiKeys = () => {
                               Chassis to RC
                             </span>
                           )}
-                          {k.product !== 'chassis' && k.provider && k.provider !== DEFAULT_PROVIDER && (
+                          {/* Every Vehicle RC key shows its data source, API 7 included (a key saved without one uses API 7) */}
+                          {k.product !== 'chassis' && (
                             <span className={`ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${providerOption(k.provider).tag}`}>
                               {providerOption(k.provider).short}
                             </span>

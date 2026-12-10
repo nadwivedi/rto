@@ -16,7 +16,7 @@ export const WORK_BY_KEY = Object.fromEntries(WORK_TYPES.map((w) => [w.key, w]))
 export const workName = (item) => (item.type === 'other' ? item.label || 'Other work' : WORK_BY_KEY[item.type]?.label || item.type)
 
 export const ITEM_STATUS = {
-  pending: { label: 'Not dispatched', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
+  pending: { label: 'Not forwarded', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
   dispatched: { label: 'At RTO', cls: 'bg-amber-50 text-amber-700 ring-amber-200' },
   done: { label: 'Done', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
 }

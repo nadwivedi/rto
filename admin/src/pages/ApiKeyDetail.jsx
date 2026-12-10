@@ -237,7 +237,10 @@ const ApiKeyDetail = () => {
   const saveEdit = async (e) => {
     e.preventDefault()
     if (!editing.name.trim()) return setEditError('Name cannot be empty')
-    const err = await patchKey(editing, 'API key updated')
+    // Only send the data source when the admin picked a different one, so saving a name / mobile change never moves the key
+    const { savedProvider, ...body } = editing
+    if (body.provider !== undefined && body.provider === selectableProvider(savedProvider)) delete body.provider
+    const err = await patchKey(body, 'API key updated')
     if (err) setEditError(err)
     else setEditing(null)
   }
@@ -381,7 +384,7 @@ const ApiKeyDetail = () => {
         <div className='flex flex-wrap gap-2'>
           <button
             onClick={() => {
-              setEditing({ name: apiKey.name, contactMobile: apiKey.contactMobile || '', contactEmail: apiKey.contactEmail || '', userId: apiKey.userId?._id || '', website: apiKey.website || '', note: apiKey.note || '', ...(isChassis ? {} : { provider: selectableProvider(apiKey.provider) }) })
+              setEditing({ name: apiKey.name, contactMobile: apiKey.contactMobile || '', contactEmail: apiKey.contactEmail || '', userId: apiKey.userId?._id || '', website: apiKey.website || '', note: apiKey.note || '', ...(isChassis ? {} : { provider: selectableProvider(apiKey.provider), savedProvider: apiKey.provider }) })
               setEditError('')
             }}
             className='px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 font-semibold text-sm cursor-pointer'

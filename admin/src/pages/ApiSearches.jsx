@@ -94,6 +94,19 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
   const [type, setType] = useState('all')
   const [result, setResult] = useState('all')
   const [api, setApi] = useState(apiProp)
+  // One API key's searches ('' = every key and app user)
+  const [apiKeyId, setApiKeyId] = useState('')
+  const [apiKeys, setApiKeys] = useState([])
+  useEffect(() => {
+    fetch(`${BACKEND_URL}/api/admin/api-keys`, { credentials: 'include' })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!json.success || !Array.isArray(json.data)) return
+        // Chassis to RC keys make no vehicle number searches
+        setApiKeys(json.data.filter((k) => k.product !== 'chassis').sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))))
+      })
+      .catch(() => {})
+  }, [])
   useEffect(() => setApi(apiProp), [apiProp, apiPick])
   const [query, setQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
@@ -111,6 +124,7 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
       const params = new URLSearchParams({ type, result, limit: '50' })
       if (appliedQuery) params.set('q', appliedQuery)
       if (api !== 'all') params.set('api', api)
+      if (apiKeyId) params.set('apiKeyId', apiKeyId)
       if (from) params.set('from', from)
       if (to) params.set('to', to)
       if (before) params.set('before', before)
@@ -128,7 +142,7 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
         setLoadingMore(false)
       }
     }
-  }, [type, result, appliedQuery, api, from, to])
+  }, [type, result, appliedQuery, api, apiKeyId, from, to])
 
   useEffect(() => {
     load()
@@ -212,7 +226,7 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder='Vehicle no, user name / mobile or API key name'
+              placeholder='Vehicle no, user name / mobile, API key name or key'
               className={`${select} w-full pl-8`}
             />
           </div>
@@ -232,10 +246,24 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
             </button>
           )}
         </form>
-        <select value={type} onChange={(e) => setType(e.target.value)} className={select} aria-label='Searched by'>
+        <select
+          value={apiKeyId ? 'key' : type}
+          onChange={(e) => setType(e.target.value)}
+          disabled={Boolean(apiKeyId)}
+          className={`${select} disabled:opacity-60`}
+          aria-label='Searched by'
+        >
           <option value='all'>App users + API keys</option>
           <option value='app'>App users only</option>
           <option value='key'>API keys only</option>
+        </select>
+        <select value={apiKeyId} onChange={(e) => setApiKeyId(e.target.value)} className={`${select} max-w-[220px]`} aria-label='API key'>
+          <option value=''>Every API key</option>
+          {apiKeys.map((k) => (
+            <option key={k._id} value={k._id}>
+              {k.name}{k.active === false ? ' (off)' : ''}
+            </option>
+          ))}
         </select>
         <select value={api} onChange={(e) => setApi(e.target.value)} className={select} aria-label='API'>
           <option value='all'>Every API</option>

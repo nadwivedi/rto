@@ -42,14 +42,17 @@ const apiFilter = (api, sourceField, sourceValue) => ({
 })
 
 /**
- * GET /api/admin/searches?type=all|app|key&q=&result=all|found|not_found|unavailable&before=<ISO>&limit=50
+ * GET /api/admin/searches?type=all|app|key&q=&result=all|found|not_found|unavailable&apiKeyId=&before=<ISO>&limit=50
  * Every RC (vehicle details) search, newest first: app users' searches (RcSearchLog) and Vehicle RC API key
  * calls (ApiKeyCall), without the vehicle details (see getSearch). `q` matches the vehicle number, the
- * user's name / mobile or the API key's name. Paged with `before` = the `nextBefore` of the previous page.
+ * user's name / mobile, the API key's name or the key itself. `apiKeyId` shows only that key's calls. Paged with `before` = the `nextBefore` of the previous page.
  */
 exports.listSearches = async (req, res) => {
   try {
-    const type = ['app', 'key'].includes(req.query.type) ? req.query.type : 'all'
+    // One API key's calls only
+    const apiKeyId = req.query.apiKeyId ? String(req.query.apiKeyId) : null
+    if (apiKeyId && !mongoose.isValidObjectId(apiKeyId)) return badRequest(res, 'Invalid API key')
+    const type = apiKeyId ? 'key' : ['app', 'key'].includes(req.query.type) ? req.query.type : 'all'
     const result = APP_RESULT_FILTER[req.query.result] ? req.query.result : 'all'
     const api = /^[a-z0-9]{2,20}$/.test(String(req.query.api || '')) ? req.query.api : null
     const from = req.query.from ? istDayStart(req.query.from) : null
@@ -79,6 +82,7 @@ exports.listSearches = async (req, res) => {
     }
     const appAnd = []
     const keyAnd = []
+    if (apiKeyId) keyAnd.push({ apiKeyId: new mongoose.Types.ObjectId(apiKeyId) })
     if (api) {
       appAnd.push(apiFilter(api, 'provider', api))
       keyAnd.push(apiFilter(api, 'source', `rtosarthi_${api}`))
@@ -88,7 +92,8 @@ exports.listSearches = async (req, res) => {
       const text = new RegExp(escapeRegex(q), 'i')
       const [userIds, keyIds] = await Promise.all([
         User.find({ $or: [{ name: text }, { mobile1: text }] }).distinct('_id'),
-        ApiKey.find({ name: text }).distinct('_id')
+        // The key's name, or the key itself (full or part of it)
+        ApiKey.find({ $or: [{ name: text }, { key: text }] }).distinct('_id')
       ])
       const keysOfUsers = userIds.length ? await ApiKey.find({ userId: { $in: userIds } }).distinct('_id') : []
       appAnd.push({ $or: [{ vehicleNumber: vehicle }, { userId: { $in: userIds } }] })

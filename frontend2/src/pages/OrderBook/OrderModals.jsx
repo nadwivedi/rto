@@ -341,7 +341,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
   )
 }
 
-// ---------- Dispatch to RTO ----------
+// ---------- Forward document to RTO ----------
 export const DispatchModal = ({ order, item, onClose, onSaved }) => {
   const [date, setDate] = useState(todayIso())
   const [note, setNote] = useState('')
@@ -351,7 +351,7 @@ export const DispatchModal = ({ order, item, onClose, onSaved }) => {
     setSaving(true)
     try {
       const res = await axios.patch(`${API_URL}/api/orders/${order._id}/items/${item._id}/dispatch`, { dispatched: true, dispatchDate: fromInput(date), note }, { withCredentials: true })
-      toast.success(`${workName(item)} dispatched to RTO`)
+      toast.success(`${workName(item)} documents forwarded to RTO`)
       onSaved(res.data.data)
     } catch (err) {
       toast.error(errorOf(err, 'Could not save'))
@@ -362,19 +362,19 @@ export const DispatchModal = ({ order, item, onClose, onSaved }) => {
 
   return (
     <Modal
-      title={`Dispatch ${workName(item)}`}
+      title={`Forward document · ${workName(item)}`}
       subtitle={`${order.orderNumber} · ${order.vehicleNumber}`}
       onClose={onClose}
       footer={(
         <>
           <Btn kind='secondary' onClick={onClose}>Cancel</Btn>
-          <Btn onClick={save} loading={saving}>Mark dispatched</Btn>
+          <Btn onClick={save} loading={saving}>Mark forwarded</Btn>
         </>
       )}
     >
       <div className='space-y-3'>
         <label className='block'>
-          <span className={labelCls}>Dispatch date</span>
+          <span className={labelCls}>Forward date</span>
           <input type='date' value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
         </label>
         <label className='block'>
