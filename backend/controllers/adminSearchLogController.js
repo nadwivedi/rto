@@ -35,10 +35,11 @@ const istDayStart = (day) => {
 const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
 const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 
-// The rows a given API answered: the API is in servedBy, or (a failed search, no servedBy saved) it is
-// the source the user / key was set to
+// The rows of a given API: the API answered (it is in servedBy), or the user / key was set to it. A combined
+// or fallback source (API 10 + API 7, PeriOne + API 7, API 7 or API 3) never answers by its own name
+// (servedBy lists the single APIs that did), so its searches are found by the source they were set to.
 const apiFilter = (api, sourceField, sourceValue) => ({
-  $or: [{ servedBy: api }, { servedBy: { $in: [null, []] }, [sourceField]: sourceValue }]
+  $or: [{ servedBy: api }, { [sourceField]: sourceValue }]
 })
 
 /**
