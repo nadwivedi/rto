@@ -26,6 +26,9 @@ router.get('/id/:id', gpsController.getGpsById)
 // Create new GPS record
 router.post('/', gpsController.createGps)
 
+// Bulk import GPS records (parsed from Excel on the client)
+router.post('/import/bulk', gpsController.bulkImportGps)
+
 // Update GPS record
 router.put('/id/:id', gpsController.updateGps)
 

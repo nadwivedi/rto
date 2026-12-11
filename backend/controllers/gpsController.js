@@ -484,6 +484,105 @@ exports.createGps = async (req, res) => {
   }
 }
 
+// Bulk import GPS records from Excel
+// Each record: { vehicleNumber, ownerName, mobileNumber, validFrom, validTo, date (work date) }
+exports.bulkImportGps = async (req, res) => {
+  try {
+    const { records } = req.body
+
+    if (!records || !Array.isArray(records) || records.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No records provided for import'
+      })
+    }
+
+    let successCount = 0
+    let failedCount = 0
+    const errors = []
+
+    for (const [index, record] of records.entries()) {
+      try {
+        const { vehicleNumber, ownerName, mobileNumber, validFrom, validTo, date } = record
+
+        if (!vehicleNumber || !validFrom || !validTo) {
+          throw new Error('Vehicle Number, Valid From, and Valid To are required fields')
+        }
+
+        const normalizedVehicleNumber = String(vehicleNumber).replace(/\s+/g, '').toUpperCase()
+
+        // Fill party, owner and mobile from the vehicle registration when the sheet leaves them out
+        let partyId = null
+        let vehicleOwnerName = ''
+        let vehicleMobile = ''
+        const vehicle = await VehicleRegistration.findOne({
+          registrationNumber: normalizedVehicleNumber,
+          userId: req.user.id
+        }).select('partyId ownerName mobileNumber')
+
+        if (vehicle) {
+          if (vehicle.partyId) partyId = vehicle.partyId
+          if (vehicle.ownerName) vehicleOwnerName = vehicle.ownerName
+          if (vehicle.mobileNumber) vehicleMobile = vehicle.mobileNumber
+        }
+
+        // Mark any existing non-renewed GPS records for this vehicle as expired and renewed
+        await Gps.updateMany(
+          {
+            vehicleNumber: normalizedVehicleNumber,
+            userId: req.user.id,
+            isRenewed: false
+          },
+          {
+            $set: {
+              status: 'expired',
+              isRenewed: true
+            }
+          }
+        )
+
+        const gps = new Gps({
+          vehicleNumber: normalizedVehicleNumber,
+          ownerName: ownerName || vehicleOwnerName || '',
+          mobileNumber: mobileNumber || vehicleMobile || '',
+          date: date || '',
+          validFrom,
+          validTo,
+          totalFee: 0,
+          paid: 0,
+          balance: 0,
+          status: getGpsStatus(validTo),
+          userId: req.user.id,
+          partyId
+        })
+
+        await gps.save()
+        successCount++
+      } catch (err) {
+        failedCount++
+        errors.push({ index, vehicleNumber: record?.vehicleNumber, error: err.message })
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Bulk import completed. Imported ${successCount} record(s)${failedCount ? `, ${failedCount} failed` : ''}.`,
+      data: {
+        success: successCount,
+        failed: failedCount,
+        errors
+      }
+    })
+  } catch (error) {
+    console.error('Error during GPS bulk import:', error)
+    res.status(500).json({
+      success: false,
+      message: 'Server error during bulk import',
+      error: error.message
+    })
+  }
+}
+
 // Update GPS record
 exports.updateGps = async (req, res) => {
   try {

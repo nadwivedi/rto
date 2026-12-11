@@ -1,12 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import OrderBadge from '../../components/OrderBadge'
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
+import * as XLSX from "xlsx";
 import AddButton from "../../components/AddButton";
 import AddGpsModal from "./components/AddGpsModal";
 import EditGpsModal from "./components/EditGpsModal";
 import GpsDetailModal from "./components/GpsDetailModal";
+import PreviewGpsImportModal from "./components/PreviewGpsImportModal";
 import Pagination from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
 import StatisticsCard from "../../components/StatisticsCard";
@@ -32,6 +34,10 @@ const Gps = () => {
   const [selectedDetailGps, setSelectedDetailGps] = useState(null);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all"); // 'all', 'expiring_soon', 'expired', 'pending'
+  const fileInputRef = useRef(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [previewData, setPreviewData] = useState([]);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -143,6 +149,158 @@ const Gps = () => {
     fetchGpsRecords(1); // Reset to page 1 when filters change
     fetchStatistics(); // Fetch fresh statistics
   }, [searchQuery, statusFilter]);
+
+  // Excel cell -> DD-MM-YYYY (handles Excel serial numbers, YYYY-MM-DD and DD/MM/YYYY)
+  const parseExcelDate = (excelDate) => {
+    if (!excelDate && excelDate !== 0) return "";
+    if (excelDate instanceof Date && !isNaN(excelDate)) {
+      return `${String(excelDate.getDate()).padStart(2, '0')}-${String(excelDate.getMonth() + 1).padStart(2, '0')}-${excelDate.getFullYear()}`;
+    }
+    if (typeof excelDate === 'number') {
+      const dateObj = XLSX.SSF.parse_date_code(excelDate);
+      if (dateObj && dateObj.y && dateObj.m && dateObj.d) {
+        return `${String(dateObj.d).padStart(2, '0')}-${String(dateObj.m).padStart(2, '0')}-${dateObj.y}`;
+      }
+    }
+    const str = String(excelDate).trim();
+    if (!str) return "";
+    const parts = str.split(/[-/.]/);
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        return `${parts[2].padStart(2, '0')}-${parts[1].padStart(2, '0')}-${parts[0]}`;
+      }
+      if (parts[2].length === 4) {
+        return `${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}-${parts[2]}`;
+      }
+    }
+    return str;
+  };
+
+  const resetFileInput = () => {
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // Excel columns: vehicleNumber, ownerName, mobile, validFrom, validTo, workDate
+  const handleExcelUpload = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+        if (!rawRows || rawRows.length === 0) {
+          toast.error('Excel file is empty');
+          return;
+        }
+
+        const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+        // Header row: first row (within the first 15) that names a vehicle column and a validity column
+        let headerRowIndex = rawRows.findIndex((row, i) => {
+          if (i >= 15 || !Array.isArray(row)) return false;
+          const cells = row.map(norm);
+          return cells.some(c => c.includes('vehicle') || c.includes('regno') || c.includes('registration'))
+            && cells.some(c => c.includes('valid'));
+        });
+        if (headerRowIndex === -1) headerRowIndex = 0;
+
+        const headers = rawRows[headerRowIndex].map(norm);
+        const usedCols = new Set();
+        const findCol = (keys) => {
+          // exact match first, then partial; a column is used for one field only
+          let idx = headers.findIndex((h, i) => !usedCols.has(i) && keys.includes(h));
+          if (idx === -1) idx = headers.findIndex((h, i) => !usedCols.has(i) && h && keys.some(k => h.includes(k)));
+          if (idx !== -1) usedCols.add(idx);
+          return idx;
+        };
+
+        const vehIdx = findCol(['vehiclenumber', 'vehicleno', 'registrationnumber', 'registrationno', 'regno', 'vehicle']);
+        const ownerIdx = findCol(['ownername', 'owner', 'name']);
+        const mobileIdx = findCol(['mobile', 'mobilenumber', 'mobileno', 'phone', 'contact']);
+        const fromIdx = findCol(['validfrom', 'fromdate']);
+        const toIdx = findCol(['validto', 'validupto', 'todate', 'expirydate']);
+        const workIdx = findCol(['workdate', 'date', 'fitmentdate', 'installdate']);
+
+        if (vehIdx === -1 || fromIdx === -1 || toIdx === -1) {
+          toast.error('Excel must have columns: vehicleNumber, ownerName, mobile, validFrom, validTo, workDate');
+          return;
+        }
+
+        const cell = (row, idx) => (idx !== -1 && row[idx] !== undefined ? String(row[idx]).trim() : '');
+
+        const formattedRecords = [];
+        for (let i = headerRowIndex + 1; i < rawRows.length; i++) {
+          const row = rawRows[i];
+          if (!Array.isArray(row) || row.length === 0) continue;
+
+          const vehicleNumber = cell(row, vehIdx).replace(/\s+/g, '').toUpperCase();
+          if (!vehicleNumber) continue;
+
+          const validFrom = parseExcelDate(row[fromIdx]);
+          const validTo = parseExcelDate(row[toIdx]);
+          if (!validFrom || !validTo) continue;
+
+          formattedRecords.push({
+            vehicleNumber,
+            ownerName: cell(row, ownerIdx),
+            mobileNumber: cell(row, mobileIdx).replace(/\D/g, ''),
+            validFrom,
+            validTo,
+            date: workIdx !== -1 ? parseExcelDate(row[workIdx]) : '',
+          });
+        }
+
+        if (formattedRecords.length === 0) {
+          toast.error('No valid rows found. Each row needs vehicleNumber, validFrom and validTo.');
+          return;
+        }
+
+        setPreviewData(formattedRecords);
+        setIsPreviewModalOpen(true);
+      } catch (err) {
+        console.error('Error parsing excel:', err);
+        toast.error('Error parsing Excel file. Please check the format.');
+      } finally {
+        setIsUploading(false);
+        resetFileInput();
+      }
+    };
+    reader.onerror = () => {
+      toast.error('Could not read the file.');
+      setIsUploading(false);
+      resetFileInput();
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleConfirmImport = async () => {
+    setIsUploading(true);
+    try {
+      const response = await axios.post(`${API_URL}/api/gps/import/bulk`, {
+        records: previewData
+      }, { withCredentials: true });
+
+      if (response.data.success) {
+        toast.success(response.data.message);
+        fetchGpsRecords(1);
+        fetchStatistics();
+        setIsPreviewModalOpen(false);
+        setPreviewData([]);
+      } else {
+        toast.error(response.data.message || 'Import failed');
+      }
+    } catch (error) {
+      console.error('Error importing GPS bulk data:', error);
+      toast.error(error.response?.data?.message || 'Error saving data.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   // Page change handler
   const handlePageChange = (newPage) => {
@@ -498,6 +656,37 @@ const Gps = () => {
                   onClick={() => setIsAddModalOpen(true)}
                   title="Add New GPS"
                 />
+
+                {/* Bulk Excel Upload Button */}
+                <div>
+                  <input
+                    type="file"
+                    accept=".xlsx, .xls, .csv"
+                    className="hidden"
+                    ref={fileInputRef}
+                    onChange={handleExcelUpload}
+                  />
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                    title="Excel columns: vehicleNumber, ownerName, mobile, validFrom, validTo, workDate"
+                    className="flex h-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:from-emerald-600 hover:to-teal-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto cursor-pointer"
+                  >
+                    {isUploading ? (
+                      <>
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                        <span>Uploading...</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        <span>Import Excel</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Results count */}
@@ -948,6 +1137,18 @@ const Gps = () => {
           gps={selectedDetailGps}
         />
       )}
+
+      {/* Excel Import Preview */}
+      <PreviewGpsImportModal
+        isOpen={isPreviewModalOpen}
+        onClose={() => {
+          setIsPreviewModalOpen(false);
+          setPreviewData([]);
+        }}
+        data={previewData}
+        onSave={handleConfirmImport}
+        isSaving={isUploading}
+      />
 
     </>
   );
