@@ -72,7 +72,7 @@ Sample data. Fields are returned wherever they are available on the vehicle reco
 `usage.remaining` is how many calls you have left.
 Only successful calls use up your limit.
 
-`source` says which RTO Sarthi API served the call: `rtosarthi_api3`, `rtosarthi_api4`, `rtosarthi_api7` (basic details), `rtosarthi_api47` (transport advanced: PeriOne + API 7), `rtosarthi_api8` (Surepass), `rtosarthi_api9` (RechargeKit), `rtosarthi_api10` (KDAPI) or `rtosarthi_api107` (KDAPI, API 7 when KDAPI fails or does not find the vehicle). The fields in `data` are the same for all of them. `rtosarthi_api8` and `rtosarthi_api9` replies can also have `data.EXTRA_DETAILS`: `{ "Label": "value" }` with any other detail the provider sent (challans, extra permit or RTO fields). Every reply has `source` and `usage`, including errors.
+`source` says which RTO Sarthi API served the call: `rtosarthi_api1`, `rtosarthi_api3`, `rtosarthi_api4`, `rtosarthi_api7` (basic details), `rtosarthi_api47` (transport advanced: PeriOne + API 7), `rtosarthi_api8` (Surepass), `rtosarthi_api9` (RechargeKit), `rtosarthi_api10` (KDAPI) or `rtosarthi_api107` (KDAPI, API 7 when KDAPI fails or does not find the vehicle). The fields in `data` are the same for all of them. `rtosarthi_api8` and `rtosarthi_api9` replies can also have `data.EXTRA_DETAILS`: `{ "Label": "value" }` with any other detail the provider sent (challans, extra permit or RTO fields). Every reply has `source` and `usage`, including errors.
 
 ## Main fields in `data`
 

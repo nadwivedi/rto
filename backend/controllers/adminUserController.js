@@ -886,6 +886,7 @@ exports.getUserStatistics = async (req, res) => {
     const activeUsers = await User.countDocuments({ isActive: true })
     const inactiveUsers = await User.countDocuments({ isActive: false })
     // Users without rcProvider use API 7
+    const rcApi1Users = await User.countDocuments({ rcProvider: 'api1' })
     const rcApi3Users = await User.countDocuments({ rcProvider: 'api3' })
     const rcApi4Users = await User.countDocuments({ rcProvider: 'api4' })
     const rcApi47Users = await User.countDocuments({ rcProvider: 'api47' })
@@ -922,9 +923,10 @@ exports.getUserStatistics = async (req, res) => {
         total: totalUsers,
         active: activeUsers,
         inactive: inactiveUsers,
+        rcApi1: rcApi1Users,
         rcApi3: rcApi3Users,
         rcApi4: rcApi4Users,
-        rcApi7: totalUsers - rcApi3Users - rcApi4Users - rcApi47Users - rcApi8Users - rcApi9Users - rcApi10Users - rcApi107Users - rcApi73Users,
+        rcApi7: totalUsers - rcApi1Users - rcApi3Users - rcApi4Users - rcApi47Users - rcApi8Users - rcApi9Users - rcApi10Users - rcApi107Users - rcApi73Users,
         rcApi47: rcApi47Users,
         rcApi8: rcApi8Users,
         rcApi9: rcApi9Users,

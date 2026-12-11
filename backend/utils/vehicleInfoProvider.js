@@ -28,12 +28,14 @@ const hasVehicleDetails = (data) =>
 const cleanVehicleNumber = (raw) => String(raw || '').replace(/[\s-]/g, '').toUpperCase()
 
 // The vehicle info sources an API key can be set to use (ApiKey.provider)
-// (API 1, API 2, API 5, the old API 8 (Satmat) and the API 2 + 4 / API 3 + 2 combinations were removed; their keys and users
-// were moved to API 7, see utils/migrateRemovedProviders)
+// (API 2, API 5, the old API 8 (Satmat) and the API 2 + 4 / API 3 + 2 combinations were removed; their keys and users
+// were moved to API 7, see utils/migrateRemovedProviders. API 1, the Nikhil API, is back on openxx.online)
 // Used when a key or user has no (or a removed) provider saved
 const DEFAULT_PROVIDER = 'api7'
 
 const PROVIDERS = {
+  // Nikhil API (openxx.online): the full record in our own reply format
+  api1: 'API 1 – Nikhil API',
   api3: 'API 3 – Parzival API',
   api4: 'API 4 – PeriOne API',
   // Basic details (owner, address, chassis, mobile, PUC, policy no) from vehicleinfo.online
@@ -1340,6 +1342,137 @@ const fetchFromApi10 = async (vehicleNumber) => {
   return readKdapiReply(vehicleNumber, raw, response.status)
 }
 
+// API 1 (Nikhil API, openxx.online): GET api.php?key=<key>&vno=<no>. The URL and key are fixed here (not in .env).
+// It replies with our own reply fields already (REGN_NO, OWNER_NAME, ... the old API 1 format) plus
+// _usage: { total_limit, used, remaining }. An unknown number is HTTP 200 with
+// { REGN_NO: 'Vehicle Details not Found', _usage }. Dates come as DD-MM-YYYY, STATE_CD / RTO_CD as names
+// ('Chhattisgarh', 'Korba DTO'): turned into the format the other APIs send ('28-Nov-2025', 'CG', '12').
+const API1_URL = 'https://openxx.online/rtosathi/api.php'
+const API1_KEY = 'xxnxxxxx8000'
+const API1_USAGE_PROVIDER = 'nikhilapi1'
+const API1_LOW_CALLS = 5
+const API1_ACCOUNT_ERROR = /key|limit|quota|exhaust|expired|block|suspend|unauthori[sz]ed|forbidden|plan|recharge|balance|credit/i
+
+// '28-11-2025' -> '28-Nov-2025'; anything else goes through toApi1Date
+const api1Date = (value) => {
+  const m = String(value).trim().match(/^(\d{2})-(\d{2})-(\d{4})$/)
+  if (m && MONTHS[Number(m[2]) - 1]) return `${m[1]}-${MONTHS[Number(m[2]) - 1]}-${m[3]}`
+  return toApi1Date(value)
+}
+
+const mapApi1Fields = (raw, vehicleNumber) => {
+  const data = {}
+  for (const field of API1_FIELDS) {
+    const value = raw[field]
+    if (!isReal(value)) continue
+    data[field] = typeof value === 'string' ? value.trim().replace(/\s{2,}/g, ' ') : value
+  }
+  for (const field of [...RC_DATE_FIELDS, 'STATUS_AS_ON']) if (data[field]) data[field] = api1Date(data[field])
+  // 'Chhattisgarh' / 'Korba DTO' -> STATE_CD 'CG', RTO_CD '12' from the number; the names are kept as
+  // CURRENTADD_STATENAME / REGISTERED_AT when those are empty
+  const rto = cleanVehicleNumber(data.REGN_NO || vehicleNumber).match(/^([A-Z]{2})(\d{1,2})/)
+  if (rto) {
+    if (data.STATE_CD && !/^[A-Z]{2}$/.test(data.STATE_CD) && !data.CURRENTADD_STATENAME) data.CURRENTADD_STATENAME = data.STATE_CD
+    if (data.RTO_CD && !/^\d+$/.test(String(data.RTO_CD)) && !data.REGISTERED_AT) data.REGISTERED_AT = data.RTO_CD
+    data.STATE_CD = rto[1]
+    data.RTO_CD = rto[2]
+  }
+  // true / false -> 'TRUE' / 'FALSE', like the other APIs
+  if (data.IS_COMMERCIAL !== undefined) data.IS_COMMERCIAL = /^(true|1|yes)$/i.test(String(data.IS_COMMERCIAL)) ? 'TRUE' : 'FALSE'
+  return data
+}
+
+// Every reply has _usage.remaining; keep it for the admin panel and alert when it runs low. Never throws.
+const recordApi1Usage = async (usage, { vehicleNumber, userId } = {}) => {
+  const remaining = toNumber(usage?.remaining)
+  if (remaining === undefined) return
+  const snapshot = { checkedAt: new Date(), remaining }
+  const limit = toNumber(usage.total_limit)
+  if (limit !== undefined) snapshot.totalLimit = limit
+  const used = toNumber(usage.used)
+  if (used !== undefined) snapshot.used = used
+  if (vehicleNumber) snapshot.lastVehicleNumber = vehicleNumber
+  if (userId) snapshot.lastUserId = userId
+  try {
+    await ApiUsage.findOneAndUpdate({ provider: API1_USAGE_PROVIDER }, { $set: snapshot }, { upsert: true, setDefaultsOnInsert: true })
+  } catch (err) {
+    console.error('Failed to record API 1 usage:', err.message)
+  }
+  if (remaining <= API1_LOW_CALLS) {
+    await raiseAlert({
+      key: 'api1:low-balance',
+      severity: remaining <= 0 ? 'critical' : 'warning',
+      source: 'api1',
+      code: 'LOW_BALANCE',
+      title: remaining <= 0 ? 'API 1 (Nikhil API): no calls left' : 'API 1 (Nikhil API): calls running low',
+      message: `${remaining} call${remaining === 1 ? '' : 's'} left${limit !== undefined ? ` of ${limit}` : ''} on the Nikhil API (API 1). Get the limit raised before searches start failing.`,
+      vehicleNumber,
+      userId
+    })
+  } else {
+    await autoResolveAlerts('api1:low-balance')
+  }
+}
+
+const fetchFromApi1 = async (vehicleNumber, { userId } = {}) => {
+  let response
+  try {
+    response = await axios.get(API1_URL, {
+      params: { key: API1_KEY, vno: vehicleNumber },
+      timeout: 30000,
+      validateStatus: (status) => status < 500,
+      headers: { Accept: 'application/json' }
+    })
+  } catch (err) {
+    console.error(`[API 1] ${vehicleNumber} FAILED:`, err.response
+      ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`
+      : `${err.code || ''} ${err.message}`.trim())
+    throw err
+  }
+
+  let raw = response.data
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw)
+    } catch (err) {
+      raw = null
+    }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ProviderError(`API 1: Nikhil API sent a reply that is not JSON: HTTP ${response.status} ${replyLog(response.data)}`, `HTTP_${response.status}`)
+  }
+  await recordApi1Usage(raw._usage, { vehicleNumber, userId })
+
+  // No REGN_NO at all: an error about our key / limit ({ error: '...' }), not about the vehicle
+  if (raw.REGN_NO === undefined) {
+    const message = String(raw.error || raw.message || raw.status || '').trim()
+    const remaining = toNumber(raw._usage?.remaining)
+    console.error(`[API 1] ${vehicleNumber}: HTTP ${response.status} ${replyLog(raw)}`)
+    if (/not.?found|no record|no data/i.test(message) && !API1_ACCOUNT_ERROR.test(message)) {
+      return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
+    }
+    const code = remaining !== undefined && remaining <= 0 ? 'DAILY_LIMIT_REACHED' : `HTTP_${response.status}`
+    throw new ProviderError(`API 1: Nikhil API refused the request: HTTP ${response.status} ${message || replyLog(raw)}`.trim(), code)
+  }
+
+  const data = mapApi1Fields(raw, vehicleNumber)
+  // { REGN_NO: 'Vehicle Details not Found' } and nothing else
+  if (!hasVehicleDetails(data)) {
+    const invalid = /invalid/i.test(String(raw.REGN_NO))
+    return {
+      found: false,
+      charged: null,
+      message: invalid ? 'Invalid vehicle number. Please check registration number.' : 'Vehicle details not found. Please check registration number.'
+    }
+  }
+  // Never show one vehicle's details as another's
+  if (data.REGN_NO && cleanVehicleNumber(data.REGN_NO) !== cleanVehicleNumber(vehicleNumber)) {
+    throw new ProviderError(`API 1: Nikhil API sent details of ${data.REGN_NO} for ${vehicleNumber}`, 'WRONG_VEHICLE')
+  }
+  if (!data.REGN_NO) data.REGN_NO = vehicleNumber
+  return { found: true, data: toApi1Reply(data), charged: null }
+}
+
 // API 5 HSRP: GET /v1/hsrp?number=<no> with the same key. data is
 // { status, regno, chassis, engine, hsrp_response: { message, fuel, maker, vchType, norms, vchCatg, regnDate,
 //   hsrpFrontLaserCode, hsrpRearLaserCode, stateCd, offCd, ... } }, sent on as it is.
@@ -1474,7 +1607,7 @@ const alertCodeOf = (err) => {
 }
 
 /**
- * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api3', 'api4', 'api8',
+ * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api1', 'api3', 'api4', 'api8',
  * 'api9' or 'api10', a combined source (COMBINED: 'api47') or a fallback source (FALLBACK: 'api73', 'api107').
  * Resolves to { found: true, data, charged } or { found: false, message, charged }, where
  * `charged` says whether the provider used one of our credits (null when it did not say).
@@ -1584,6 +1717,7 @@ const fetchWithFallback = async (vehicleNumber, { first, then }, { userId, via }
 }
 
 const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
+  if (provider === 'api1') return fetchFromApi1(vehicleNumber, { userId })
   if (provider === 'api3') return fetchFromApi3(vehicleNumber, { userId })
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
   if (provider === 'api8') return fetchFromApi8(vehicleNumber)
@@ -1592,4 +1726,4 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, COMBINED, mapApi7Fields, mapRcFields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, API1_USAGE_PROVIDER, mapApi1Fields, COMBINED, mapApi7Fields, mapRcFields, API9_FIELDS, API9_RTO_KEYS }
