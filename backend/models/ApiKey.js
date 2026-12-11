@@ -51,6 +51,13 @@ const apiKeySchema = new mongoose.Schema(
       enum: ['api1', 'api3', 'api4', 'api7', 'api47', 'api8', 'api9', 'api10', 'api107'],
       default: 'api7'
     },
+    // Chassis keys only: which Chassis to RC API this key's calls go to (utils/vehicleInfoProvider
+    // CHASSIS_PROVIDERS): 'api1' Nikhil, 'api3' ParzivalHub (chassis number only) or 'api4' PeriOne (chassis +
+    // engine). Not set: the server's CHASSIS_PROVIDER
+    chassisProvider: {
+      type: String,
+      enum: ['api1', 'api3', 'api4']
+    },
     // Switched off keys are refused without calling the provider
     active: {
       type: Boolean,

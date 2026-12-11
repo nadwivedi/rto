@@ -245,7 +245,7 @@ test('a Vehicle RC key cannot call /chassis-info, and a Chassis key cannot call 
   keyDoc.product = 'chassis'
   res = await call(lookupVehicle, { query: { vno: 'CG04AB1234' } })
   assert.equal(res.statusCode, 403)
-  assert.match(res.body.message, /Chassis to RC API \(\/api\/v1\/chassis-info\)/)
+  assert.match(res.body.message, /Chassis to RC API \(\/api\/v1\/chassis-to-vehicle\)/)
   assert.equal(sent, null)
 })
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import ApiKeySaleModal from '../components/ApiKeySaleModal'
 import ApiKeyDeleteModal from '../components/ApiKeyDeleteModal'
 import ShareApiDocButton from '../components/ShareApiDocButton'
-import { SHARED_PROVIDER_OPTIONS, providerLabel, sourceOption, selectableProvider } from '../components/apiProviders'
+import { SHARED_PROVIDER_OPTIONS, providerLabel, sourceOption, selectableProvider, chassisProviderOption, CHASSIS_PROVIDER_OPTIONS } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 const IST = 'Asia/Kolkata'
@@ -310,10 +310,12 @@ const ApiKeyDetail = () => {
   }
 
   const { apiKey, stats, days, sales } = detail
-  // Chassis to RC keys call /chassis-info with the chassis + engine number
+  // Chassis to RC keys call /chassis-to-vehicle with the chassis number (+ the engine number on PeriOne)
   const isChassis = apiKey.product === 'chassis'
-  const endpoint = `${BACKEND_URL}/api/v1/${isChassis ? 'chassis-info' : 'vehicle-info'}`
-  const exampleQuery = isChassis ? '?chassis=MA1XXYZ1234567890&engine=ABC12345' : '?vno=CG04AB1234'
+  const chassisSource = isChassis ? chassisProviderOption(apiKey.chassisSource) : null
+  const needsEngine = Boolean(chassisSource?.engine)
+  const endpoint = `${BACKEND_URL}/api/v1/${isChassis ? 'chassis-to-vehicle' : 'vehicle-info'}`
+  const exampleQuery = isChassis ? `?chassis=ME3J3B5FMS2004994${needsEngine ? '&engine=J3A5FMS2014671' : ''}` : '?vno=CG04AB1234'
   const curl = `curl -H "x-api-key: ${apiKey.key}" "${endpoint}${exampleQuery}"`
   const daysWithCalls = days.filter((d) => d.total > 0)
 
@@ -340,6 +342,8 @@ const ApiKeyDetail = () => {
               <>
                 {' · API: '}
                 <span className='font-semibold text-violet-700'>Chassis to RC</span>
+                {' · Source: '}
+                <span className='font-semibold text-gray-700'>{chassisSource.label}{apiKey.chassisProvider ? '' : ' (default)'}</span>
               </>
             ) : (
               <>
@@ -384,7 +388,7 @@ const ApiKeyDetail = () => {
         <div className='flex flex-wrap gap-2'>
           <button
             onClick={() => {
-              setEditing({ name: apiKey.name, contactMobile: apiKey.contactMobile || '', contactEmail: apiKey.contactEmail || '', userId: apiKey.userId?._id || '', website: apiKey.website || '', note: apiKey.note || '', ...(isChassis ? {} : { provider: selectableProvider(apiKey.provider), savedProvider: apiKey.provider }) })
+              setEditing({ name: apiKey.name, contactMobile: apiKey.contactMobile || '', contactEmail: apiKey.contactEmail || '', userId: apiKey.userId?._id || '', website: apiKey.website || '', note: apiKey.note || '', ...(isChassis ? { chassisProvider: apiKey.chassisProvider || '' } : { provider: selectableProvider(apiKey.provider), savedProvider: apiKey.provider }) })
               setEditError('')
             }}
             className='px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 font-semibold text-sm cursor-pointer'
@@ -470,7 +474,7 @@ const ApiKeyDetail = () => {
           </button>
         </div>
         <div className='mt-2 flex flex-wrap items-center gap-2'>
-          <ShareApiDocButton apiKey={apiKey.key} product={isChassis ? 'chassis' : 'rc'} />
+          <ShareApiDocButton apiKey={apiKey.key} product={isChassis ? (needsEngine ? 'chassis' : 'chassisOnly') : 'rc'} />
           <span className='text-xs text-gray-500'>API doc with this key filled in. Pick WhatsApp to send it to the customer.</span>
         </div>
 
@@ -481,8 +485,17 @@ const ApiKeyDetail = () => {
             </p>
             {isChassis && (
               <p>
-                <code>chassis</code> = chassis number, <code>engine</code> = engine number (both required). POST with a JSON body{' '}
-                <code>{'{ "chassis": "...", "engine": "..." }'}</code> works too.
+                Data source: <span className='font-semibold text-gray-800'>{chassisSource.label}</span>{apiKey.chassisProvider ? '' : ' (server default)'}.{' '}
+                {needsEngine ? (
+                  <>
+                    <code>chassis</code> = chassis number, <code>engine</code> = engine number (both required). POST with a JSON body{' '}
+                    <code>{'{ "chassis": "...", "engine": "..." }'}</code> works too.
+                  </>
+                ) : (
+                  <>
+                    <code>chassis</code> = chassis number (nothing else needed). POST with a JSON body <code>{'{ "chassis": "..." }'}</code> works too.
+                  </>
+                )}
               </p>
             )}
             <p>
@@ -887,6 +900,24 @@ const ApiKeyDetail = () => {
                   ))}
                 </select>
               </div>
+              {editing.chassisProvider !== undefined && (
+              <div>
+                <label className={labelClass}>Chassis data source</label>
+                <select
+                  value={editing.chassisProvider}
+                  onChange={(e) => setEditing((f) => ({ ...f, chassisProvider: e.target.value }))}
+                  className={`${inputClass} cursor-pointer`}
+                >
+                  <option value=''>Server default</option>
+                  {CHASSIS_PROVIDER_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <p className='text-[11px] text-gray-400 mt-1'>Which Chassis to RC API this key's calls go to. Only PeriOne needs the engine number too.</p>
+              </div>
+              )}
               {editing.provider !== undefined && (
               <div>
                 <label className={labelClass}>Vehicle data source</label>

@@ -25,9 +25,27 @@ const { search } = require('../controllers/adminChassisSearchController')
 const run = async (body) => {
   const out = { status: 200 }
   const res = { status: (s) => { out.status = s; return res }, json: (b) => { out.body = b } }
-  await search({ body, admin: {} }, res)
+  // These tests are about ParzivalHub; the Nikhil API (the default) is tested in chassisNikhil.test.js
+  await search({ body: { provider: 'api3', ...body }, admin: {} }, res)
   return out
 }
+test('without a provider the search goes to the Nikhil API, not ParzivalHub', async () => {
+  let got = null
+  const get = axios.get
+  axios.get = async (url, config) => { got = { url, config }; return { status: 200, data: '{"REGN_NO":"Vehicle Details not Found","_usage":{"total_limit":4,"used":2,"remaining":2}}' } }
+  try {
+    const out = { status: 200 }
+    const res = { status: (s) => { out.status = s; return res }, json: (b) => { out.body = b } }
+    await search({ body: { chassis: 'MA3EWDE1S00999999' }, admin: {} }, res)
+    assert.equal(got.url, 'https://openxx.online/rtosathi1/api.php')
+    assert.equal(out.body.data.provider, 'api1')
+    assert.equal(out.body.data.result, 'not_found')
+    assert.deepEqual(out.body.data.usage, { totalLimit: 4, used: 2, remaining: 2 })
+  } finally {
+    axios.get = get
+  }
+})
+
 const FOUND = '{"success":true,"status":"found","data":{"registration_number":"CG04AB1234","owner_name":"RAM","new.field":1},"meta":{"charged":25}}'
 
 beforeEach(() => {

@@ -1,0 +1,198 @@
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   RTO SARTHI · CHASSIS TO VEHICLE API
+   Vehicle (RC) details by chassis number
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Get the vehicle number and full RC
+details of an Indian vehicle from its
+chassis number alone, as JSON.
+
+
+━━ 1. YOUR API KEY ━━━━━━━━━━━━━━━━━━━━
+
+   YOUR_API_KEY
+
+   ⚠ Keep this key secret. Call the API
+     from your server, not from browser
+     JavaScript or a mobile app.
+
+
+━━ 2. REQUEST ━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   Method   GET
+   URL      https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=ME3J3B5FMS2004994
+   Header   x-api-key: YOUR_API_KEY
+
+   ▸ chassis    Full chassis number (VIN),
+                e.g. ME3J3B5FMS2004994
+                (spaces and dashes are fine)
+   ▸ x-api-key  Your API key (header), or
+                &key=YOUR_API_KEY in the URL
+
+   POST also works: same URL, same header,
+   JSON body
+   {"chassis": "ME3J3B5FMS2004994"}
+
+
+━━ 3. SUCCESS RESPONSE (200) ━━━━━━━━━━
+
+{
+  "success": true,
+  "message": "Vehicle details fetched successfully",
+  "chassisNumber": "ME3J3B5FMS2004994",
+  "vehicleNumber": "CG12AB1234",
+  "data": {
+    "REGN_NO": "CG12AB1234",
+    "REGN_DT": "28-Nov-2025",
+    "OWNER_NAME": "RAMESH KUMAR",
+    "F_NAME": "SURESH KUMAR",
+    "STATE_CD": "CG",
+    "RTO_CD": "12",
+    "MOBILE_NO": "98XXXXXX10",
+    "CHASI_NO": "ME3J3B5FMS2004994",
+    "ENG_NO": "J3A5FMS2014671",
+    "MAKER_DESC": "ROYAL-ENFIELD (UNIT OF EICHER LTD)",
+    "MAKER_MODEL": "BULLET 350",
+    "BODY_TYPE_DESC": "SOLO WITH PILLION (MOTORCYCLE)",
+    "FUEL_DESC": "PETROL(E20)",
+    "COLOR": "BATTALION BLACK",
+    "FIT_UPTO": "27-Nov-2040",
+    "STATUS": "ACTIVE",
+    "REGISTERED_AT": "Korba DTO",
+    "CURRENTADD_STATENAME": "Chhattisgarh",
+    "VEHICLE_CLASS": "M-Cycle/Scooter",
+    "VEHICLE_CATEGORY": "2WN",
+    "SEATING_CAPACITY": "2",
+    "CUBIC_CAPACITY": "349.34",
+    "FUEL_NORMS": "BHARAT STAGE VI",
+    "IS_COMMERCIAL": "FALSE",
+    ...every other field, "NA" when empty...
+  },
+  "matches": [ { ...the same as data... } ],
+  "source": "rtosarthi_api1",
+  "usage": { "limit": 500, "used": 21, "remaining": 479 }
+}
+
+   Sample data. A field with no value is
+   "NA". Dates are DD-Mon-YYYY. Every
+   value is a string.
+
+   ▸ vehicleNumber = the vehicle number
+     registered on this chassis
+   ▸ data = the vehicle, in the same fields
+     as the RTO Sarthi Vehicle Info API
+   ▸ matches = every vehicle found (almost
+     always one; data is the first)
+   ▸ usage = your key's calls: limit,
+     used, remaining
+   ▸ Only successful calls use your limit
+
+
+━━ 4. MAIN FIELDS IN "data" ━━━━━━━━━━━
+
+   REGN_NO ............ Vehicle number
+   REGN_DT ............ Registration date
+   REGN_UPTO .......... Registration valid
+   OWNER_NAME ......... Registered owner
+   F_NAME ............. Father's name
+   MOBILE_NO .......... Owner's mobile
+   STATE_CD / RTO_CD .. State / RTO code
+   REGISTERED_AT ...... RTO name
+   VEHICLE_CLASS ...... Vehicle class
+   VEHICLE_CATEGORY ... 2WN, LMV, LGV…
+   MAKER_DESC ......... Manufacturer
+   MAKER_MODEL ........ Model / variant
+   BODY_TYPE_DESC ..... Body type
+   COLOR .............. Colour
+   FUEL_DESC .......... Fuel type
+   FUEL_NORMS ......... Emission norms
+   CHASI_NO ........... Chassis number
+   ENG_NO ............. Engine number
+   FIT_UPTO ........... Fitness valid
+   INSURANCE_COMP ..... Insurance company
+   INSURANCE_UPTO ..... Insurance valid
+   PUCC_UPTO .......... PUC valid
+   TAX_UPTO ........... Tax valid
+   FINANCER_DETAILS ... Financer
+   SEATING_CAPACITY ... Seats
+   CUBIC_CAPACITY ..... Engine cc
+   LADEN_WEIGHT ....... Laden wt (kg)
+   OWNER_SERIAL_NO .... Owner number
+   STATUS ............. RC status
+   IS_COMMERCIAL ...... TRUE / FALSE
+
+
+━━ 5. ERRORS ━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   On an error "success" is false and
+   "message" says what went wrong.
+   Errors never use up a call.
+
+   400  Chassis number missing or invalid
+   401  API key missing or wrong
+   403  Limit used up, key switched off,
+        or not a Chassis to Vehicle key
+   404  No vehicle found for this chassis
+        number
+   502  Service busy, try again
+
+
+━━ 6. EXAMPLES ━━━━━━━━━━━━━━━━━━━━━━━━
+
+── cURL ──
+
+curl -H "x-api-key: YOUR_API_KEY" "https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=ME3J3B5FMS2004994"
+
+── Node.js ──
+
+const res = await fetch('https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=ME3J3B5FMS2004994', {
+  headers: { 'x-api-key': 'YOUR_API_KEY' }
+})
+const body = await res.json()
+
+if (body.success) console.log(body.vehicleNumber, body.data, body.usage.remaining)
+else console.log(body.message)
+
+── PHP ──
+
+$ch = curl_init('https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=ME3J3B5FMS2004994');
+curl_setopt_array($ch, [
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_HTTPHEADER => ['x-api-key: YOUR_API_KEY'],
+  CURLOPT_TIMEOUT => 45,
+]);
+$body = json_decode(curl_exec($ch), true);
+curl_close($ch);
+
+echo $body['success'] ? $body['vehicleNumber'] : $body['message'];
+
+── Python ──
+
+import requests
+
+res = requests.get(
+    "https://api.rtosarthi.com/api/v1/chassis-to-vehicle",
+    params={"chassis": "ME3J3B5FMS2004994"},
+    headers={"x-api-key": "YOUR_API_KEY"},
+    timeout=45,
+)
+body = res.json()
+print(body["data"] if body["success"] else body["message"])
+
+
+━━ 7. TIPS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+   ✔ Send the full chassis number exactly
+     as on the RC or the vehicle's frame.
+   ✔ Set a timeout of about 45 seconds.
+     On a 502, wait a little and retry once.
+   ✔ Save the response if you need the same
+     vehicle again, instead of calling twice.
+   ✔ Watch usage.remaining and recharge
+     before it reaches 0.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   To recharge or get a new key,
+   contact RTO Sarthi on call or WhatsApp.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

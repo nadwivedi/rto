@@ -15,7 +15,7 @@ YOUR_API_KEY
 | | |
 |---|---|
 | Method | `GET` (or `POST`) |
-| URL | `https://api.rtosarthi.com/api/v1/chassis-info?chassis=MA1XXYZ1234567890&engine=ABC12345` |
+| URL | `https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=MA1XXYZ1234567890&engine=ABC12345` |
 | Header | `x-api-key: YOUR_API_KEY` |
 
 | Parameter | Required | Description |
@@ -100,13 +100,13 @@ On an error `success` is `false` and `message` says what went wrong. Errors neve
 **cURL**
 
 ```bash
-curl -H "x-api-key: YOUR_API_KEY" "https://api.rtosarthi.com/api/v1/chassis-info?chassis=MA1XXYZ1234567890&engine=ABC12345"
+curl -H "x-api-key: YOUR_API_KEY" "https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=MA1XXYZ1234567890&engine=ABC12345"
 ```
 
 **Node.js**
 
 ```js
-const res = await fetch('https://api.rtosarthi.com/api/v1/chassis-info?chassis=MA1XXYZ1234567890&engine=ABC12345', {
+const res = await fetch('https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=MA1XXYZ1234567890&engine=ABC12345', {
   headers: { 'x-api-key': 'YOUR_API_KEY' }
 })
 const body = await res.json()
@@ -118,7 +118,7 @@ else console.log(body.message)
 **PHP**
 
 ```php
-$ch = curl_init('https://api.rtosarthi.com/api/v1/chassis-info?chassis=MA1XXYZ1234567890&engine=ABC12345');
+$ch = curl_init('https://api.rtosarthi.com/api/v1/chassis-to-vehicle?chassis=MA1XXYZ1234567890&engine=ABC12345');
 curl_setopt_array($ch, [
   CURLOPT_RETURNTRANSFER => true,
   CURLOPT_HTTPHEADER => ['x-api-key: YOUR_API_KEY'],
@@ -136,7 +136,7 @@ echo $body['success'] ? $body['vehicleNumber'] : $body['message'];
 import requests
 
 res = requests.get(
-    "https://api.rtosarthi.com/api/v1/chassis-info",
+    "https://api.rtosarthi.com/api/v1/chassis-to-vehicle",
     params={"chassis": "MA1XXYZ1234567890", "engine": "ABC12345"},
     headers={"x-api-key": "YOUR_API_KEY"},
     timeout=30,

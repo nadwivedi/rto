@@ -23,7 +23,7 @@ const usageOf = (apiKey) => ({
 // What each kind of key opens, so a key used on the other endpoint is told where to go
 const ENDPOINTS = {
   rc: { path: '/api/v1/vehicle-info', name: 'Vehicle RC' },
-  chassis: { path: '/api/v1/chassis-info', name: 'Chassis to RC' }
+  chassis: { path: '/api/v1/chassis-to-vehicle', name: 'Chassis to RC' }
 }
 const productOf = (apiKey) => (apiKey.product === 'chassis' ? 'chassis' : 'rc')
 
@@ -68,8 +68,9 @@ const withApiKey = (product, run) => async (req, res) => {
   }
 
   // Which of our APIs served the call, sent back on every reply and saved in the log
-  // (Chassis keys: the Chassis to RC API, 'rtosarthi_api4' PeriOne or 'rtosarthi_api3' ParzivalHub)
-  const source = product === 'chassis' ? `rtosarthi_${chassisProvider()}` : `rtosarthi_${PROVIDERS[apiKey.provider] ? apiKey.provider : DEFAULT_PROVIDER}`
+  // (Chassis keys: the key's Chassis to RC API, 'rtosarthi_api1' Nikhil, 'rtosarthi_api3' ParzivalHub or
+  // 'rtosarthi_api4' PeriOne)
+  const source = product === 'chassis' ? `rtosarthi_${chassisProvider(apiKey.chassisProvider)}` : `rtosarthi_${PROVIDERS[apiKey.provider] ? apiKey.provider : DEFAULT_PROVIDER}`
 
   const reply = async (statusCode, payload, entry = {}) => {
     const replyBody = { ...payload, source, usage: usageOf(apiKey) }
@@ -174,8 +175,9 @@ exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, ref
 })
 
 /**
- * GET/POST /api/v1/chassis-info?chassis=ME3J3B5FMS2004994&engine=...
- * For Chassis to RC keys. The engine number is required while the chassis API is PeriOne (API 4).
+ * GET/POST /api/v1/chassis-to-vehicle?chassis=ME3J3B5FMS2004994 (also /api/v1/chassis-info, the older path)
+ * For Chassis to RC keys. The engine number (&engine=...) is required only when the key's chassis API is
+ * PeriOne (API 4); API 1 (Nikhil) and API 3 (ParzivalHub) need the chassis number alone.
  * Replies with the vehicle in the same format as /vehicle-info (`data`), plus every match (`matches`).
  * Only calls that return vehicle details use up the key's limit.
  */
@@ -183,7 +185,7 @@ exports.lookupChassis = withApiKey('chassis', async ({ req, body, reply, reserve
   const chassisNumber = cleanChassisNumber(req.query.chassis || body.chassis)
   const engineNumber = cleanEngineNumber(req.query.engine || body.engine)
   const logged = { chassisNumber, engineNumber: engineNumber || undefined }
-  const needsEngine = chassisNeedsEngine()
+  const needsEngine = chassisNeedsEngine(keyAtStart.chassisProvider)
 
   if (chassisNumber.length < 5 || chassisNumber.length > 25) {
     return reply(400, { success: false, message: 'A valid chassis number is required (chassis=MA3EWB22S00123456).' }, logged)
@@ -198,6 +200,7 @@ exports.lookupChassis = withApiKey('chassis', async ({ req, body, reply, reserve
     const result = await fetchChassisInfo(chassisNumber, {
       userId: keyAtStart.userId,
       engineNumber,
+      provider: keyAtStart.chassisProvider,
       via: `API key: ${keyAtStart.name || keyAtStart._id}`
     })
     if (!result.found) {

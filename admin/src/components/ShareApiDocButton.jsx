@@ -3,11 +3,15 @@ import apiDocMd from '../../../docs/VEHICLE_INFO_API.md?raw'
 import apiDocTxt from '../../../docs/VEHICLE_INFO_API.txt?raw'
 import chassisDocMd from '../../../docs/CHASSIS_INFO_API.md?raw'
 import chassisDocTxt from '../../../docs/CHASSIS_INFO_API.txt?raw'
+import chassisOnlyDocMd from '../../../docs/CHASSIS_TO_VEHICLE_API.md?raw'
+import chassisOnlyDocTxt from '../../../docs/CHASSIS_TO_VEHICLE_API.txt?raw'
 
-// The doc of each kind of key (ApiKey.product)
+// The doc of each kind of key (ApiKey.product; 'chassis' = a chassis key on PeriOne, which needs the engine
+// number too, 'chassisOnly' = a chassis key on the Nikhil API or ParzivalHub, chassis number alone)
 const DOCS = {
   rc: { fileName: 'RTO-Sarthi-Vehicle-Info-API', message: 'RTO Sarthi Vehicle Info API documentation', txt: apiDocTxt, md: apiDocMd },
-  chassis: { fileName: 'RTO-Sarthi-Chassis-to-RC-API', message: 'RTO Sarthi Chassis to RC API documentation', txt: chassisDocTxt, md: chassisDocMd }
+  chassis: { fileName: 'RTO-Sarthi-Chassis-to-RC-API', message: 'RTO Sarthi Chassis to RC API documentation', txt: chassisDocTxt, md: chassisDocMd },
+  chassisOnly: { fileName: 'RTO-Sarthi-Chassis-to-Vehicle-API', message: 'RTO Sarthi Chassis to Vehicle API documentation', txt: chassisOnlyDocTxt, md: chassisOnlyDocMd }
 }
 // .txt opens on any phone; .md suits developers who read Markdown
 const FORMATS = {

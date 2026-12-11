@@ -47,3 +47,15 @@ export const providerLabel = (value) => providerOption(value).label
 
 // 'rtosarthi_api3' (ApiKeyCall.source) -> the API 3 option
 export const sourceOption = (source) => providerOption(String(source || '').replace(/^rtosarthi_/, ''))
+
+// Chassis to RC sources (backend utils/vehicleInfoProvider CHASSIS_PROVIDERS): ApiKey.chassisProvider of a
+// Chassis to RC key. '' = the server's default (CHASSIS_PROVIDER). Only PeriOne needs the engine number too.
+export const CHASSIS_PROVIDER_OPTIONS = [
+  { value: 'api1', label: 'API 1 – Nikhil API (chassis only)', short: 'Nikhil', engine: false, tag: 'bg-violet-50 text-violet-700 border-violet-200' },
+  { value: 'api3', label: 'API 3 – ParzivalHub (chassis only)', short: 'ParzivalHub', engine: false, tag: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: 'api4', label: 'API 4 – PeriOne (chassis + engine number)', short: 'PeriOne', engine: true, tag: 'bg-sky-50 text-sky-700 border-sky-200' }
+]
+
+// The option a chassis key uses: its own, or the server's default
+export const chassisProviderOption = (value, serverDefault = 'api4') =>
+  CHASSIS_PROVIDER_OPTIONS.find((o) => o.value === value) || CHASSIS_PROVIDER_OPTIONS.find((o) => o.value === serverDefault) || CHASSIS_PROVIDER_OPTIONS[2]

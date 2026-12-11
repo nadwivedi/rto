@@ -5,7 +5,7 @@ import { Pencil, Power, Trash2, Search, KeyRound, X } from 'lucide-react'
 import ApiKeyDeleteModal from '../components/ApiKeyDeleteModal'
 import RowMenu from '../components/RowMenu'
 import ShareApiDocButton from '../components/ShareApiDocButton'
-import { SHARED_PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider } from '../components/apiProviders'
+import { SHARED_PROVIDER_OPTIONS, DEFAULT_PROVIDER, providerLabel, providerOption, selectableProvider, CHASSIS_PROVIDER_OPTIONS, chassisProviderOption } from '../components/apiProviders'
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.rtosarthi.com'
 
@@ -21,9 +21,30 @@ const maskKey = (key) => (key ? `${key.slice(0, 8)}••••${key.slice(-4)}`
 // What a key opens (backend ApiKey.product)
 const KEY_PRODUCTS = [
   { value: 'rc', label: 'Vehicle RC', note: 'Vehicle number → RC details (/api/v1/vehicle-info)' },
-  { value: 'chassis', label: 'Chassis to RC', note: 'Chassis + engine number → vehicle details (/api/v1/chassis-info)' }
+  { value: 'chassis', label: 'Chassis to RC', note: 'Chassis number → vehicle details (/api/v1/chassis-to-vehicle)' }
 ]
-const EMPTY_CREATE = { name: '', contactMobile: '', contactEmail: '', userId: '', website: '', note: '', provider: DEFAULT_PROVIDER, product: 'rc' }
+const EMPTY_CREATE = { name: '', contactMobile: '', contactEmail: '', userId: '', website: '', note: '', provider: DEFAULT_PROVIDER, product: 'rc', chassisProvider: 'api1' }
+
+// Which Chassis to RC API a chassis key's calls go to ('' = the server's default)
+const ChassisSourceSelect = ({ value, onChange, serverDefault }) => {
+  const used = chassisProviderOption(value, serverDefault)
+  return (
+    <div>
+      <label className='block text-xs sm:text-sm font-semibold text-gray-700 mb-1'>Chassis data source</label>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className='w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent cursor-pointer'>
+        <option value=''>Server default ({chassisProviderOption(serverDefault).label})</option>
+        {CHASSIS_PROVIDER_OPTIONS.map((p) => (
+          <option key={p.value} value={p.value}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+      <p className='text-[11px] text-gray-400 mt-1'>
+        Calls go to <code>/api/v1/chassis-to-vehicle</code>. {used.engine ? 'The customer must send the engine number too.' : 'The chassis number alone is enough.'}
+      </p>
+    </div>
+  )
+}
 
 const Tile = ({ label, value, sub }) => (
   <div className='bg-white rounded-xl border border-gray-100 p-2.5 sm:p-4 shadow-sm'>
@@ -43,6 +64,8 @@ const ApiKeys = () => {
   const navigate = useNavigate()
   const [keys, setKeys] = useState([])
   const [totals, setTotals] = useState(null)
+  // The Chassis to RC API used by chassis keys with none of their own (server CHASSIS_PROVIDER)
+  const [chassisDefault, setChassisDefault] = useState('api4')
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -72,6 +95,7 @@ const ApiKeys = () => {
       // Active keys on top, switched-off keys at the bottom, newest first within each
       setKeys([...json.data].sort((a, b) => Number(b.active !== false) - Number(a.active !== false) || new Date(b.createdAt) - new Date(a.createdAt)))
       setTotals(json.totals)
+      if (json.chassisDefault) setChassisDefault(json.chassisDefault)
     } catch (err) {
       setError(err.message || 'Failed to load API keys')
     } finally {
@@ -156,6 +180,7 @@ const ApiKeys = () => {
       // What was saved, so a Save that did not touch the data source never changes it
       savedProvider: apiKey.provider,
       product: apiKey.product || 'rc',
+      chassisProvider: apiKey.chassisProvider || '',
       website: apiKey.website || '',
       note: apiKey.note || ''
     })
@@ -172,6 +197,7 @@ const ApiKeys = () => {
       const { _id, product, savedProvider, ...body } = editing
       // Only send the data source when the admin picked a different one
       if (product === 'chassis' || body.provider === selectableProvider(savedProvider)) delete body.provider
+      if (product !== 'chassis') delete body.chassisProvider
       const res = await fetch(`${BACKEND_URL}/api/admin/api-keys/${_id}`, {
         method: 'PATCH',
         credentials: 'include',
@@ -369,9 +395,17 @@ const ApiKeys = () => {
                             {k.name}
                           </Link>
                           {k.product === 'chassis' && (
-                            <span className='ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border bg-violet-50 text-violet-700 border-violet-200'>
-                              Chassis to RC
-                            </span>
+                            <>
+                              <span className='ml-1.5 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border bg-violet-50 text-violet-700 border-violet-200'>
+                                Chassis to RC
+                              </span>
+                              <span
+                                title={k.chassisProvider ? undefined : 'Server default'}
+                                className={`ml-1 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${chassisProviderOption(k.chassisProvider, chassisDefault).tag}`}
+                              >
+                                {chassisProviderOption(k.chassisProvider, chassisDefault).short}
+                              </span>
+                            </>
                           )}
                           {/* Every Vehicle RC key shows its data source, API 7 included (a key saved without one uses API 7) */}
                           {k.product !== 'chassis' && (
@@ -496,9 +530,11 @@ const ApiKeys = () => {
                 </select>
               </div>
               {editing.product === 'chassis' ? (
-                <p className='text-xs text-violet-700 bg-violet-50 border border-violet-200 rounded-lg p-2.5'>
-                  Chassis to RC key: calls go to <code>/api/v1/chassis-info</code> and use the Chassis to RC API.
-                </p>
+                <ChassisSourceSelect
+                  value={editing.chassisProvider}
+                  onChange={(v) => setEditing((f) => ({ ...f, chassisProvider: v }))}
+                  serverDefault={chassisDefault}
+                />
               ) : (
               <div>
                 <label className={labelClass}>Vehicle data source</label>
@@ -648,6 +684,13 @@ const ApiKeys = () => {
                   ))}
                 </select>
               </div>
+              {createForm.product === 'chassis' && (
+                <ChassisSourceSelect
+                  value={createForm.chassisProvider}
+                  onChange={(v) => setCreateForm((f) => ({ ...f, chassisProvider: v }))}
+                  serverDefault={chassisDefault}
+                />
+              )}
               {createForm.product !== 'chassis' && (
               <div>
                 <label className={labelClass}>Vehicle data source</label>

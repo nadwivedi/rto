@@ -332,10 +332,20 @@ const cleanChassisNumber = (raw) => String(raw || '').replace(/[^A-Za-z0-9]/g, '
 // Engine numbers are cleaned the same way
 const cleanEngineNumber = cleanChassisNumber
 
-// Which API serves Chassis to RC: PeriOne (API 4, needs the engine number too) unless
-// CHASSIS_PROVIDER=api3 picks ParzivalHub (chassis number only)
-const chassisProvider = () => (String(process.env.CHASSIS_PROVIDER || '').trim().toLowerCase() === 'api3' ? 'api3' : 'api4')
-const chassisNeedsEngine = () => chassisProvider() === 'api4'
+// The APIs that can serve Chassis to RC. Only PeriOne (API 4) needs the engine number too.
+const CHASSIS_PROVIDERS = {
+  api1: 'API 1 – Nikhil API (chassis only)',
+  api3: 'API 3 – ParzivalHub (chassis only)',
+  api4: 'API 4 – PeriOne (chassis + engine)'
+}
+// Which API serves Chassis to RC: `chosen` (an API key's own choice, ApiKey.chassisProvider) when it is one
+// of CHASSIS_PROVIDERS, otherwise CHASSIS_PROVIDER from .env (api1 / api3), otherwise PeriOne (API 4)
+const chassisProvider = (chosen) => {
+  if (CHASSIS_PROVIDERS[chosen]) return chosen
+  const env = String(process.env.CHASSIS_PROVIDER || '').trim().toLowerCase()
+  return CHASSIS_PROVIDERS[env] ? env : 'api4'
+}
+const chassisNeedsEngine = (chosen) => chassisProvider(chosen) === 'api4'
 
 // Other names the registration / chassis number may come under, if not the rc-details ones
 const CHASSIS_REGN_ALIASES = ['vehicle_number', 'rc_number', 'registration_no', 'regn_no', 'reg_no', 'regno']
@@ -389,11 +399,33 @@ const fetchChassisFromApi3 = async (chassisNumber, { userId } = {}) => {
 }
 
 /**
- * The admin panel's own chassis search: one ParzivalHub call (never retried, each vehicle found is paid)
- * with the reply text exactly as sent. Returns { result: 'found' | 'not_found' | 'failed', message,
- * registrationNumber, ownerName, charged, statusCode, replyText }; throws only when the key is not set up.
+ * The admin panel's own chassis search: one call (never retried) to the Nikhil API (provider 'api1', uses
+ * one call of its limit) or ParzivalHub ('api3', each vehicle found is paid) with the reply text exactly as
+ * sent. Returns { provider, result: 'found' | 'not_found' | 'failed', message, registrationNumber, ownerName,
+ * charged, usage, statusCode, replyText }; throws only when the ParzivalHub key is not set up.
  */
-const searchChassisRaw = async (chassisNumber) => {
+const searchChassisRaw = async (chassisNumber, { provider = 'api1' } = {}) => {
+  if (provider === 'api1') return { provider, ...(await searchChassisRawApi1(chassisNumber)) }
+  return { provider: 'api3', ...(await searchChassisRawApi3(chassisNumber)) }
+}
+
+const searchChassisRawApi1 = async (chassisNumber) => {
+  let response
+  try {
+    response = await getApi1Chassis(chassisNumber)
+  } catch (err) {
+    console.error('Admin chassis search: no answer from the Nikhil API:', err.message)
+    return { result: 'failed', message: `No answer from the Nikhil API (${err.code || err.message}). Please try again.` }
+  }
+  const replyText = String(response.data ?? '')
+  const reply = readApi1ChassisReply(chassisNumber, response.status, replyText)
+  await recordApi1Usage(reply.raw?._usage, { vehicleNumber: chassisNumber, api: 'chassis' })
+  const base = { statusCode: response.status, replyText, usage: reply.usage || undefined }
+  if (reply.result !== 'found') return { ...base, result: reply.result, message: reply.message }
+  return { ...base, result: 'found', registrationNumber: reply.data.REGN_NO, ownerName: reply.data.OWNER_NAME }
+}
+
+const searchChassisRawApi3 = async (chassisNumber) => {
   const apiKey = process.env.PARZIVAL_API_KEY
   if (!apiKey) throw new Error('API 3 is not set up (PARZIVAL_API_KEY)')
 
@@ -1349,7 +1381,6 @@ const fetchFromApi10 = async (vehicleNumber) => {
 // ('Chhattisgarh', 'Korba DTO'): turned into the format the other APIs send ('28-Nov-2025', 'CG', '12').
 const API1_URL = 'https://openxx.online/rtosathi/api.php'
 const API1_KEY = 'xxnxxxxx8000'
-const API1_USAGE_PROVIDER = 'nikhilapi1'
 const API1_LOW_CALLS = 5
 const API1_ACCOUNT_ERROR = /key|limit|quota|exhaust|expired|block|suspend|unauthori[sz]ed|forbidden|plan|recharge|balance|credit/i
 
@@ -1382,8 +1413,17 @@ const mapApi1Fields = (raw, vehicleNumber) => {
   return data
 }
 
+// The two Nikhil APIs (vehicle number, chassis number) each have their own limit, kept in their own row
+const API1_USAGE = {
+  rc: { provider: 'nikhilapi1', alertKey: 'api1:low-balance', name: 'API 1 (Nikhil API)' },
+  chassis: { provider: 'nikhilapi1chassis', alertKey: 'api1chassis:low-balance', name: 'Chassis to RC (Nikhil API)' }
+}
+const API1_USAGE_PROVIDER = API1_USAGE.rc.provider
+const API1_CHASSIS_USAGE_PROVIDER = API1_USAGE.chassis.provider
+
 // Every reply has _usage.remaining; keep it for the admin panel and alert when it runs low. Never throws.
-const recordApi1Usage = async (usage, { vehicleNumber, userId } = {}) => {
+const recordApi1Usage = async (usage, { vehicleNumber, userId, api = 'rc' } = {}) => {
+  const which = API1_USAGE[api] || API1_USAGE.rc
   const remaining = toNumber(usage?.remaining)
   if (remaining === undefined) return
   const snapshot = { checkedAt: new Date(), remaining }
@@ -1394,23 +1434,23 @@ const recordApi1Usage = async (usage, { vehicleNumber, userId } = {}) => {
   if (vehicleNumber) snapshot.lastVehicleNumber = vehicleNumber
   if (userId) snapshot.lastUserId = userId
   try {
-    await ApiUsage.findOneAndUpdate({ provider: API1_USAGE_PROVIDER }, { $set: snapshot }, { upsert: true, setDefaultsOnInsert: true })
+    await ApiUsage.findOneAndUpdate({ provider: which.provider }, { $set: snapshot }, { upsert: true, setDefaultsOnInsert: true })
   } catch (err) {
     console.error('Failed to record API 1 usage:', err.message)
   }
   if (remaining <= API1_LOW_CALLS) {
     await raiseAlert({
-      key: 'api1:low-balance',
+      key: which.alertKey,
       severity: remaining <= 0 ? 'critical' : 'warning',
       source: 'api1',
       code: 'LOW_BALANCE',
-      title: remaining <= 0 ? 'API 1 (Nikhil API): no calls left' : 'API 1 (Nikhil API): calls running low',
-      message: `${remaining} call${remaining === 1 ? '' : 's'} left${limit !== undefined ? ` of ${limit}` : ''} on the Nikhil API (API 1). Get the limit raised before searches start failing.`,
+      title: remaining <= 0 ? `${which.name}: no calls left` : `${which.name}: calls running low`,
+      message: `${remaining} call${remaining === 1 ? '' : 's'} left${limit !== undefined ? ` of ${limit}` : ''} on the ${which.name}. Get the limit raised before searches start failing.`,
       vehicleNumber,
       userId
     })
   } else {
-    await autoResolveAlerts('api1:low-balance')
+    await autoResolveAlerts(which.alertKey)
   }
 }
 
@@ -1471,6 +1511,76 @@ const fetchFromApi1 = async (vehicleNumber, { userId } = {}) => {
   }
   if (!data.REGN_NO) data.REGN_NO = vehicleNumber
   return { found: true, data: toApi1Reply(data), charged: null }
+}
+
+// API 1 Chassis -> RC (Nikhil API, openxx.online/rtosathi1): GET api.php?key=<key>&chassis=<chassis no>.
+// The URL and key are fixed here (not in .env). Same reply as the vehicle number API above: our own fields
+// (REGN_NO, OWNER_NAME, CHASI_NO, ...) with dates as DD-MM-YYYY, plus _usage: { total_limit, used, remaining }
+// (its own limit, separate from the vehicle number API's). No engine number is needed.
+const API1_CHASSIS_URL = 'https://openxx.online/rtosathi1/api.php'
+const API1_CHASSIS_KEY = 'xxnxxxxx80000'
+
+// One call, the reply kept as text exactly as sent. Throws only when there is no answer at all.
+const getApi1Chassis = (chassisNumber) =>
+  axios.get(API1_CHASSIS_URL, {
+    params: { key: API1_CHASSIS_KEY, chassis: chassisNumber },
+    timeout: 45000,
+    validateStatus: () => true,
+    responseType: 'text',
+    transformResponse: [(text) => text],
+    headers: { Accept: 'application/json' }
+  })
+
+/**
+ * Reads a Nikhil chassis reply: { result: 'found' | 'not_found' | 'failed', message, data (our reply
+ * format, when found), raw (the parsed JSON or null), usage ({ totalLimit, used, remaining } or null) }
+ */
+const readApi1ChassisReply = (chassisNumber, status, text) => {
+  let raw = null
+  try {
+    raw = JSON.parse(text)
+  } catch { /* not JSON, e.g. a PHP error page */ }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { result: 'failed', raw: null, usage: null, message: `Nikhil API sent a reply that is not JSON (HTTP ${status})` }
+  }
+  const u = raw._usage && typeof raw._usage === 'object' ? raw._usage : null
+  const usage = u ? { totalLimit: toNumber(u.total_limit), used: toNumber(u.used), remaining: toNumber(u.remaining) } : null
+
+  // No REGN_NO at all: an error about our key / limit ({ error: '...' }), unless it says "not found"
+  if (raw.REGN_NO === undefined) {
+    const message = String(raw.error || raw.message || raw.status || '').trim()
+    if (/not.?found|no record|no data/i.test(message) && !API1_ACCOUNT_ERROR.test(message)) {
+      return { result: 'not_found', raw, usage, message: CHASSIS_NOT_FOUND }
+    }
+    return { result: 'failed', raw, usage, message: message || `Nikhil API answered HTTP ${status} without vehicle details` }
+  }
+  const data = mapApi1Fields(raw, '')
+  if (!hasVehicleDetails(data)) {
+    const invalid = /invalid/i.test(String(raw.REGN_NO))
+    return { result: 'not_found', raw, usage, message: invalid ? 'Invalid chassis number. Please check the chassis number.' : CHASSIS_NOT_FOUND }
+  }
+  if (!isReal(data.CHASI_NO)) data.CHASI_NO = chassisNumber
+  return { result: 'found', raw, usage, data: toApi1Reply(data) }
+}
+
+const fetchChassisFromApi1 = async (chassisNumber, { userId } = {}) => {
+  let response
+  try {
+    response = await getApi1Chassis(chassisNumber)
+  } catch (err) {
+    console.error(`[Chassis to RC API 1] ${chassisNumber} FAILED: ${err.code || ''} ${err.message}`.trim())
+    throw err
+  }
+  const reply = readApi1ChassisReply(chassisNumber, response.status, String(response.data ?? ''))
+  await recordApi1Usage(reply.raw?._usage, { vehicleNumber: chassisNumber, userId, api: 'chassis' })
+
+  if (reply.result === 'failed') {
+    console.error(`[Chassis to RC API 1] ${chassisNumber}: HTTP ${response.status} ${replyLog(reply.raw || response.data)}`)
+    const code = reply.usage?.remaining !== undefined && reply.usage.remaining <= 0 ? 'DAILY_LIMIT_REACHED' : `HTTP_${response.status}`
+    throw new ProviderError(`Chassis to RC (API 1 Nikhil) refused the request: ${reply.message}`, code)
+  }
+  if (reply.result === 'not_found') return { found: false, charged: null, message: reply.message }
+  return { found: true, data: { chassisNumber, matches: [reply.data] }, charged: null }
 }
 
 // API 5 HSRP: GET /v1/hsrp?number=<no> with the same key. data is
@@ -1556,15 +1666,17 @@ const hsrpLookup = async (vehicleNumber, { userId, via } = {}) => {
  * { found: true, data: { chassisNumber, matches: [record, ...] }, charged } or { found: false, message, charged };
  * when the provider fails an error with `providerUnavailable: true` and a message safe to show users is thrown.
  */
-const fetchChassisInfo = (chassisNumber, { userId, staffId, via, engineNumber } = {}) =>
-  withLogContext({ chassisNumber, userId, staffId, via }, () => chassisLookup(chassisNumber, { userId, via, engineNumber }))
+const fetchChassisInfo = (chassisNumber, { userId, staffId, via, engineNumber, provider } = {}) =>
+  withLogContext({ chassisNumber, userId, staffId, via }, () => chassisLookup(chassisNumber, { userId, via, engineNumber, provider }))
 
-const chassisLookup = async (chassisNumber, { userId, via, engineNumber } = {}) => {
-  const provider = chassisProvider()
+const chassisLookup = async (chassisNumber, { userId, via, engineNumber, provider: chosen } = {}) => {
+  const provider = chassisProvider(chosen)
   try {
-    const result = provider === 'api3'
-      ? await fetchChassisFromApi3(chassisNumber, { userId })
-      : await fetchChassisFromApi4(chassisNumber, engineNumber)
+    const result = provider === 'api1'
+      ? await fetchChassisFromApi1(chassisNumber, { userId })
+      : provider === 'api3'
+        ? await fetchChassisFromApi3(chassisNumber, { userId })
+        : await fetchChassisFromApi4(chassisNumber, engineNumber)
     await autoResolveAlerts(`${provider}chassis:error:`)
     return { ...result, provider }
   } catch (err) {
@@ -1576,7 +1688,7 @@ const chassisLookup = async (chassisNumber, { userId, via, engineNumber } = {}) 
       source: provider,
       code,
       title: (ALERT_TITLES[code] || ((n) => (err.providerCode ? `${n} refused the request (${code})` : `${n} is not responding`)))(
-        provider === 'api3' ? 'Chassis to RC (API 3)' : 'Chassis to RC (API 4 PeriOne)'
+        provider === 'api1' ? 'Chassis to RC (API 1 Nikhil)' : provider === 'api3' ? 'Chassis to RC (API 3)' : 'Chassis to RC (API 4 PeriOne)'
       ),
       message: String(err.message || '').slice(0, 500),
       vehicleNumber: chassisNumber,
@@ -1726,4 +1838,4 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, API1_USAGE_PROVIDER, mapApi1Fields, COMBINED, mapApi7Fields, mapRcFields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, CHASSIS_PROVIDERS, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, API1_USAGE_PROVIDER, API1_CHASSIS_USAGE_PROVIDER, mapApi1Fields, COMBINED, mapApi7Fields, mapRcFields, API9_FIELDS, API9_RTO_KEYS }

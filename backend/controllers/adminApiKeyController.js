@@ -6,7 +6,7 @@ const ApiKeyCall = require('../models/ApiKeyCall')
 const User = require('../models/User')
 const { logError, getUserFriendlyError, getSimplifiedTimestamp } = require('../utils/errorLogger')
 const { recordActivity } = require('../utils/activityLog')
-const { KEY_PROVIDERS: PROVIDERS, DEFAULT_PROVIDER } = require('../utils/vehicleInfoProvider')
+const { KEY_PROVIDERS: PROVIDERS, DEFAULT_PROVIDER, CHASSIS_PROVIDERS, chassisProvider: chassisProviderOf } = require('../utils/vehicleInfoProvider')
 
 const IST = 'Asia/Kolkata'
 
@@ -45,7 +45,7 @@ const shiftDate = (iso, days) => {
 
 const isDateKey = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '')
 
-// What a key opens: Vehicle RC (/api/v1/vehicle-info) or Chassis to RC (/api/v1/chassis-info)
+// What a key opens: Vehicle RC (/api/v1/vehicle-info) or Chassis to RC (/api/v1/chassis-to-vehicle)
 const KEY_PRODUCTS = { rc: 'Vehicle RC', chassis: 'Chassis to RC' }
 const isChassisKey = (key) => key.product === 'chassis'
 
@@ -147,7 +147,8 @@ exports.getApiKeys = async (req, res) => {
       { keys: 0, chassisKeys: 0, active: 0, soldQty: 0, soldAmount: 0, pendingAmount: 0, used: 0, callsToday: 0, api1: 0, api3: 0, api4: 0, api7: 0, api47: 0, api8: 0, api9: 0, api10: 0, api107: 0 }
     )
 
-    res.json({ success: true, data, totals })
+    // chassisDefault: the Chassis to RC API used by chassis keys with none of their own (CHASSIS_PROVIDER)
+    res.json({ success: true, data, totals, chassisDefault: chassisProviderOf() })
   } catch (error) {
     sendError(res, req, error)
   }
@@ -155,7 +156,7 @@ exports.getApiKeys = async (req, res) => {
 
 exports.createApiKey = async (req, res) => {
   try {
-    const { name, userId, note, provider, website, contactMobile, contactEmail, product } = req.body || {}
+    const { name, userId, note, provider, website, contactMobile, contactEmail, product, chassisProvider } = req.body || {}
     if (!name || !String(name).trim()) return badRequest(res, 'Please enter a name for this API key')
     if (product !== undefined && !KEY_PRODUCTS[product]) return badRequest(res, 'Please choose Vehicle RC or Chassis to RC')
     const mobile = readMobile(contactMobile)
@@ -163,6 +164,8 @@ exports.createApiKey = async (req, res) => {
     const email = readEmail(contactEmail)
     if (email.error) return badRequest(res, email.error)
     if (provider !== undefined && !PROVIDERS[provider]) return badRequest(res, 'Please choose one of the vehicle info APIs')
+    // '' or not sent: the server's default Chassis to RC API
+    if (chassisProvider && !CHASSIS_PROVIDERS[chassisProvider]) return badRequest(res, 'Please choose one of the Chassis to RC APIs')
 
     const link = await readUserId(userId)
     if (link.error) return badRequest(res, link.error)
@@ -173,6 +176,7 @@ exports.createApiKey = async (req, res) => {
       product: product || 'rc',
       userId: link.userId || undefined,
       provider: provider || DEFAULT_PROVIDER,
+      chassisProvider: product === 'chassis' && chassisProvider ? chassisProvider : undefined,
       contactMobile: mobile.value,
       contactEmail: email.value || undefined,
       website: website && String(website).trim() ? String(website).trim() : undefined,
@@ -236,7 +240,7 @@ exports.updateApiKey = async (req, res) => {
     const apiKey = await ApiKey.findById(req.params.id)
     if (!apiKey) return notFound(res)
 
-    const { name, userId, note, active, provider, website, contactMobile, contactEmail } = req.body || {}
+    const { name, userId, note, active, provider, website, contactMobile, contactEmail, chassisProvider } = req.body || {}
     const changes = []
 
     if (name !== undefined) {
@@ -257,6 +261,15 @@ exports.updateApiKey = async (req, res) => {
       const current = PROVIDERS[apiKey.provider] ? apiKey.provider : DEFAULT_PROVIDER
       if (current !== provider) changes.push({ field: 'Vehicle data source', from: PROVIDERS[current], to: PROVIDERS[provider] })
       apiKey.provider = provider
+    }
+    // Chassis keys: '' goes back to the server's default Chassis to RC API
+    if (chassisProvider !== undefined && apiKey.product === 'chassis') {
+      if (chassisProvider && !CHASSIS_PROVIDERS[chassisProvider]) return badRequest(res, 'Please choose one of the Chassis to RC APIs')
+      const label = (value) => (value ? CHASSIS_PROVIDERS[value] : `Default (${CHASSIS_PROVIDERS[chassisProviderOf()]})`)
+      if ((apiKey.chassisProvider || '') !== (chassisProvider || '')) {
+        changes.push({ field: 'Chassis data source', from: label(apiKey.chassisProvider), to: label(chassisProvider) })
+      }
+      apiKey.chassisProvider = chassisProvider || undefined
     }
     if (contactMobile !== undefined) {
       const mobile = readMobile(contactMobile)
@@ -383,6 +396,8 @@ exports.getApiKey = async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) return badRequest(res, 'Invalid API key')
     const apiKey = await ApiKey.findById(req.params.id).populate('userId', 'name mobile1').lean()
     if (!apiKey) return notFound(res)
+    // Chassis keys: the Chassis to RC API their calls actually go to (their own, or the server's default)
+    if (apiKey.product === 'chassis') apiKey.chassisSource = chassisProviderOf(apiKey.chassisProvider)
 
     const today = todayIST()
     const to = isDateKey(req.query.to) ? req.query.to : today
