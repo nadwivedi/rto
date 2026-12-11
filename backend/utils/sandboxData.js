@@ -1,0 +1,34 @@
+// Sample replies for API console sandbox keys: the real reply format, made-up data, no real lookup.
+// Test numbers that answer "not found": vehicle CG00NF0000, chassis NOTFOUND00000.
+const SANDBOX_NOT_FOUND = { rc: 'CG00NF0000', chassis: 'NOTFOUND00000' }
+
+const BASE = {
+  REGN_NO: 'CG04AB1234', REGN_DT: '15-Jun-2019', REGN_UPTO: '14-Jun-2034', OWNER_NAME: 'SANDBOX TEST OWNER',
+  F_NAME: 'SANDBOX TEST FATHER', STATE_CD: 'CG', RTO_CD: '04', PRESENT_ADDRESS: 'H NO 1, TEST NAGAR, RAIPUR, CHHATTISGARH 492001',
+  PERMANENT_ADDRESS: 'H NO 1, TEST NAGAR, RAIPUR, CHHATTISGARH 492001', MOBILE_NO: '9999999999',
+  CHASI_NO: 'MA3EWDE1S00123456', ENG_NO: 'K12MN1234567', MAKER_DESC: 'MARUTI SUZUKI INDIA LTD', MAKER_MODEL: 'SWIFT VXI',
+  BODY_TYPE_DESC: 'SALOON', FUEL_DESC: 'PETROL', COLOR: 'PEARL WHITE', FIT_UPTO: '14-Jun-2034',
+  INSURANCE_COMP: 'SANDBOX GENERAL INSURANCE CO LTD', INSURANCE_UPTO: '11-Jun-2027', MANU_MONTH_YR: '05/2019',
+  POLICY_NO: 'SBX0000000001', PUC_UPTO: '20-Jan-2027', INS_POLICY_NO: 'SBX0000000001', FINANCER_DETAILS: 'NA',
+  PERMIT_NO: 'NA', PERMIT_ISSUE_DATE: 'NA', PERMIT_TYPE: 'NA', PERMIT_CATEGORY: 'NA', PERMIT_VALID_FROM: 'NA',
+  PERMIT_VALID_UPTO: 'NA', PERMIT_ISSUING_AUTHORITY: 'NA', RC_NP_NO: 'NA', REGISTERED_AT: 'RAIPUR RTO, CHHATTISGARH',
+  STATUS_AS_ON: '11-Dec-2026', PUCC_UPTO: '20-Jan-2027', PUCC_NO: 'CG00400010000001', STATUS: 'ACTIVE',
+  VEHICLE_SURRENDERED_TO_DEALER: 'NA', CURRENTADD_STATENAME: 'Chhattisgarh', CURRENTADD_DISTRICTCODE: 'NA',
+  CURRENTADD_PINCODE: '492001', VEHICLE_CLASS: 'Motor Car(LMV)', VEHICLE_CATEGORY: 'LMV', SEATING_CAPACITY: '5',
+  SLEEPER_CAPACITY: '0', STANDING_CAPACITY: '0', OWNER_SERIAL_NO: '1', UNLADEN_WEIGHT: '875', LADEN_WEIGHT: '1290',
+  WHEELBASE: '2450', NO_OF_CYLINDERS: '4', CUBIC_CAPACITY: '1197', FUEL_NORMS: 'BHARAT STAGE IV', TAX_UPTO: 'LTT',
+  BLACKLIST_STATUS: 'NA', NOC_DETAILS: 'NA', IS_COMMERCIAL: 'FALSE', PURCHASE_DT: 'NA', SALE_AMT: 'NA',
+  VEHICLE_AGE: 'NA', CLAIM_MADE: 'NA', PREV_NCB: 'NA', RTO_ADDRESS: 'NA', RTO_PHONE: 'NA', RTO_CITY: 'NA',
+  RTO_WEBSITE: 'NA', INSURANCE_STATUS: 'NA', OWNERSHIP_CHANGE: 'NA'
+}
+
+// The vehicle asked for: the sample record with its own vehicle number (state / RTO code from it)
+const sandboxVehicle = (vehicleNumber) => {
+  const m = String(vehicleNumber).match(/^([A-Z]{2})(\d{1,2})/)
+  return { ...BASE, REGN_NO: vehicleNumber, ...(m ? { STATE_CD: m[1], RTO_CD: m[2] } : {}) }
+}
+
+// The vehicle for a chassis number: the sample record with that chassis number
+const sandboxChassis = (chassisNumber, engineNumber) => ({ ...BASE, CHASI_NO: chassisNumber, ...(engineNumber ? { ENG_NO: engineNumber } : {}) })
+
+module.exports = { SANDBOX_NOT_FOUND, sandboxVehicle, sandboxChassis }

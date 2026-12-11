@@ -413,6 +413,15 @@ const ApiKeys = () => {
                               {providerOption(k.provider).short}
                             </span>
                           )}
+                          {k.consoleUserId && (
+                            <Link
+                              to={`/console-users/${k.consoleUserId._id}`}
+                              title='API console key: paid from the console balance, not the call limit'
+                              className='ml-1 inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border bg-amber-50 text-amber-700 border-amber-200'
+                            >
+                              Console
+                            </Link>
+                          )}
                           <div className='text-gray-400'>
                             {k.userId ? `${k.userId.name} · ${k.userId.mobile1}` : 'No user linked'}{' '}
                             <span className={`font-semibold ${k.active ? 'text-emerald-600' : 'text-red-500'}`}>({k.active ? 'Active' : 'Inactive'})</span>

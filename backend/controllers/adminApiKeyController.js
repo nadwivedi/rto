@@ -85,7 +85,8 @@ exports.getApiKeys = async (req, res) => {
   try {
     const today = todayIST()
     const [keys, sales, calls] = await Promise.all([
-      ApiKey.find({}).populate('userId', 'name mobile1').sort({ active: -1, createdAt: -1 }).lean(),
+      // API console sandbox keys are only on the Console Users page
+      ApiKey.find({ sandbox: { $ne: true } }).populate('userId', 'name mobile1').populate('consoleUserId', 'name email').sort({ active: -1, createdAt: -1 }).lean(),
       ApiKeySale.aggregate([
         { $group: { _id: '$apiKeyId', quantity: { $sum: '$quantity' }, amount: { $sum: '$amount' }, paid: { $sum: PAID_EXPR } } }
       ]),

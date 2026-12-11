@@ -2,7 +2,7 @@
 # Pulls the latest code and updates the live server. Started by the Deploy button in the admin panel.
 #
 #   deploy.sh <target> <install>
-#     target:  all | frontend | admin | webpage | backend
+#     target:  all | frontend | admin | webpage | console | backend
 #     install: 1 = run "npm install" before building (after package.json changes), 0 = skip it
 #
 # The sites are built into dist-next and only swapped in when the build works, so a failed build
@@ -60,7 +60,7 @@ step() { echo; echo "▶ $*"; }
 write_state running
 
 case "$TARGET" in
-  all|frontend|admin|webpage|backend) ;;
+  all|frontend|admin|webpage|console|backend) ;;
   *) echo "Unknown target: $TARGET"; finish failed ;;
 esac
 
@@ -105,7 +105,7 @@ build_site() {
 
 FAILED=0
 BUILT=0
-for site in frontend admin webpage; do
+for site in frontend admin webpage console; do
   if [ "$TARGET" = "all" ] || [ "$TARGET" = "$site" ]; then
     if build_site "$site"; then BUILT=1; else echo "Build of $site failed — the live $site was not changed."; FAILED=1; fi
   fi

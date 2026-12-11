@@ -20,10 +20,13 @@ const allowedOrigins = [
   'https://rtosarthi.com',
   'https://www.rtosarthi.com',
   'https://app.rtosarthi.com',
+  // API console: developers' sandbox / keys / calls
+  'https://apiconsole.rtosarthi.com',
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:5175',
-  'http://localhost:5177'
+  'http://localhost:5177',
+  'http://localhost:5178'
 ]
 
 app.use(cors({
@@ -176,6 +179,7 @@ app.use('/api/admin/alerts', adminAlertsRoutes)
 app.use('/api/admin/logs', adminLogsRoutes)
 app.use('/api/admin/searches', adminSearchesRoutes)
 app.use('/api/admin/chassis-search', adminChassisSearchRoutes)
+app.use('/api/admin/console-users', require('./routes/adminConsoleUsers'))
 app.use('/api/admin/export', exportRoutes)
 app.use('/api/admin/blogs', blogRoutes)
 
@@ -232,6 +236,8 @@ app.use('/api/sarthi-dashboard', userAuth, sarthiDashboardRoutes)
 app.use('/api/blogs', publicBlogRoutes)
 // Vehicle info API for customers with an API key
 app.use('/api/v1', publicVehicleApiRoutes)
+// API console (apiconsole.rtosarthi.com): its own login, separate from app users and admins
+app.use('/api/console', require('./routes/console'))
 
 // Root route
 app.get('/', (req, res) => {

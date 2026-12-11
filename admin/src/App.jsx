@@ -16,6 +16,8 @@ import Logs from './pages/Logs';
 import ApiSearches from './pages/ApiSearches';
 import ApiReport from './pages/ApiReport';
 import ChassisSearch from './pages/ChassisSearch';
+import ConsoleUsers from './pages/ConsoleUsers';
+import ConsoleUserDetail from './pages/ConsoleUserDetail';
 import Login from './pages/Login';
 import ProtectedRoute from './components/ProtectedRoute';
 import ActivityShortcut from './components/ActivityShortcut';
@@ -113,6 +115,22 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ApiKeys />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/console-users"
+                element={
+                  <ProtectedRoute>
+                    <ConsoleUsers />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/console-users/:id"
+                element={
+                  <ProtectedRoute>
+                    <ConsoleUserDetail />
                   </ProtectedRoute>
                 }
               />

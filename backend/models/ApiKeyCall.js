@@ -51,6 +51,26 @@ const apiKeyCallSchema = new mongoose.Schema(
     providerRemaining: {
       type: Number
     },
+    // Every call's own id, sent back in the reply (transactionId) and shown in the API console
+    transactionId: {
+      type: String,
+      trim: true
+    },
+    // Console keys: the user who owns the key, ₹ taken from their balance for this call (0 when not
+    // charged), and their balance (or sandbox credits, on a sandbox key) right after it
+    consoleUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ConsoleUser'
+    },
+    charge: {
+      type: Number
+    },
+    balanceAfter: {
+      type: Number
+    },
+    sandbox: {
+      type: Boolean
+    },
     // HTTP status sent to the caller
     statusCode: {
       type: Number
@@ -111,6 +131,8 @@ apiKeyCallSchema.index({ apiKeyId: 1, createdAt: -1 })
 apiKeyCallSchema.index({ apiKeyId: 1, date: 1 })
 apiKeyCallSchema.index({ apiKeyId: 1, vehicleNumber: 1 })
 apiKeyCallSchema.index({ apiKeyId: 1, chassisNumber: 1 })
+apiKeyCallSchema.index({ consoleUserId: 1, createdAt: -1 })
+apiKeyCallSchema.index({ transactionId: 1 }, { sparse: true })
 // Day-wise usage across all keys (admin API Usage)
 apiKeyCallSchema.index({ date: 1 })
 

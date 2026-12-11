@@ -19,6 +19,7 @@ const TARGETS = {
   frontend: 'App (frontend)',
   admin: 'Admin panel',
   webpage: 'Website',
+  console: 'API console',
   backend: 'Backend'
 }
 

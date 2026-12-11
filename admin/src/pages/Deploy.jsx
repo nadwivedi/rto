@@ -37,10 +37,11 @@ const Spinner = ({ className = 'w-4 h-4' }) => (
 
 // What each button updates and how
 const TARGET_CARDS = [
-  { key: 'all', icon: 'rocket', title: 'Everything', hint: 'Pull, build app + admin + website, restart nginx and backend' },
+  { key: 'all', icon: 'rocket', title: 'Everything', hint: 'Pull, build app + admin + website + API console, restart nginx and backend' },
   { key: 'frontend', icon: 'phone', title: 'App (frontend)', hint: 'Pull, build app.rtosarthi.com, restart nginx' },
   { key: 'admin', icon: 'layout', title: 'Admin panel', hint: 'Pull, build this admin panel, restart nginx' },
   { key: 'webpage', icon: 'globe', title: 'Website', hint: 'Pull, build rtosarthi.com, restart nginx' },
+  { key: 'console', icon: 'globe', title: 'API console', hint: 'Pull, build apiconsole.rtosarthi.com, restart nginx' },
   { key: 'backend', icon: 'server', title: 'Backend', hint: 'Pull and pm2 restart the API' }
 ]
 

@@ -58,6 +58,18 @@ const apiKeySchema = new mongoose.Schema(
       type: String,
       enum: ['api1', 'api3', 'api4']
     },
+    // API console (apiconsole.rtosarthi.com): the console user who owns this key. Their live keys are
+    // paid from the user's balance at their rate (ConsoleUser.rates), not from callLimit.
+    consoleUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ConsoleUser',
+      index: true
+    },
+    // Console sandbox key: answers with sample data (no real lookup), using the user's sandbox credits
+    sandbox: {
+      type: Boolean,
+      default: false
+    },
     // Switched off keys are refused without calling the provider
     active: {
       type: Boolean,
