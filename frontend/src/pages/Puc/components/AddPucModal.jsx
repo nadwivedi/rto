@@ -91,39 +91,6 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
     }
   }, [isOpen, prefilledVehicleNumber, prefilledOwnerName, prefilledMobileNumber])
 
-  // Calculate valid to date (6 months from valid from for PUC)
-  useEffect(() => {
-    if (isOcrUpdate.current) return
-
-    if (formData.validFrom) {
-      const parts = formData.validFrom.split(/[/-]/)
-      if (parts.length === 3) {
-        const day = parseInt(parts[0], 10)
-        const month = parseInt(parts[1], 10) - 1
-        const year = parseInt(parts[2], 10)
-
-        if (!isNaN(day) && !isNaN(month) && !isNaN(year) && year > 1900) {
-          const validFromDate = new Date(year, month, day)
-
-          if (!isNaN(validFromDate.getTime())) {
-            const validToDate = new Date(validFromDate)
-            validToDate.setMonth(validToDate.getMonth() + 6) // PUC is valid for 6 months
-            validToDate.setDate(validToDate.getDate() - 1)
-
-            const newDay = String(validToDate.getDate()).padStart(2, '0')
-            const newMonth = String(validToDate.getMonth() + 1).padStart(2, '0')
-            const newYear = validToDate.getFullYear()
-
-            setFormData(prev => ({
-              ...prev,
-              validTo: `${newDay}-${newMonth}-${newYear}`
-            }))
-          }
-        }
-      }
-    }
-  }, [formData.validFrom])
-
   // Fetch vehicle details when registration number is entered
   useEffect(() => {
     const fetchVehicleDetails = async () => {
@@ -899,10 +866,10 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                   />
                 </div>
 
-                {/* Valid To (Auto-calculated) */}
+                {/* Valid To */}
                 <div>
                   <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
-                    Valid To <span className='text-xs text-blue-500'>(Auto-calculated - 6 Months)</span>
+                    Valid To
                   </label>
                   <input
                     type='text'
@@ -916,7 +883,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                         e.target.form.querySelector('input[name="totalFee"]')?.focus()
                       }
                     }}
-                    placeholder='DD-MM-YYYY (auto-calculated)'
+                    placeholder='DD-MM-YYYY (e.g., 23-07-2025)'
                     className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
                   />
                 </div>
