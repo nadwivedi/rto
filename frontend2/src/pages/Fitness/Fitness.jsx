@@ -356,7 +356,7 @@ const Fitness = () => {
   return (
     <>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50">
-        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8">
+        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8" style={{ zoom: 0.95 }}>
           {/* Statistics Cards */}
           <div className="mb-2 mt-3">
             <div className="flex items-center gap-3 mb-5">

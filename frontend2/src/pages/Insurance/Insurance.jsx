@@ -708,7 +708,7 @@ const Insurance = () => {
   return (
     <>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50">
-        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8">
+        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8" style={{ zoom: 0.95 }}>
           {/* Statistics Cards */}
           <div className="mb-2 mt-3">
             <div className="flex items-center gap-3 mb-5">
@@ -1276,32 +1276,32 @@ const Insurance = () => {
                 />
 
                 {/* Desktop Table View */}
-                <div className="hidden lg:block overflow-x-auto record-table">
+                <div className="hidden lg:block">
                   <table className="w-full">
                     <thead className={theme.tableHeader}>
                       <tr>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
                           Issue Date
                         </th>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
                           Client Info
                         </th>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
                           Insurance Company
                         </th>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
                           Validity
                         </th>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-purple-900/30">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-purple-900/30">
                           TP Validity
                         </th>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10">
                           Payment
                         </th>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
                           Status
                         </th>
-                        <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
                           Actions
                         </th>
                       </tr>
@@ -1314,7 +1314,7 @@ const Insurance = () => {
                             className="hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50 hover:to-purple-50 transition-all duration-300 group"
                           >
                             {/* Issue Date */}
-                            <td className="px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
                               {insurance.issueDate ? (
                                 <span className="inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-blue-50 text-blue-700 font-semibold border border-blue-200 text-[11px] 2xl:text-[13.8px] whitespace-nowrap">
                                   <svg className="w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1328,7 +1328,7 @@ const Insurance = () => {
                             </td>
 
                             {/* Client Info Column */}
-                            <td className="px-4 2xl:px-6 py-3 2xl:py-5">
+                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
                               <div className='flex flex-col gap-1.5'>
                                 <span className='text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate max-w-[200px] block'>
                                   {insurance.policyHolderName || 'N/A'}
@@ -1366,7 +1366,7 @@ const Insurance = () => {
                             </td>
 
                             {/* Insurance Company Column */}
-                            <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
+                            <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
                               <div className='flex flex-col gap-1'>
                                 <div className='flex items-center gap-1.5'>
                                   <div className='bg-blue-100 p-1 rounded-md'>
@@ -1387,7 +1387,7 @@ const Insurance = () => {
                             </td>
 
                             {/* Validity (Valid From green top / Valid To red bottom) */}
-                            <td className="px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
                               <div className="flex flex-col text-[11px] 2xl:text-[13px]">
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200 whitespace-nowrap">
                                   <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1404,7 +1404,7 @@ const Insurance = () => {
                               </div>
                             </td>
                             {/* TP Validity (purple) */}
-                            <td className="px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
                               {insurance.thirdPartyValidTo ? (
                                 <div className="flex flex-col text-[11px] 2xl:text-[13px]">
                                   <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-purple-50 text-purple-700 font-semibold border border-purple-200 whitespace-nowrap">
@@ -1425,29 +1425,23 @@ const Insurance = () => {
                               )}
                             </td>
                             {/* Payment (Total / Paid / Balance) */}
-                            <td className="px-4 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
-                              <div className="flex items-center justify-center gap-3 2xl:gap-4">
-                                <div className="text-center min-w-[60px]">
-                                  <div className="text-[11px] 2xl:text-sm font-bold text-gray-900">₹{(insurance.totalFee || 0).toLocaleString("en-IN")}</div>
-                                  <div className="text-[9px] 2xl:text-[10px] text-gray-500">Total</div>
+                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
+                              <div className="flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap">
+                                <div className="flex justify-between gap-3">
+                                  <span className="text-gray-500">Total</span>
+                                  <span className="font-bold text-gray-900">₹{(insurance.totalFee || 0).toLocaleString("en-IN")}</span>
                                 </div>
-                                <div className="w-px h-8 bg-gray-200"></div>
-                                <div className="text-center min-w-[60px]">
-                                  <div className="text-[11px] 2xl:text-sm font-bold text-emerald-600">₹{(insurance.paid || 0).toLocaleString("en-IN")}</div>
-                                  <div className="text-[9px] 2xl:text-[10px] text-emerald-600">Paid</div>
+                                <div className="flex justify-between gap-3">
+                                  <span className="text-emerald-600">Paid</span>
+                                  <span className="font-bold text-emerald-600">₹{(insurance.paid || 0).toLocaleString("en-IN")}</span>
                                 </div>
-                                <div className="w-px h-8 bg-gray-200"></div>
-                                <div className="text-center min-w-[60px]">
-                                  <div className={`text-[11px] 2xl:text-sm font-bold ${(insurance.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                                    ₹{(insurance.balance || 0).toLocaleString("en-IN")}
-                                  </div>
-                                  <div className={`text-[9px] 2xl:text-[10px] ${(insurance.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                                    {(insurance.balance || 0) > 0 ? 'Due' : 'Cleared'}
-                                  </div>
+                                <div className="flex justify-between gap-3">
+                                  <span className={(insurance.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
+                                  <span className={`font-bold ${(insurance.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(insurance.balance || 0).toLocaleString("en-IN")}</span>
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 2xl:px-6 py-3 2xl:py-5">
+                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
                               <div className="flex items-center justify-center">
                                 <span
                                   className={`px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${getStatusColor(
@@ -1458,7 +1452,7 @@ const Insurance = () => {
                                 </span>
                               </div>
                             </td>
-                            <td className="px-4 2xl:px-6 py-3 2xl:py-5">
+                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
                               <div className="flex items-center justify-end gap-0.5 2xl:gap-0.5 pr-1">
                                 {/* View Details Button — always visible */}
                                 <button

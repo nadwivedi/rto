@@ -620,7 +620,7 @@ const Puc = () => {
   return (
     <>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50">
-        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8">
+        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8" style={{ zoom: 0.95 }}>
           {/* Statistics Cards */}
           <div className="mb-2 mt-3">
             <div className="flex items-center gap-3 mb-5">
@@ -932,38 +932,26 @@ const Puc = () => {
             />
 
             {/* Desktop Table View */}
-            <div className="hidden lg:block overflow-x-auto record-table">
+            <div className="hidden lg:block">
               <table className="w-full">
                 <thead className={theme.tableHeader}>
                   <tr>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Date
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
-                      Vehicle Number
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                      Vehicle / Owner
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
-                      Owner Name
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                      Validity
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
-                      Valid From
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
+                      Payment
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
-                      Valid To
-                    </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
-                      Total Fee
-                    </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
-                      Paid
-                    </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
-                      Balance
-                    </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Status
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Actions
                     </th>
                   </tr>
@@ -976,7 +964,7 @@ const Puc = () => {
                         className="hover:bg-gradient-to-r hover:from-blue-50/50 hover:via-indigo-50/50 hover:to-purple-50/50 transition-all duration-200 group"
                       >
                         {/* Date */}
-                        <td className="px-4 2xl:px-6 py-3 2xl:py-4">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4">
                           <div className="flex items-center gap-1 text-[11px] 2xl:text-sm font-semibold text-gray-800 whitespace-nowrap">
                             <svg className='w-[14px] h-[14px] 2xl:w-4 2xl:h-4 text-gray-800' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
                               <path strokeLinecap='round' strokeLinejoin='round' d='M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5' />
@@ -984,8 +972,8 @@ const Puc = () => {
                             {record.date || '-'}
                           </div>
                         </td>
-                        {/* Vehicle Number */}
-                        <td className="px-4 2xl:px-6 py-3 2xl:py-4">
+                        {/* Vehicle / Owner / Mobile */}
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4">
                           <div>
                             <div className="flex items-center gap-2 2xl:gap-3">
                               {(() => {
@@ -1031,104 +1019,60 @@ const Puc = () => {
                                 {record.vehicleModel}
                               </div>
                             )}
+                            {record.ownerName && (
+                              <div className="flex items-center mt-0.5 text-[10px] 2xl:text-xs text-gray-600">
+                                <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={1.5} d='M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z' />
+                                </svg>
+                                {record.ownerName}
+                              </div>
+                            )}
+                            <OrderBadge number={record.orderNumber} />
+                            {record.mobileNumber && (
+                              <div className="flex items-center mt-0.5 text-[10px] 2xl:text-xs text-gray-500">
+                                <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                </svg>
+                                {record.mobileNumber}
+                              </div>
+                            )}
                           </div>
                         </td>
 
-                        {/* Owner Name */}
-                        <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
-                          <div className='flex items-center'>
-                            <div className='flex-shrink-0 h-8 w-8 2xl:h-10 2xl:w-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center text-white font-bold shadow-md text-xs 2xl:text-sm'>
-                              {record.ownerName?.charAt(0) || 'O'}
-                            </div>
-                            <div className='ml-2 2xl:ml-4'>
-                              <div className='text-[11px] 2xl:text-sm font-bold text-gray-900'>{record.ownerName || 'N/A'}</div>
-                              <OrderBadge number={record.orderNumber} />
-                              {record.mobileNumber && (
-                                <div className='text-[10px] 2xl:text-xs text-gray-500 flex items-center mt-0.5 2xl:mt-1'>
-                                  <svg className='w-3 h-3 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z' />
-                                  </svg>
-                                  {record.mobileNumber}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Valid From */}
-                        <td className="px-3 2xl:px-4 py-3 2xl:py-5 whitespace-nowrap">
-                          <div className="flex items-center text-[11px] 2xl:text-[13.8px]">
-                            <span className="inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-green-100 text-green-700 font-semibold border border-green-200 whitespace-nowrap">
-                              <svg
-                                className="w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                />
-                              </svg>
-                              {record.validFrom}
+                        {/* Validity: from on top, to below */}
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                          <div className="flex flex-col text-[11px] 2xl:text-[13px]">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200" title="Valid from">
+                              <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
+                              {record.validFrom || '-'}
+                            </span>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-b-lg bg-red-50 text-red-700 font-semibold border border-red-200 -mt-px" title="Valid to">
+                              <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                              {record.validTo || '-'}
                             </span>
                           </div>
                         </td>
 
-                        {/* Valid To */}
-                        <td className="px-3 2xl:px-4 py-3 2xl:py-5 whitespace-nowrap">
-                          <div className="flex items-center text-[11px] 2xl:text-[13.8px]">
-                            <span className="inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-red-100 text-red-700 font-semibold border border-red-200 whitespace-nowrap">
-                              <svg
-                                className="w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                />
-                              </svg>
-                              {record.validTo}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Total Fee */}
-                        <td className="px-4 py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
-                          <div className="text-right">
-                            <div className="text-[11px] 2xl:text-sm font-bold text-gray-900">₹{(record.totalFee || 0).toLocaleString("en-IN")}</div>
-                            <div className="text-[10px] 2xl:text-xs text-gray-500 mt-0.5">Total Amount</div>
-                          </div>
-                        </td>
-
-                        {/* Paid */}
-                        <td className="px-4 py-4 bg-gray-50/50 group-hover:bg-emerald-50/30">
-                          <div className="text-right">
-                            <div className="text-[11px] 2xl:text-sm font-bold text-emerald-600">₹{(record.paid || 0).toLocaleString("en-IN")}</div>
-                            <div className="text-[10px] 2xl:text-xs text-emerald-600 mt-0.5">Paid Amount</div>
-                          </div>
-                        </td>
-
-                        {/* Balance */}
-                        <td className={`px-4 py-4 bg-gray-50/50 ${(record.balance || 0) > 0 ? 'group-hover:bg-amber-50/30' : 'group-hover:bg-gray-50'}`}>
-                          <div className="text-right">
-                            <div className={`text-[11px] 2xl:text-sm font-bold ${(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                              ₹{(record.balance || 0).toLocaleString("en-IN")}
+                        {/* Payment: total, paid and balance stacked in one column */}
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
+                          <div className="flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap">
+                            <div className="flex justify-between gap-3">
+                              <span className="text-gray-500">Total</span>
+                              <span className="font-bold text-gray-900">₹{(record.totalFee || 0).toLocaleString("en-IN")}</span>
                             </div>
-                            <div className={`text-[10px] 2xl:text-xs mt-0.5 ${(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                              {(record.balance || 0) > 0 ? 'Pending' : 'Cleared'}
+                            <div className="flex justify-between gap-3">
+                              <span className="text-emerald-600">Paid</span>
+                              <span className="font-bold text-emerald-600">₹{(record.paid || 0).toLocaleString("en-IN")}</span>
+                            </div>
+                            <div className="flex justify-between gap-3">
+                              <span className={(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
+                              <span className={`font-bold ${(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(record.balance || 0).toLocaleString("en-IN")}</span>
                             </div>
                           </div>
                         </td>
 
                         {/* Status */}
-                        <td className="px-4 2xl:px-6 py-3 2xl:py-4">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center">
                           <span
                             className={`inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${getStatusColor(
                               record.status
@@ -1198,7 +1142,7 @@ const Puc = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="10" className="px-4 py-8 text-center">
+                      <td colSpan="6" className="px-4 py-8 text-center">
                         <div className="text-gray-400">
                           <svg
                             className="mx-auto h-8 w-8 mb-3"
