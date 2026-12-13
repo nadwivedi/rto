@@ -206,11 +206,11 @@ exports.staffLogin = async (req, res) => {
     let isPasswordValid = await employee.comparePassword(password)
     if (!isPasswordValid) {
       if (employee.password === password) {
-        // Plaintext fallback
+        // Plaintext fallback: hash it once and store it with updateOne. employee.save() would run the
+        // Employee pre-save hook, which hashes the already-hashed value again and locks the staff out.
         isPasswordValid = true
         const salt = await bcrypt.genSalt(10)
-        employee.password = await bcrypt.hash(password, salt)
-        await employee.save()
+        await Employee.updateOne({ _id: employee._id }, { password: await bcrypt.hash(password, salt) })
       } else {
         return res.status(401).json({
           success: false,

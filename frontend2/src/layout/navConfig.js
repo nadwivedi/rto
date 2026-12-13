@@ -36,7 +36,7 @@ export const navSections = [
     ],
   },
   {
-    title: 'Permits',
+    title: 'Permit',
     items: [
       { name: 'National Permit', path: '/national-permit', icon: Globe2 },
       { name: 'State Permit', path: '/state-permit', icon: FileText },
