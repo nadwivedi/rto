@@ -362,7 +362,7 @@ exports.setDispatch = async (req, res) => {
 }
 
 // PATCH /api/orders/:id/items/:itemId/done
-// { validFrom, validTo, documentBase64, documentName, policyNumber, insuranceCompany, receiptNo }
+// { validFrom, validTo, documentBase64, documentName, policyNumber, insuranceCompany, receiptNo, note }
 // Saves the document, then adds the record to its section (PUC, Fitness ...) with this order's number.
 exports.markDone = async (req, res) => {
   try {
@@ -370,7 +370,7 @@ exports.markDone = async (req, res) => {
     if (!order) return
     if (item.status === 'done') return res.status(400).json({ success: false, message: 'This work is already done' })
 
-    const { validFrom, validTo, documentBase64, documentName, policyNumber, insuranceCompany, receiptNo } = req.body || {}
+    const { validFrom, validTo, documentBase64, documentName, policyNumber, insuranceCompany, receiptNo, note } = req.body || {}
     const section = SECTIONS[item.type]
 
     if (section) {
@@ -456,6 +456,12 @@ exports.markDone = async (req, res) => {
     if (!item.dispatchedAt) item.dispatchedAt = item.doneAt
     item.validFrom = validFrom || ''
     item.validTo = validTo || ''
+    item.doneNote = String(note || '').trim()
+    if (item.type === 'insurance') {
+      item.policyNumber = String(policyNumber || '').trim()
+      item.insuranceCompany = String(insuranceCompany || '').trim()
+    }
+    if (item.type === 'tax') item.receiptNo = String(receiptNo || '').trim()
     if (saved) {
       item.document = saved.relativePath
       item.documentName = saved.originalName

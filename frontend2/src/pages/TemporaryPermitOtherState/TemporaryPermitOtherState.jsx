@@ -574,7 +574,7 @@ const TemporaryPermitOtherState = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-2.5 xl:px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
                           <div className="flex flex-col text-[11px] 2xl:text-[13px]">
                             <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200" title="Valid from">
                               <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
@@ -587,7 +587,7 @@ const TemporaryPermitOtherState = () => {
                           </div>
                         </td>
                         {/* Payment: total, paid and balance stacked */}
-                        <td className="px-2.5 xl:px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
                           <div className="flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap">
                             <div className="flex justify-between gap-3">
                               <span className="text-gray-500">Total</span>

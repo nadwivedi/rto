@@ -4,11 +4,13 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import {
   Plus, Search, Send, CheckCircle2, Undo2, Pencil, Trash2, FileText, ExternalLink,
-  PackageOpen, Truck, Clock, IndianRupee, ChevronLeft, ChevronRight,
+  PackageOpen, Truck, Clock, IndianRupee, ChevronLeft, ChevronRight, Receipt, Download, Eye,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { OrderFormModal, DispatchModal, DoneModal, Modal } from './OrderModals'
 import { API_URL, WORK_BY_KEY, ITEM_STATUS, ORDER_STATUS, workName, rupees } from './orderBookUtils'
+import { buildOrderInvoicePdf, orderInvoiceFileName } from './orderInvoicePdf'
+import OrderDetailModal from './OrderDetailModal'
 
 const ORDER_TABS = [
   { key: '', label: 'All orders' },
@@ -93,7 +95,7 @@ const ItemRow = ({ order, item, onDispatch, onUndo, onDone }) => {
   )
 }
 
-const OrderCard = ({ order, onEdit, onDelete, ...itemHandlers }) => {
+const OrderCard = ({ order, onView, onEdit, onDelete, onInvoice, onDownloadInvoice, ...itemHandlers }) => {
   const st = ORDER_STATUS[order.status]
   const c = order.itemCounts || {}
   const total = order.items.length || 1
@@ -125,6 +127,17 @@ const OrderCard = ({ order, onEdit, onDelete, ...itemHandlers }) => {
               {order.due > 0 && <span className='font-semibold text-rose-600'> · Due {rupees(order.due)}</span>}
             </p>
           </div>
+          <div className='flex overflow-hidden rounded-lg ring-1 ring-slate-300'>
+            <button type='button' onClick={() => onInvoice(order)} title='Open invoice (print or save)' className='inline-flex items-center gap-1 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100'>
+              <Receipt className='h-3.5 w-3.5' /> Invoice
+            </button>
+            <button type='button' onClick={() => onDownloadInvoice(order)} title='Download invoice PDF' className='border-l border-slate-300 bg-white px-2 py-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700'>
+              <Download className='h-3.5 w-3.5' />
+            </button>
+          </div>
+          <button type='button' onClick={() => onView(order)} title='View all details' className='rounded-lg p-2 text-slate-400 hover:bg-brand-soft hover:text-brand'>
+            <Eye className='h-4 w-4' />
+          </button>
           <button type='button' onClick={() => onEdit(order)} title='Edit order' className='rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700'>
             <Pencil className='h-4 w-4' />
           </button>
@@ -162,7 +175,40 @@ const OrderBook = () => {
   const [search, setSearch] = useState(() => searchParams.get('search') || '')
   const [query, setQuery] = useState(() => (searchParams.get('search') || '').trim())
   const [page, setPage] = useState(1)
-  const [modal, setModal] = useState(null) // { kind: 'form' | 'dispatch' | 'done' | 'delete', order, item }
+  const [modal, setModal] = useState(null) // { kind: 'view' | 'form' | 'dispatch' | 'done' | 'delete', order, item }
+  const [account, setAccount] = useState(null) // business name/address + bank/UPI for the invoice
+
+  useEffect(() => {
+    axios.get(`${API_URL}/api/auth/payment-details`, { withCredentials: true })
+      .then((res) => { if (res.data?.success) setAccount(res.data.data) })
+      .catch(() => {})
+  }, [])
+
+  // Business details from Settings (staff get their owner's)
+  const makeInvoice = (order) => buildOrderInvoicePdf(order, { ...user, ...(account?.business || {}) }, account?.paymentDetails || null)
+
+  const openInvoice = async (order) => {
+    // Open the tab now: browsers block pop-ups opened after waiting
+    const tab = window.open('', '_blank')
+    try {
+      const url = (await makeInvoice(order)).output('bloburl')
+      if (tab) tab.location.href = url
+      else window.open(url, '_blank')
+    } catch (err) {
+      tab?.close()
+      console.error('Invoice error:', err)
+      toast.error('Could not create the invoice')
+    }
+  }
+
+  const downloadInvoice = async (order) => {
+    try {
+      (await makeInvoice(order)).save(orderInvoiceFileName(order))
+    } catch (err) {
+      console.error('Invoice error:', err)
+      toast.error('Could not create the invoice')
+    }
+  }
 
   // Search after typing stops
   useEffect(() => {
@@ -313,8 +359,11 @@ const OrderBook = () => {
               <OrderCard
                 key={o._id}
                 order={o}
+                onView={(order) => setModal({ kind: 'view', order })}
                 onEdit={(order) => setModal({ kind: 'form', order })}
                 onDelete={(order) => setModal({ kind: 'delete', order })}
+                onInvoice={openInvoice}
+                onDownloadInvoice={downloadInvoice}
                 onDispatch={(order, item) => setModal({ kind: 'dispatch', order, item })}
                 onDone={(order, item) => setModal({ kind: 'done', order, item })}
                 onUndo={undoDispatch}
@@ -334,6 +383,7 @@ const OrderBook = () => {
         )}
       </main>
 
+      {modal?.kind === 'view' && <OrderDetailModal order={modal.order} onClose={close} onInvoice={openInvoice} />}
       {modal?.kind === 'form' && <OrderFormModal order={modal.order} onClose={close} onSaved={saved} />}
       {modal?.kind === 'dispatch' && <DispatchModal order={modal.order} item={modal.item} onClose={close} onSaved={saved} />}
       {modal?.kind === 'done' && <DoneModal order={modal.order} item={modal.item} onClose={close} onSaved={saved} />}

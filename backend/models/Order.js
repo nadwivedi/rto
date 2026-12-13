@@ -20,6 +20,11 @@ const orderItemSchema = new mongoose.Schema({
   dispatchDate: { type: String, trim: true }, // DD-MM-YYYY as entered
   dispatchNote: { type: String, trim: true, default: '' },
   doneAt: { type: Date },
+  doneNote: { type: String, trim: true, default: '' }, // written when the document comes back
+  // Details entered on "work done", kept on the order too (they also go to the section record)
+  policyNumber: { type: String, trim: true },
+  insuranceCompany: { type: String, trim: true },
+  receiptNo: { type: String, trim: true },
   validFrom: { type: String, trim: true },
   validTo: { type: String, trim: true },
   document: { type: String, trim: true },

@@ -590,6 +590,7 @@ export const DoneModal = ({ order, item, onClose, onSaved }) => {
   const [validTo, setValidTo] = useState(work?.months ? addMonthsIso(todayIso(), work.months) : '')
   const [file, setFile] = useState(null)
   const [extra, setExtra] = useState({ policyNumber: '', insuranceCompany: '', receiptNo: '' })
+  const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
   const pickFile = (e) => {
@@ -612,6 +613,7 @@ export const DoneModal = ({ order, item, onClose, onSaved }) => {
         validTo: fromInput(validTo) || undefined,
         documentBase64,
         documentName: file?.name,
+        note,
         ...extra,
       }, { withCredentials: true })
       toast.success(res.data?.message || 'Work done')
@@ -701,6 +703,11 @@ export const DoneModal = ({ order, item, onClose, onSaved }) => {
             <input type='file' accept='application/pdf,image/jpeg,image/png,image/webp' className='hidden' onChange={pickFile} />
           </label>
         </div>
+
+        <label className='block'>
+          <span className={labelCls}>Note</span>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder='Received from / remarks (optional)' className={inputCls} />
+        </label>
       </div>
     </Modal>
   )
