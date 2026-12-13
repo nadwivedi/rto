@@ -435,7 +435,7 @@ const BusPermit = () => {
   return (
     <>
       <div className='min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50'>
-        <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8'>
+        <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8' style={{ zoom: 0.95 }}>
 
           {/* Statistics Cards */}
           <div className='mb-2 mt-3'>
@@ -690,27 +690,24 @@ const BusPermit = () => {
         />
 
         {/* Desktop Table View */}
-        <div className='hidden lg:block overflow-x-auto record-table'>
+        <div className='hidden lg:block'>
           <table className='w-full'>
             <thead className={theme.tableHeader}>
               <tr>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Vehicle/Permit No.</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Permit Holder</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Route</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Category</th>
-                <th className='px-3 2xl:px-4 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Valid From</th>
-                <th className='px-3 2xl:px-4 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Valid To</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10'>Total Fee</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10'>Paid</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10'>Balance</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Status</th>
-                <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Actions</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Vehicle/Permit No.</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Permit Holder</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Route</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Category</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Validity</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10'>Payment</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Status</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Actions</th>
               </tr>
             </thead>
             <tbody className='divide-y divide-gray-100'>
               {loading ? (
                 <tr>
-                  <td colSpan='11' className='px-6 py-16'>
+                  <td colSpan='8' className='px-6 py-16'>
                     <div className='flex flex-col justify-center items-center'>
                       <div className='relative'>
                         <div className='w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl animate-pulse shadow-lg'></div>
@@ -723,7 +720,7 @@ const BusPermit = () => {
               ) : filteredPermits.length > 0 ? (
                 filteredPermits.map((permit) => (
                   <tr key={permit.id} className='hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50 hover:to-purple-50 transition-all duration-300 group'>
-                    <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
                       <div className='flex flex-col gap-1 2xl:gap-1.5'>
                         <div>
                           {(() => {
@@ -781,7 +778,7 @@ const BusPermit = () => {
                         </div>
                       </div>
                     </td>
-                    <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
                       <div className='flex items-center justify-center'>
                         <div className='flex-shrink-0 h-8 w-8 2xl:h-10 2xl:w-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold shadow-md text-xs 2xl:text-sm'>
                           {permit.permitHolder?.charAt(0) || 'P'}
@@ -798,7 +795,7 @@ const BusPermit = () => {
                       </div>
                     </td>
                     {/* Route */}
-                    <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
                       <div className='text-[11px] 2xl:text-sm'>
                         <div className='flex items-center text-gray-700 font-semibold'>
                           <svg className='w-3.5 h-3.5 mr-1.5 text-blue-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -815,7 +812,7 @@ const BusPermit = () => {
                       </div>
                     </td>
                     {/* Category */}
-                    <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
                       <span className={`inline-flex items-center px-2.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${
                         permit.category === 'AC' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
                         permit.category === 'Delux' ? 'bg-purple-100 text-purple-700 border border-purple-200' :
@@ -824,59 +821,41 @@ const BusPermit = () => {
                         {permit.category || 'N/A'}
                       </span>
                     </td>
-                    <td className='px-3 2xl:px-4 py-3 2xl:py-5'>
-                      <div className='flex items-center text-[11px] 2xl:text-[13.8px]'>
-                        <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-green-100 text-green-700 font-semibold border border-green-200 whitespace-nowrap'>
-                          <svg className='w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' />
-                          </svg>
+                    <td className="px-2.5 xl:px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                      <div className="flex flex-col text-[11px] 2xl:text-[13px]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200" title="Valid from">
+                          <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
                           {permit.validFrom}
                         </span>
-                      </div>
-                    </td>
-                    <td className='px-3 2xl:px-4 py-3 2xl:py-5'>
-                      <div className='flex items-center text-[11px] 2xl:text-[13.8px]'>
-                        <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-red-100 text-red-700 font-semibold border border-red-200 whitespace-nowrap'>
-                          <svg className='w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' />
-                          </svg>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-b-lg bg-red-50 text-red-700 font-semibold border border-red-200 -mt-px" title="Valid to">
+                          <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
                           {permit.validTill}
                         </span>
                       </div>
                     </td>
-                    {/* Total Fee */}
-                    <td className='px-4 py-4 bg-gray-50/50 group-hover:bg-purple-50/30'>
-                      <div className='text-right'>
-                        <div className='text-[11px] 2xl:text-sm font-bold text-gray-900'>₹{(permit.fees || 0).toLocaleString('en-IN')}</div>
-                        <div className='text-[10px] 2xl:text-xs text-gray-500 mt-0.5'>Total Amount</div>
-                      </div>
-                    </td>
-
-                    {/* Paid */}
-                    <td className='px-4 py-4 bg-gray-50/50 group-hover:bg-emerald-50/30'>
-                      <div className='text-right'>
-                        <div className='text-[11px] 2xl:text-sm font-bold text-emerald-600'>₹{(permit.paid || 0).toLocaleString('en-IN')}</div>
-                        <div className='text-[10px] 2xl:text-xs text-emerald-600 mt-0.5'>Paid Amount</div>
-                      </div>
-                    </td>
-
-                    {/* Balance */}
-                    <td className={`px-4 py-4 bg-gray-50/50 ${(permit.balance || 0) > 0 ? 'group-hover:bg-amber-50/30' : 'group-hover:bg-gray-50'}`}>
-                      <div className='text-right'>
-                        <div className={`text-[11px] 2xl:text-sm font-bold ${(permit.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                          ₹{(permit.balance || 0).toLocaleString('en-IN')}
+                    {/* Payment: total, paid and balance stacked */}
+                    <td className="px-2.5 xl:px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
+                      <div className="flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap">
+                        <div className="flex justify-between gap-3">
+                          <span className="text-gray-500">Total</span>
+                          <span className="font-bold text-gray-900">₹{(permit.fees || 0).toLocaleString('en-IN')}</span>
                         </div>
-                        <div className={`text-[10px] 2xl:text-xs mt-0.5 ${(permit.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                          {(permit.balance || 0) > 0 ? 'Pending' : 'Cleared'}
+                        <div className="flex justify-between gap-3">
+                          <span className="text-emerald-600">Paid</span>
+                          <span className="font-bold text-emerald-600">₹{(permit.paid || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <span className={(permit.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
+                          <span className={`font-bold ${(permit.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(permit.balance || 0).toLocaleString('en-IN')}</span>
                         </div>
                       </div>
                     </td>
-                    <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
                       <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${getStatusColor(permit.status)}`}>
                         {getStatusText(permit.status)}
                       </span>
                     </td>
-                    <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
                       <div className='flex items-center justify-end gap-1'>
                         <button
                           onClick={() => handleViewPermit(permit)}
@@ -913,7 +892,7 @@ const BusPermit = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan='9' className='px-6 py-16'>
+                  <td colSpan='8' className='px-6 py-16'>
                     <div className='flex flex-col items-center justify-center'>
                       <div className='w-24 h-24 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-full flex items-center justify-center mb-6 shadow-lg'>
                         <svg className='w-12 h-12 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>

@@ -482,7 +482,7 @@ const DrivingLicence = () => {
   return (
     <>
       <div className='min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50'>
-        <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8'>
+        <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8' style={{ zoom: 0.95 }}>
 
           {/* Statistics Cards */}
           <div className='mb-2 mt-3'>
@@ -1104,26 +1104,21 @@ const DrivingLicence = () => {
         />
 
         {/* Desktop Table View */}
-        <div className='hidden lg:block overflow-x-auto record-table'>
+        <div className='hidden lg:block'>
           <table className='w-full'>
             <thead className={theme.tableHeader}>
               <tr>
-                <th className='px-2 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>Date</th>
-                <th className='px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wide'>Applicant Details</th>
-                <th className='px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>License Class</th>
-                <th className='px-2 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>Learning Licence No.</th>
-                <th className='px-3 2xl:px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>LL Dates</th>
-                <th className='px-4 py-4 text-right text-xs font-bold text-white uppercase tracking-wide bg-white/10 pl-6 2xl:pl-8'>Total Amount</th>
-                <th className='px-4 py-4 text-right text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Paid</th>
-                <th className='px-4 py-4 text-right text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Balance</th>
-                <th className='px-4 py-4 text-right text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Profit</th>
-                <th className='px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>Actions</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Date</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Applicant</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Learning Licence</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Payment</th>
+                <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Actions</th>
               </tr>
             </thead>
             <tbody className='divide-y divide-gray-200'>
               {loading ? (
                 <tr>
-                  <td colSpan='11' className='px-4 py-8 text-center'>
+                  <td colSpan='5' className='px-4 py-8 text-center'>
                     <div className='text-gray-400'>
                       <svg className='animate-spin mx-auto h-8 w-8 mb-3 text-indigo-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                         <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
@@ -1133,173 +1128,149 @@ const DrivingLicence = () => {
                   </td>
                 </tr>
               ) : currentApplications.length > 0 ? (
-                currentApplications.map((app, index) => (
+                currentApplications.map((app) => {
+                  const fmtDate = (value) => {
+                    if (!value) return null
+                    const d = new Date(value)
+                    if (isNaN(d.getTime())) return null
+                    return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`
+                  }
+                  const llNumber = app.fullData?.learningLicenseNumber
+                  const llIssue = fmtDate(app.fullData?.learningLicenseIssueDate)
+                  const llExpiry = fmtDate(app.fullData?.learningLicenseExpiryDate)
+                  const llDays = llExpiry ? getDaysUntilExpiry(app.fullData?.learningLicenseExpiryDate) : null
+                  const balance = app.balanceAmount || 0
+
+                  return (
                   <tr key={app.id} className='hover:bg-gradient-to-r hover:from-blue-50/50 hover:via-indigo-50/50 hover:to-purple-50/50 transition-all duration-200 group'>
-                    <td className='px-2 py-4'>
-                      <div className='flex items-center justify-start gap-1 text-[10px] 2xl:text-xs font-semibold text-gray-800'>
+                    {/* Date */}
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4'>
+                      <div className='flex items-center gap-1 text-[11px] 2xl:text-sm font-semibold text-gray-800 whitespace-nowrap'>
                         <svg className='w-[14px] h-[14px] 2xl:w-4 2xl:h-4 text-gray-800' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
                           <path strokeLinecap='round' strokeLinejoin='round' d='M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5' />
                         </svg>
                         {app.date || '-'}
                       </div>
                     </td>
-                    <td className='px-4 py-4'>
-                      <div className='flex items-center gap-3'>
-                        <div className='flex-shrink-0 h-8 w-8 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-md'>
+
+                    {/* Applicant: name, mobile and licence class */}
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4'>
+                      <div className='flex items-center gap-2.5'>
+                        <div className='flex-shrink-0 h-8 w-8 2xl:h-10 2xl:w-10 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-xs 2xl:text-sm shadow-md'>
                           {app.name?.charAt(0) || 'A'}
                         </div>
-                        <div>
-                          <div className='text-xs font-bold text-gray-900'>{app.name}</div>
-                          <div className='text-[11px] text-gray-500 flex items-center mt-0.5'>
-                            <svg className='w-3 h-3 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z' />
-                            </svg>
-                            {app.mobile}
-                          </div>
+                        <div className='min-w-0'>
+                          <div className='text-[11px] 2xl:text-sm font-bold text-gray-900'>{app.name}</div>
+                          {app.mobile && (
+                            <div className='text-[10px] 2xl:text-xs text-gray-500 flex items-center mt-0.5'>
+                              <svg className='w-3 h-3 mr-1 text-gray-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z' />
+                              </svg>
+                              {app.mobile}
+                            </div>
+                          )}
+                          {app.type && (
+                            <span className='inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold border bg-blue-50 text-blue-700 border-blue-200'>
+                              <svg className='w-2.5 h-2.5 mr-1' fill='currentColor' viewBox='0 0 20 20'>
+                                <path d='M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z' />
+                                <path d='M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z' />
+                              </svg>
+                              {app.type}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
-                    {/* License Class */}
-                    <td className='px-4 py-4'>
-                      <div className='flex items-center justify-center'>
-                        <span className='inline-flex items-center px-2 py-1 rounded-full text-[10px] font-bold border bg-blue-100 text-blue-800 border-blue-200'>
-                          <svg className='w-2.5 h-2.5 mr-1' fill='currentColor' viewBox='0 0 20 20'>
-                            <path d='M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z' />
-                            <path d='M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z' />
-                          </svg>
-                          {app.type}
-                        </span>
-                      </div>
-                    </td>
-                    {/* Learning Licence Number */}
-                    <td className='px-2 py-4'>
-                      <div className='text-[10px] 2xl:text-xs font-mono font-semibold text-gray-900 text-center'>
-                        {app.fullData?.learningLicenseNumber || '-'}
-                      </div>
-                    </td>
 
-                    {/* LL Dates - Issue Date (top/green) + Expiry Date (bottom/red) */}
-                    <td className='px-3 2xl:px-4 py-3 2xl:py-5'>
-                      <div className='flex flex-col items-center gap-1 text-[10px] 2xl:text-xs'>
-                        {(() => {
-                          const llIssueDate = app.fullData?.learningLicenseIssueDate;
-                          if (!llIssueDate) {
-                            return <span className='text-gray-900 font-semibold'>-</span>;
-                          }
-                          try {
-                            const d = new Date(llIssueDate);
-                            const day = String(d.getDate()).padStart(2, '0');
-                            const month = String(d.getMonth() + 1).padStart(2, '0');
-                            const year = d.getFullYear();
-                            const formattedDate = `${day}-${month}-${year}`;
-                            return (
-                              <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-green-100 text-green-700 font-semibold border border-green-200 whitespace-nowrap'>
-                                {formattedDate}
+                    {/* Learning Licence: number, then issue (green) / expiry (red) stacked */}
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4'>
+                      {llNumber || llIssue || llExpiry ? (
+                        <div className='flex flex-col items-start gap-1'>
+                          {llNumber && (
+                            <div className='text-[10px] 2xl:text-xs font-mono font-semibold text-gray-900 break-all'>{llNumber}</div>
+                          )}
+                          {(llIssue || llExpiry) && (
+                            <div className='flex flex-col text-[11px] 2xl:text-[13px] whitespace-nowrap'>
+                              <span className={`inline-flex items-center px-2 py-0.5 bg-green-50 text-green-700 font-semibold border border-green-200 ${llExpiry ? 'rounded-t-lg' : 'rounded-lg'}`} title='LL issue date'>
+                                <svg className='w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 10l7-7m0 0l7 7m-7-7v18' /></svg>
+                                {llIssue || '-'}
                               </span>
-                            );
-                          } catch (e) {
-                            return <span className='text-gray-900 font-semibold'>-</span>;
-                          }
-                        })()}
-                        {(() => {
-                          const llExpiryDate = app.fullData?.learningLicenseExpiryDate;
-                          if (!llExpiryDate) return null;
-                          try {
-                            const d = new Date(llExpiryDate);
-                            const day = String(d.getDate()).padStart(2, '0');
-                            const month = String(d.getMonth() + 1).padStart(2, '0');
-                            const year = d.getFullYear();
-                            const formattedDate = `${day}-${month}-${year}`;
-                            const days = getDaysUntilExpiry(llExpiryDate);
-                            return (
-                              <div className='flex flex-col items-center gap-1'>
-                                <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-red-100 text-red-700 font-semibold border border-red-200 whitespace-nowrap'>
-                                  {formattedDate}
+                              {llExpiry && (
+                                <span className='inline-flex items-center px-2 py-0.5 rounded-b-lg bg-red-50 text-red-700 font-semibold border border-red-200 -mt-px' title='LL expiry date'>
+                                  <svg className='w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 14l-7 7m0 0l-7-7m7 7V3' /></svg>
+                                  {llExpiry}
                                 </span>
-                                {days !== null && days >= 0 && renderDaysBadge(days)}
-                              </div>
-                            );
-                          } catch (e) {
-                            return null;
-                          }
-                        })()}
-                      </div>
-                    </td>
-
-                    {/* Total Amount */}
-                    <td className='px-4 py-4 bg-gray-50/50 group-hover:bg-purple-50/30 pl-6 2xl:pl-8'>
-                      <div className='text-right'>
-                        <div className='text-[11px] 2xl:text-sm font-bold text-gray-900'>₹{app.totalAmount.toLocaleString('en-IN')}</div>
-                        <div className='text-[10px] 2xl:text-xs text-gray-500 mt-0.5'>Total Amount</div>
-                      </div>
-                    </td>
-
-                    {/* Paid */}
-                    <td className='px-4 py-4 bg-gray-50/50 group-hover:bg-emerald-50/30'>
-                      <div className='text-right'>
-                        <div className='text-[11px] 2xl:text-sm font-bold text-emerald-600'>₹{app.paidAmount.toLocaleString('en-IN')}</div>
-                        <div className='text-[10px] 2xl:text-xs text-emerald-600 mt-0.5'>Paid Amount</div>
-                      </div>
-                    </td>
-
-                    {/* Balance */}
-                    <td className={`px-4 py-4 bg-gray-50/50 ${app.balanceAmount > 0 ? 'group-hover:bg-amber-50/30' : 'group-hover:bg-gray-50'}`}>
-                      <div className='text-right'>
-                        <div className={`text-[11px] 2xl:text-sm font-bold ${app.balanceAmount > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                          ₹{app.balanceAmount.toLocaleString('en-IN')}
+                              )}
+                            </div>
+                          )}
+                          {llDays !== null && llDays >= 0 && renderDaysBadge(llDays)}
                         </div>
-                        <div className={`text-[10px] 2xl:text-xs mt-0.5 ${app.balanceAmount > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                          {app.balanceAmount > 0 ? 'Pending' : 'Cleared'}
-                        </div>
-                      </div>
+                      ) : (
+                        <span className='text-[11px] 2xl:text-sm text-gray-400'>-</span>
+                      )}
                     </td>
 
-                    {/* Profit */}
-                    <td className='px-4 py-4 bg-gray-50/50 group-hover:bg-amber-50/30'>
-                      <div className='text-right'>
-                        <div className='text-[11px] 2xl:text-sm font-bold text-amber-600'>₹{app.profit.toLocaleString('en-IN')}</div>
-                        <div className='text-[10px] 2xl:text-xs text-amber-600 mt-0.5'>Profit</div>
+                    {/* Payment: total, paid, balance and profit stacked */}
+                    <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30'>
+                      <div className='flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap'>
+                        <div className='flex justify-between gap-3'>
+                          <span className='text-gray-500'>Total</span>
+                          <span className='font-bold text-gray-900'>₹{(app.totalAmount || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className='flex justify-between gap-3'>
+                          <span className='text-emerald-600'>Paid</span>
+                          <span className='font-bold text-emerald-600'>₹{(app.paidAmount || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className='flex justify-between gap-3'>
+                          <span className={balance > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
+                          <span className={`font-bold ${balance > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{balance.toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className='flex justify-between gap-3 border-t border-gray-200 pt-0.5 mt-0.5'>
+                          <span className='text-amber-600'>Profit</span>
+                          <span className='font-bold text-amber-600'>₹{(app.profit || 0).toLocaleString('en-IN')}</span>
+                        </div>
                       </div>
                     </td>
 
                     {/* Actions */}
-                    <td className='px-4 py-4'>
-                      <div className='flex items-center justify-center gap-2'>
+                    <td className='px-1 2xl:px-2 py-3 2xl:py-4'>
+                      <div className='flex items-center justify-center gap-0.5'>
                         <button
                           onClick={() => handleViewDetails(app)}
-                          className='p-2 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-all group-hover:scale-110 duration-200'
+                          className='p-1.5 2xl:p-2 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-all group-hover:scale-110 duration-200'
                           title='View Details'
                         >
-                          <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                          <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                             <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' />
                             <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' />
                           </svg>
                         </button>
                         <button
                           onClick={() => handleEdit(app)}
-                          className='p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-all group-hover:scale-110 duration-200'
+                          className='p-1.5 2xl:p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-all group-hover:scale-110 duration-200'
                           title='Edit Application'
                         >
-                          <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                          <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                             <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' />
                           </svg>
                         </button>
                         <button
                           onClick={() => handleDelete(app)}
-                          className='p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all group-hover:scale-110 duration-200'
+                          className='p-1.5 2xl:p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all group-hover:scale-110 duration-200'
                           title='Delete Application'
                         >
-                          <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                          <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                             <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' />
                           </svg>
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))
+                  )
+                })
               ) : (
                 <tr>
-                  <td colSpan='11' className='px-4 py-8 text-center'>
+                  <td colSpan='5' className='px-4 py-8 text-center'>
                     <div className='text-gray-400'>
                       <svg className='mx-auto h-8 w-8 mb-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                         <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' />
