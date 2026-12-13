@@ -165,7 +165,7 @@ const VehicleTransfer = () => {
   return (
     <>
       <div className='min-h-screen bg-gradient-to-br from-gray-50 via-teal-50 to-cyan-50'>
-        <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8'>
+        <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8' style={{ zoom: 0.95 }}>
           {/* Statistics Cards */}
           <div className='mb-2 mt-3'>
             <div className='flex items-center gap-3 mb-5'>
@@ -343,19 +343,16 @@ const VehicleTransfer = () => {
 
             {/* Desktop Table View */}
             
-              <div className='hidden lg:block overflow-x-auto record-table'>
+              <div className='hidden lg:block'>
                 <table className='w-full'>
                   <thead className={theme.tableHeader}>
                     <tr>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Vehicle No</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Old Owner</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>New Owner</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Transfer Date</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Total Fee</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Paid</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Balance</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Payment Status</th>
-                      <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Actions</th>
+                      <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Vehicle No</th>
+                      <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Owner (Old → New)</th>
+                      <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Transfer Date</th>
+                      <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10'>Payment</th>
+                      <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Payment Status</th>
+                      <th className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide'>Actions</th>
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-gray-200'>
@@ -363,7 +360,7 @@ const VehicleTransfer = () => {
                       filteredTransfers.map((transfer) => (
                         <tr key={transfer._id} className='hover:bg-gradient-to-r hover:from-teal-50/50 hover:via-cyan-50/50 hover:to-blue-50/50 transition-all duration-200 group'>
                           {/* Vehicle Number */}
-                          <td className='px-4 2xl:px-6 py-3 2xl:py-4'>
+                          <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4'>
                             <div className='flex items-center gap-3'>
                               <div>
                                 {(() => {
@@ -405,29 +402,19 @@ const VehicleTransfer = () => {
                             </div>
                           </td>
 
-                          {/* Old Owner */}
-                          <td className='px-2 2xl:px-3 py-3 2xl:py-4'>
-                            <div>
-                              <div className='text-[11px] 2xl:text-sm font-semibold text-gray-900'>{transfer.currentOwnerName}</div>
-                              <div className='text-[10px] 2xl:text-xs text-gray-500 mt-0.5'>Previous Owner</div>
-                            </div>
-                          </td>
-
-                          {/* New Owner */}
-                          <td className='px-2 2xl:px-3 py-3 2xl:py-4'>
-                            <div>
-                              <div className='text-[11px] 2xl:text-sm font-semibold text-teal-700'>{transfer.newOwnerName}</div>
-                              <div className='text-[10px] 2xl:text-xs text-teal-600 mt-0.5 flex items-center gap-1'>
-                                <svg className='w-2.5 h-2.5 2xl:w-3 2xl:h-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 7l5 5m0 0l-5 5m5-5H6' />
-                                </svg>
-                                Current Owner
-                              </div>
+                          {/* Old owner on top, new (current) owner below */}
+                          <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4'>
+                            <div className='text-[11px] 2xl:text-sm font-semibold text-gray-500' title='Previous owner'>{transfer.currentOwnerName}</div>
+                            <div className='text-[11px] 2xl:text-sm font-semibold text-teal-700 mt-0.5 flex items-center gap-1' title='Current owner'>
+                              <svg className='w-3 h-3 flex-shrink-0' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 7l5 5m0 0l-5 5m5-5H6' />
+                              </svg>
+                              {transfer.newOwnerName}
                             </div>
                           </td>
 
                           {/* Transfer Date */}
-                          <td className='px-4 2xl:px-6 py-3 2xl:py-4'>
+                          <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4'>
                             <div className='flex items-center text-[11px] 2xl:text-sm text-gray-700 font-semibold'>
                               <svg className='w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2 text-gray-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                                 <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' />
@@ -436,36 +423,26 @@ const VehicleTransfer = () => {
                             </div>
                           </td>
 
-                          {/* Total Fee */}
-                          <td className='px-4 py-4 bg-gray-50/50 group-hover:bg-purple-50/30'>
-                            <div className='text-right'>
-                              <div className='text-[11px] 2xl:text-sm font-bold text-gray-900'>₹{(transfer.totalFee || 0).toLocaleString('en-IN')}</div>
-                              <div className='text-[10px] 2xl:text-xs text-gray-500 mt-0.5'>Total Amount</div>
-                            </div>
-                          </td>
-
-                          {/* Paid */}
-                          <td className='px-4 py-4 bg-gray-50/50 group-hover:bg-emerald-50/30'>
-                            <div className='text-right'>
-                              <div className='text-[11px] 2xl:text-sm font-bold text-emerald-600'>₹{(transfer.paid || 0).toLocaleString('en-IN')}</div>
-                              <div className='text-[10px] 2xl:text-xs text-emerald-600 mt-0.5'>Paid Amount</div>
-                            </div>
-                          </td>
-
-                          {/* Balance */}
-                          <td className={`px-4 py-4 bg-gray-50/50 ${transfer.balance > 0 ? 'group-hover:bg-amber-50/30' : 'group-hover:bg-gray-50'}`}>
-                            <div className='text-right'>
-                              <div className={`text-[11px] 2xl:text-sm font-bold ${transfer.balance > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                                ₹{(transfer.balance || 0).toLocaleString('en-IN')}
+                          {/* Payment: total, paid and balance stacked */}
+                          <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30'>
+                            <div className='flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap'>
+                              <div className='flex justify-between gap-3'>
+                                <span className='text-gray-500'>Total</span>
+                                <span className='font-bold text-gray-900'>₹{(transfer.totalFee || 0).toLocaleString('en-IN')}</span>
                               </div>
-                              <div className={`text-[10px] 2xl:text-xs mt-0.5 ${transfer.balance > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                                {transfer.balance > 0 ? 'Pending' : 'Cleared'}
+                              <div className='flex justify-between gap-3'>
+                                <span className='text-emerald-600'>Paid</span>
+                                <span className='font-bold text-emerald-600'>₹{(transfer.paid || 0).toLocaleString('en-IN')}</span>
+                              </div>
+                              <div className='flex justify-between gap-3'>
+                                <span className={(transfer.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
+                                <span className={`font-bold ${(transfer.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(transfer.balance || 0).toLocaleString('en-IN')}</span>
                               </div>
                             </div>
                           </td>
 
                           {/* Payment Status Badge */}
-                          <td className='px-4 py-4 text-center'>
+                          <td className='px-2.5 xl:px-4 py-4 text-center'>
                             {transfer.balance > 0 ? (
                               <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200'>
                                 <svg className='w-2.5 h-2.5 2xl:w-3 2xl:h-3 mr-0.5 2xl:mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -484,7 +461,7 @@ const VehicleTransfer = () => {
                           </td>
 
                           {/* Actions */}
-                          <td className='px-4 2xl:px-6 py-3 2xl:py-4'>
+                          <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4'>
                             <div className='flex items-center justify-end gap-0.5 pr-1'>
                               <button
                                 onClick={() => handleViewDetail(transfer)}
@@ -520,7 +497,7 @@ const VehicleTransfer = () => {
                       ))
                     ) : !loading && (
                       <tr>
-                        <td colSpan='9' className='px-4 py-8 text-center'>
+                        <td colSpan='6' className='px-4 py-8 text-center'>
                           <div className='text-gray-400'>
                             <svg className='mx-auto h-8 w-8 mb-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                               <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' />

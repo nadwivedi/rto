@@ -19,10 +19,16 @@ export const navSections = [
     ],
   },
   {
+    title: 'Insurance',
+    items: [
+      { name: 'Insurance', path: '/insurance', icon: ShieldCheck, bottom: true },
+      { name: 'Insurance Report', path: '/insurance/reports', icon: LineChart },
+    ],
+  },
+  {
     title: 'Vahan',
     items: [
       { name: 'Vehicle Registration', path: '/vehicle-registration', icon: Car },
-      { name: 'Insurance', path: '/insurance', icon: ShieldCheck, bottom: true },
       { name: 'Fitness', path: '/fitness', icon: BadgeCheck },
       { name: 'Road Tax', path: '/tax', icon: Landmark },
       { name: 'PUC', path: '/puc', icon: Wind },
@@ -60,7 +66,6 @@ export const navSections = [
       { name: 'Money Received', path: '/money-received', icon: Wallet },
       { name: 'Dealer Bill', path: '/dealer-bill', icon: Receipt },
       { name: 'Cashflow Report', path: '/cashflow-report', icon: BarChart3 },
-      { name: 'Insurance Reports', path: '/insurance/reports', icon: LineChart },
     ],
   },
   {
@@ -101,11 +106,14 @@ export const isActivePath = (pathname, path) =>
 
 // Page title for the mobile top bar
 export const titleFor = (pathname) => {
+  // Most specific match wins, so /insurance/reports is titled "Insurance Report", not "Insurance"
+  let best = null
   for (const s of navSections) {
     for (const item of s.items) {
-      if (item.path !== '/' && isActivePath(pathname, item.path)) return item.name
+      if (item.path !== '/' && isActivePath(pathname, item.path) && (!best || item.path.length > best.path.length)) best = item
     }
   }
+  if (best) return best.name
   if (pathname === '/vehicle-search-history' || pathname === '/vehicle-details/history') return 'Search History'
   if (pathname.startsWith('/vehicle-ledger')) return 'Vehicle Ledger'
   if (pathname === '/setting') return 'Settings'
