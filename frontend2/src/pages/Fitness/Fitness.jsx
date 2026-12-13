@@ -667,32 +667,26 @@ const Fitness = () => {
 
             {/* Desktop Table View */}
 
-            <div className="hidden lg:block overflow-x-auto record-table">
+            <div className="hidden lg:block">
               <table className="w-full">
                 <thead className={theme.tableHeader}>
                   <tr>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Date
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Vehicle / Owner
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Validity
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
-                      Total Fee
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
+                      Payment
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
-                      Paid
-                    </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-right text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide bg-white/10">
-                      Balance
-                    </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Status
                     </th>
-                    <th className="px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
+                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wide">
                       Actions
                     </th>
                   </tr>
@@ -705,7 +699,7 @@ const Fitness = () => {
                         className="hover:bg-gradient-to-r hover:from-blue-50/50 hover:via-indigo-50/50 hover:to-purple-50/50 transition-all duration-200 group"
                       >
                         {/* Date */}
-                        <td className="px-4 2xl:px-6 py-3 2xl:py-4">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4">
                           <div className="flex items-center gap-1 text-[11px] 2xl:text-sm font-semibold text-gray-800">
                             <svg className='w-[14px] h-[14px] 2xl:w-4 2xl:h-4 text-gray-800' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
                               <path strokeLinecap='round' strokeLinejoin='round' d='M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5' />
@@ -715,7 +709,7 @@ const Fitness = () => {
                         </td>
 
                         {/* Vehicle / Owner / Mobile */}
-                        <td className="px-4 2xl:px-6 py-3 2xl:py-4">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4">
                           <div>
                             <div className="flex items-center gap-2 2xl:gap-3">
                               {(() => {
@@ -777,7 +771,7 @@ const Fitness = () => {
                         </td>
 
                         {/* Validity: from on top, to below (same as Green Tax) */}
-                        <td className="px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
                           <div className="flex flex-col text-[11px] 2xl:text-[13px]">
                             <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200" title="Valid from">
                               <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
@@ -790,36 +784,26 @@ const Fitness = () => {
                           </div>
                         </td>
 
-                        {/* Total Fee */}
-                        <td className="px-4 py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
-                          <div className="text-right">
-                            <div className="text-[11px] 2xl:text-sm font-bold text-gray-900">₹{(record.totalFee || 0).toLocaleString("en-IN")}</div>
-                            <div className="text-[10px] 2xl:text-xs text-gray-500 mt-0.5">Total Amount</div>
-                          </div>
-                        </td>
-
-                        {/* Paid */}
-                        <td className="px-4 py-4 bg-gray-50/50 group-hover:bg-emerald-50/30">
-                          <div className="text-right">
-                            <div className="text-[11px] 2xl:text-sm font-bold text-emerald-600">₹{(record.paid || 0).toLocaleString("en-IN")}</div>
-                            <div className="text-[10px] 2xl:text-xs text-emerald-600 mt-0.5">Paid Amount</div>
-                          </div>
-                        </td>
-
-                        {/* Balance */}
-                        <td className={`px-4 py-4 bg-gray-50/50 ${(record.balance || 0) > 0 ? 'group-hover:bg-amber-50/30' : 'group-hover:bg-gray-50'}`}>
-                          <div className="text-right">
-                            <div className={`text-[11px] 2xl:text-sm font-bold ${(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                              ₹{(record.balance || 0).toLocaleString("en-IN")}
+                        {/* Payment: total, paid and balance stacked in one column */}
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
+                          <div className="flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap">
+                            <div className="flex justify-between gap-3">
+                              <span className="text-gray-500">Total</span>
+                              <span className="font-bold text-gray-900">₹{(record.totalFee || 0).toLocaleString("en-IN")}</span>
                             </div>
-                            <div className={`text-[10px] 2xl:text-xs mt-0.5 ${(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>
-                              {(record.balance || 0) > 0 ? 'Pending' : 'Cleared'}
+                            <div className="flex justify-between gap-3">
+                              <span className="text-emerald-600">Paid</span>
+                              <span className="font-bold text-emerald-600">₹{(record.paid || 0).toLocaleString("en-IN")}</span>
+                            </div>
+                            <div className="flex justify-between gap-3">
+                              <span className={(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
+                              <span className={`font-bold ${(record.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(record.balance || 0).toLocaleString("en-IN")}</span>
                             </div>
                           </div>
                         </td>
 
                         {/* Status */}
-                        <td className="px-12 2xl:px-16 py-3 2xl:py-4">
+                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center">
                           <span
                             className={`inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${getStatusColor(
                               record.status
@@ -890,7 +874,7 @@ const Fitness = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="8" className="px-4 py-8 text-center">
+                      <td colSpan="6"className="px-4 py-8 text-center">
                         <div className="text-gray-400">
                           <svg
                             className="mx-auto h-8 w-8 mb-3"
