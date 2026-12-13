@@ -143,9 +143,10 @@ exports.getApiKeys = async (req, res) => {
         api9: t.api9 + (!isChassisKey(k) && k.provider === 'api9' ? 1 : 0),
         api1: t.api1 + (!isChassisKey(k) && k.provider === 'api1' ? 1 : 0),
         api10: t.api10 + (!isChassisKey(k) && k.provider === 'api10' ? 1 : 0),
-        api107: t.api107 + (!isChassisKey(k) && k.provider === 'api107' ? 1 : 0)
+        api107: t.api107 + (!isChassisKey(k) && k.provider === 'api107' ? 1 : 0),
+        api81: t.api81 + (!isChassisKey(k) && k.provider === 'api81' ? 1 : 0)
       }),
-      { keys: 0, chassisKeys: 0, active: 0, soldQty: 0, soldAmount: 0, pendingAmount: 0, used: 0, callsToday: 0, api1: 0, api3: 0, api4: 0, api7: 0, api47: 0, api8: 0, api9: 0, api10: 0, api107: 0 }
+      { keys: 0, chassisKeys: 0, active: 0, soldQty: 0, soldAmount: 0, pendingAmount: 0, used: 0, callsToday: 0, api1: 0, api3: 0, api4: 0, api7: 0, api47: 0, api8: 0, api9: 0, api10: 0, api107: 0, api81: 0 }
     )
 
     // chassisDefault: the Chassis to RC API used by chassis keys with none of their own (CHASSIS_PROVIDER)
