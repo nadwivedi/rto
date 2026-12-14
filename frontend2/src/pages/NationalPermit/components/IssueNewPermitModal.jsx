@@ -6,6 +6,7 @@ import { handlePaymentCalculation } from '../../../utils/paymentValidation'
 import { handleSmartDateInput } from '../../../utils/dateFormatter'
 import { replacePaymentsForWork } from '../../../utils/paymentReceivedApi'
 import { replaceExpensesForWork } from '../../../utils/expenseBreakdownApi'
+import { scanPermitDocument, isPermitFile } from '../../../utils/permitAiScan'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -29,14 +30,19 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
   const [partASelectedFile, setPartASelectedFile] = useState(null)
   const [partADocumentBase64, setPartADocumentBase64] = useState('')
   const [uploadedPartAPath, setUploadedPartAPath] = useState('')
-  const [uploadingPartA, setUploadingPartA] = useState(false)
 
   // Part B document upload state
   const [partBSelectedFile, setPartBSelectedFile] = useState(null)
   const [partBDocumentBase64, setPartBDocumentBase64] = useState('')
   const [uploadedPartBPath, setUploadedPartBPath] = useState('')
-  const [uploadingPartB, setUploadingPartB] = useState(false)
   const [employees, setEmployees] = useState([])
+  // AI scan: the part being read, and what was read from each part's document. A scanned part keeps
+  // its own dates (not the auto-calculated 5 years / 1 year) and is not replaced by an older active permit.
+  const [scanningPart, setScanningPart] = useState(null)
+  const scanned = useRef({ A: null, B: null })
+  useEffect(() => {
+    if (!isOpen) scanned.current = { A: null, B: null }
+  }, [isOpen])
 
   // Helper function to format date as DD-MM-YYYY
   const formatDate = (date) => {
@@ -196,7 +202,7 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
           setExistingPermitStatus(permitStatus)
 
           // If there's an active Part A, prefill Part A data
-          if (permitStatus.hasActivePartA && permitStatus.activePartA) {
+          if (permitStatus.hasActivePartA && permitStatus.activePartA && !scanned.current.A) {
             const partA = permitStatus.activePartA
             setFormData(prev => ({
               ...prev,
@@ -209,7 +215,7 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
           }
 
           // If there's an active Part B, prefill Part B data
-          if (permitStatus.hasActivePartB && permitStatus.activePartB) {
+          if (permitStatus.hasActivePartB && permitStatus.activePartB && !scanned.current.B) {
             const partB = permitStatus.activePartB
             setFormData(prev => ({
               ...prev,
@@ -278,7 +284,7 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
           setExistingPermitStatus(permitStatus)
 
           // If there's an active Part A, prefill Part A data
-          if (permitStatus.hasActivePartA && permitStatus.activePartA) {
+          if (permitStatus.hasActivePartA && permitStatus.activePartA && !scanned.current.A) {
             const partA = permitStatus.activePartA
             setFormData(prev => ({
               ...prev,
@@ -291,7 +297,7 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
           }
 
           // If there's an active Part B, prefill Part B data
-          if (permitStatus.hasActivePartB && permitStatus.activePartB) {
+          if (permitStatus.hasActivePartB && permitStatus.activePartB && !scanned.current.B) {
             const partB = permitStatus.activePartB
             setFormData(prev => ({
               ...prev,
@@ -313,6 +319,7 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
 
   // Calculate valid to date (5 years minus 1 day from valid from) for Type A
   useEffect(() => {
+    if (scanned.current.A?.validFrom && scanned.current.A.validFrom === formData.validFrom && scanned.current.A.validTo) return // keep the date printed on the permit
     if (formData.validFrom) {
       // Parse DD-MM-YYYY or DD/MM/YYYY format
       const parts = formData.validFrom.split(/[/-]/)
@@ -347,6 +354,7 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
 
   // Calculate Type B valid to date (1 year from Type B valid from)
   useEffect(() => {
+    if (scanned.current.B?.validFrom && scanned.current.B.validFrom === formData.typeBValidFrom && scanned.current.B.validTo) return // keep the date printed on the authorisation
     if (formData.typeBValidFrom) {
       // Parse DD-MM-YYYY or DD/MM/YYYY format
       const parts = formData.typeBValidFrom.split(/[/-]/)
@@ -568,85 +576,111 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
     setUploadedPartBPath('')
   }
 
-  const handleQuickUploadPartA = async (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
-      toast.error('Please upload an image or PDF file')
-      e.target.value = ''
-      return
-    }
-    if (!formData.vehicleNumber) {
-      toast.error('Please enter vehicle number first')
-      e.target.value = ''
-      return
-    }
-    setUploadingPartA(true)
-    try {
+  // Attach a part's document: upload it under the vehicle number, or keep it in the form (saved with the permit)
+  const attachPartDocument = async (part, file, vehicleNumber) => {
+    const setSelected = part === 'A' ? setPartASelectedFile : setPartBSelectedFile
+    const setBase64 = part === 'A' ? setPartADocumentBase64 : setPartBDocumentBase64
+    const setPath = part === 'A' ? setUploadedPartAPath : setUploadedPartBPath
+    const base64 = await new Promise((resolve, reject) => {
       const reader = new FileReader()
-      reader.onloadend = async () => {
-        try {
-          const base64 = reader.result
-          const res = await axios.post(`${API_URL}/api/upload/np-part-a-document`, {
-            imageData: base64,
-            vehicleNumber: formData.vehicleNumber
-          }, { withCredentials: true })
-          if (res.data.success) {
-            setPartASelectedFile(file)
-            setPartADocumentBase64('')
-            setUploadedPartAPath(res.data.data.path)
-            toast.success('Part A document uploaded successfully!')
-          }
-        } catch {
-          toast.error('Failed to upload Part A document')
-        } finally {
-          setUploadingPartA(false)
-        }
-      }
+      reader.onloadend = () => resolve(reader.result)
+      reader.onerror = reject
       reader.readAsDataURL(file)
-    } catch {
-      setUploadingPartA(false)
+    })
+    setSelected(file)
+    if (vehicleNumber) {
+      try {
+        const res = await axios.post(`${API_URL}/api/upload/np-part-${part.toLowerCase()}-document`, {
+          imageData: base64,
+          vehicleNumber
+        }, { withCredentials: true })
+        if (res.data.success) {
+          setBase64('')
+          setPath(res.data.data.path)
+          return
+        }
+      } catch {
+        // keep it in the form instead; it is saved with the permit
+      }
     }
+    setPath('')
+    setBase64(base64)
   }
 
-  const handleQuickUploadPartB = async (e) => {
+  // AI scan of a Part A or Part B document: fills permit / authorisation number, vehicle number,
+  // permit holder and validity, then attaches the document to that part
+  const handleAiScan = async (chosenPart, e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
+    if (!isPermitFile(file)) {
       toast.error('Please upload an image or PDF file')
-      e.target.value = ''
       return
     }
-    if (!formData.vehicleNumber) {
-      toast.error('Please enter vehicle number first')
-      e.target.value = ''
+    if (file.size > 12 * 1024 * 1024) {
+      toast.error('File size must be less than 12MB')
       return
     }
-    setUploadingPartB(true)
+
+    setScanningPart(chosenPart)
+    const loading = toast.info(`Reading Part ${chosenPart} with AI...`, { autoClose: false, isLoading: true })
+    let found = null
     try {
-      const reader = new FileReader()
-      reader.onloadend = async () => {
-        try {
-          const base64 = reader.result
-          const res = await axios.post(`${API_URL}/api/upload/np-part-b-document`, {
-            imageData: base64,
-            vehicleNumber: formData.vehicleNumber
-          }, { withCredentials: true })
-          if (res.data.success) {
-            setPartBSelectedFile(file)
-            setPartBDocumentBase64('')
-            setUploadedPartBPath(res.data.data.path)
-            toast.success('Part B document uploaded successfully!')
-          }
-        } catch {
-          toast.error('Failed to upload Part B document')
-        } finally {
-          setUploadingPartB(false)
-        }
+      found = await scanPermitDocument(file, chosenPart)
+    } catch (err) {
+      console.error('Permit AI scan failed:', err)
+    }
+    toast.dismiss(loading)
+
+    // The document says which part it is; fill that part even if the other button was used
+    const part = found?.documentPart === 'A' || found?.documentPart === 'B' ? found.documentPart : chosenPart
+    if (found && part !== chosenPart) toast.info(`This document is Part ${part}, so it was filled in Part ${part}.`)
+
+    const formVehicle = cleanVehicleNumber(formData.vehicleNumber || '')
+    const formVehicleSet = validateVehicleNumberRealtime(formVehicle).isValid
+    const docVehicle = found?.vehicleNumber || ''
+    const useDocVehicle = !!docVehicle && !formVehicleSet
+    if (docVehicle && formVehicleSet && docVehicle !== formVehicle) {
+      toast.warning(`This permit is for ${docVehicle}, but the form has ${formVehicle}. Please check the vehicle number.`, { autoClose: 8000 })
+    }
+
+    const gotData = found && (found.permitNumber || found.authorizationNumber || found.validFrom || found.validTo || docVehicle)
+    if (gotData) {
+      if (part === 'A') {
+        scanned.current.A = { validFrom: found.validFrom, validTo: found.validTo }
+        setFormData(prev => ({
+          ...prev,
+          ...(useDocVehicle && { vehicleNumber: docVehicle }),
+          permitNumber: found.permitNumber || prev.permitNumber,
+          permitHolderName: found.permitHolderName || prev.permitHolderName,
+          validFrom: found.validFrom || prev.validFrom,
+          validTo: found.validTo || prev.validTo
+        }))
+      } else {
+        scanned.current.B = { validFrom: found.validFrom, validTo: found.validTo }
+        setFormData(prev => ({
+          ...prev,
+          ...(useDocVehicle && { vehicleNumber: docVehicle }),
+          authorizationNumber: found.authorizationNumber || prev.authorizationNumber,
+          permitNumber: prev.permitNumber || found.permitNumber,
+          permitHolderName: prev.permitHolderName || found.permitHolderName,
+          typeBValidFrom: found.validFrom || prev.typeBValidFrom,
+          typeBValidTo: found.validTo || prev.typeBValidTo
+        }))
       }
-      reader.readAsDataURL(file)
+      if (useDocVehicle) setVehicleValidation(validateVehicleNumberRealtime(docVehicle))
+      const number = part === 'A' ? found.permitNumber : (found.authorizationNumber || found.permitNumber)
+      toast.success(`Part ${part} read${number ? `: ${number}` : ''}${found.validTo ? `, valid till ${found.validTo}` : ''}. Please check the details.`)
+    } else {
+      toast.error(`Could not read the Part ${part} details. The document is attached; please fill the details.`)
+    }
+
+    try {
+      await attachPartDocument(part, file, useDocVehicle ? docVehicle : (formVehicleSet ? formVehicle : ''))
     } catch {
-      setUploadingPartB(false)
+      toast.error(`Could not attach the Part ${part} document`)
+    } finally {
+      setScanningPart(null)
     }
   }
 
@@ -835,11 +869,11 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
               <div className='relative overflow-hidden rounded-lg'>
                 <button
                   type='button'
-                  disabled={uploadingPartA}
+                  disabled={!!scanningPart}
                   className='flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60 md:px-4 md:py-2 md:text-sm cursor-pointer'
-                  title='Upload Part A'
+                  title='Upload Part A: AI reads the permit number, vehicle number and validity'
                 >
-                  {uploadingPartA ? (
+                  {scanningPart === 'A' ? (
                     <>
                       <svg className='h-4 w-4 animate-spin text-white' fill='none' viewBox='0 0 24 24'>
                         <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
@@ -850,17 +884,17 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
                   ) : (
                     <>
                       <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12'/>
+                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z'/>
                       </svg>
-                      <span className='hidden md:inline'>Part A</span>
+                      <span className='hidden md:inline'>AI Part A</span>
                     </>
                   )}
                 </button>
                 <input
                   type='file'
                   accept='image/*,application/pdf'
-                  disabled={uploadingPartA}
-                  onChange={handleQuickUploadPartA}
+                  disabled={!!scanningPart}
+                  onChange={(e) => handleAiScan('A', e)}
                   className='absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed'
                 />
               </div>
@@ -868,11 +902,11 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
               <div className='relative overflow-hidden rounded-lg'>
                 <button
                   type='button'
-                  disabled={uploadingPartB}
+                  disabled={!!scanningPart}
                   className='flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60 md:px-4 md:py-2 md:text-sm cursor-pointer'
-                  title='Upload Part B'
+                  title='Upload Part B: AI reads the permit number, vehicle number and validity'
                 >
-                  {uploadingPartB ? (
+                  {scanningPart === 'B' ? (
                     <>
                       <svg className='h-4 w-4 animate-spin text-white' fill='none' viewBox='0 0 24 24'>
                         <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
@@ -883,17 +917,17 @@ const IssueNewPermitModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber
                   ) : (
                     <>
                       <svg className='h-4 w-4 text-purple-300' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12'/>
+                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z'/>
                       </svg>
-                      <span className='hidden md:inline'>Part B</span>
+                      <span className='hidden md:inline'>AI Part B</span>
                     </>
                   )}
                 </button>
                 <input
                   type='file'
                   accept='image/*,application/pdf'
-                  disabled={uploadingPartB}
-                  onChange={handleQuickUploadPartB}
+                  disabled={!!scanningPart}
+                  onChange={(e) => handleAiScan('B', e)}
                   className='absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed'
                 />
               </div>

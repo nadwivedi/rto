@@ -1305,6 +1305,33 @@ exports.temporaryPermitOcr = async (req, res) => {
   return processOcrRequest(req, res, prompt, template, 1);
 };
 
+// National / goods / state permit: Part A (the permit, usually 5 years) or Part B (the national permit
+// authorisation, 1 year). The caller says which part it expects in req.body.part ('A' or 'B').
+const cleanPermitNo = (v) => (typeof v === 'string' ? v.toUpperCase().replace(/\s+/g, '').replace(/[.,;:]+$/, '') : '')
+
+exports.permitOcr = async (req, res) => {
+  const part = String(req.body?.part || '').toUpperCase() === 'B' ? 'B' : 'A'
+  const prompt = `This is an Indian vehicle permit document issued by a state transport department or RTO (national permit, goods permit, state permit or contract carriage permit). The user uploaded it as PART ${part}.
+Part A is the permit itself: it has "Permit No", "Name of the Permit Holder", "Registration Mark of the Vehicle" and "Validity of the Permit: From ... To ...".
+Part B is the national permit authorisation: it has an "Authorisation No" (or "Authorization No") and the authorisation validity, and usually also the permit number and vehicle number.
+- documentPart: "A" or "B", from what the document says ("PART-A", "PART-B", "Authorisation").
+- permitNumber: the Permit No exactly as printed, keeping hyphens (for example "CG2026-GP-0831C"). Never put the vehicle, chassis or engine number here.
+- authorizationNumber: the Authorisation No, only on a Part B / authorisation document, else "".
+- vehicleNumber: the "Registration Mark" / registration number of the vehicle (like CG10BG3196), without spaces or hyphens. Not the chassis or engine number.
+- permitHolderName: the name of the permit holder.
+- validFrom and validTo: the validity of THIS document (permit validity on Part A, authorisation validity on Part B), as DD-MM-YYYY. Do NOT use the Date of Approval, Registration Date, the date beside the signature or the manufacturing year.
+- If a field is not on the document, return "".`
+  const template = `{"documentPart":"","permitNumber":"","authorizationNumber":"","vehicleNumber":"","permitHolderName":"","validFrom":"","validTo":""}`
+  return processOcrRequest(req, res, prompt, template, 1, false, (data) => {
+    data.permitNumber = cleanPermitNo(data.permitNumber)
+    data.authorizationNumber = cleanPermitNo(data.authorizationNumber)
+    data.documentPart = String(data.documentPart || '').toUpperCase().includes('B') ? 'B' : (data.documentPart ? 'A' : '')
+    if (typeof data.vehicleNumber === 'string') data.vehicleNumber = data.vehicleNumber.toUpperCase()
+    if (typeof data.permitHolderName === 'string') data.permitHolderName = data.permitHolderName.trim()
+    return data
+  })
+}
+
 exports.dlOcr = async (req, res) => {
   const prompt = "Extract the details from this Driving Licence document. Extract driving licence number, valid from date, and valid to date only. Map the valid from date to 'validFrom' and the valid to date or expiry date to 'validTo'. Remove any spaces or hyphens from the driving licence number.";
   const template = `{"drivingLicenceNumber":"","validFrom":"","validTo":""}`;

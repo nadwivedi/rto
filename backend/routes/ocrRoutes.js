@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { rcOcr, taxOcr, fitnessOcr, pucOcr, gpsOcr, llOcr, dlOcr, insuranceOcr, temporaryPermitOcr } = require('../controllers/rcOcrController');
+const { rcOcr, taxOcr, fitnessOcr, pucOcr, gpsOcr, llOcr, dlOcr, insuranceOcr, temporaryPermitOcr, permitOcr } = require('../controllers/rcOcrController');
 
 // POST /api/ocr/rc
 router.post('/rc', rcOcr);
@@ -28,5 +28,8 @@ router.post('/insurance', insuranceOcr);
 
 // POST /api/ocr/temporary-permit
 router.post('/temporary-permit', temporaryPermitOcr);
+
+// POST /api/ocr/permit  (body: imageBase64, part: 'A' | 'B')
+router.post('/permit', permitOcr);
 
 module.exports = router;
