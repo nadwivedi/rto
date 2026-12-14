@@ -3,6 +3,7 @@
 #
 #   deploy.sh <target> <install>
 #     target:  all | frontend | admin | webpage | console | backend
+#              (webpage = the separate rtosarthi-website repo in $DEPLOY_WEBSITE_DIR, default /var/www/rtosarthi-website)
 #     install: 1 = run "npm install" before building (after package.json changes), 0 = skip it
 #
 # The sites are built into dist-next and only swapped in when the build works, so a failed build
@@ -16,6 +17,9 @@ INSTALL="${2:-0}"
 REPO_DIR="${DEPLOY_REPO_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 PM2_NAME="${DEPLOY_PM2_NAME:-rto}"
 BRANCH="${DEPLOY_BRANCH:-main}"
+# The public website (rtosarthi.com) lives in its own repo, not in this one
+WEBSITE_DIR="${DEPLOY_WEBSITE_DIR:-/var/www/rtosarthi-website}"
+WEBSITE_BRANCH="${DEPLOY_WEBSITE_BRANCH:-main}"
 STATE_DIR="$REPO_DIR/.deploy"
 STATE_FILE="$STATE_DIR/state.json"
 # The commit the running backend was started from: a site-only deploy still restarts the backend
@@ -84,15 +88,16 @@ install_deps() {
   local dir="$1"
   if [ "$INSTALL" = "1" ]; then
     step "npm install in $dir"
-    (cd "$REPO_DIR/$dir" && npm install --no-audit --no-fund) || return 1
+    (cd "$dir" && npm install --no-audit --no-fund) || return 1
   fi
 }
 
-build_site() {
+# Builds the site in folder $1 into dist-next and swaps it in only when the build works
+build_dir() {
   local dir="$1"
   install_deps "$dir" || return 1
   step "npm run build in $dir"
-  cd "$REPO_DIR/$dir" || return 1
+  cd "$dir" || return 1
   rm -rf dist-next
   npm run build -- --outDir dist-next --emptyOutDir || { rm -rf dist-next; cd "$REPO_DIR"; return 1; }
   rm -rf dist-old
@@ -103,11 +108,36 @@ build_site() {
   cd "$REPO_DIR"
 }
 
+build_site() {
+  build_dir "$REPO_DIR/$1"
+}
+
+# The website: pull its own repo, then build it
+build_website() {
+  if [ ! -d "$WEBSITE_DIR/.git" ]; then
+    echo "Website folder $WEBSITE_DIR is not a git repo. Set DEPLOY_WEBSITE_DIR to the website folder."
+    return 1
+  fi
+  step "git pull origin $WEBSITE_BRANCH in $WEBSITE_DIR"
+  local before after
+  before="$(git -C "$WEBSITE_DIR" rev-parse --short HEAD)"
+  if ! git -C "$WEBSITE_DIR" pull --ff-only origin "$WEBSITE_BRANCH"; then
+    echo "git pull failed in $WEBSITE_DIR. If files were edited on the server, run 'git status' there and undo those edits."
+    return 1
+  fi
+  after="$(git -C "$WEBSITE_DIR" rev-parse --short HEAD)"
+  if [ "$before" = "$after" ]; then echo "Already up to date ($after)"; else echo "Updated $before → $after"; fi
+  git -C "$WEBSITE_DIR" log -1 --format='Website commit: %h %s (%an, %ar)'
+  build_dir "$WEBSITE_DIR"
+}
+
 FAILED=0
 BUILT=0
 for site in frontend admin webpage console; do
   if [ "$TARGET" = "all" ] || [ "$TARGET" = "$site" ]; then
-    if build_site "$site"; then BUILT=1; else echo "Build of $site failed — the live $site was not changed."; FAILED=1; fi
+    if [ "$site" = "webpage" ]; then
+      if build_website; then BUILT=1; else echo "Deploy of the website failed — the live website was not changed."; FAILED=1; fi
+    elif build_site "$site"; then BUILT=1; else echo "Build of $site failed — the live $site was not changed."; FAILED=1; fi
   fi
 done
 
@@ -146,7 +176,7 @@ fi
 if [ "$RESTART_BACKEND" = "1" ]; then
   # The sites are done: npm install for the backend follows the button, or a change in its packages
   INSTALL="$BACKEND_INSTALL"
-  if install_deps backend; then
+  if install_deps "$REPO_DIR/backend"; then
     step "pm2 restart $PM2_NAME"
     # Write the result first: the restart ends the backend that is watching this deploy
     if [ "$FAILED" = "0" ]; then
