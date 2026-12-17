@@ -3,7 +3,7 @@ import {
   Car, ShieldCheck, BadgeCheck, Landmark, Leaf, Briefcase, Wind, MapPin, Gauge,
   Globe2, FileText, Bus, Timer, Truck,
   IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature,
-  ClipboardList, Users, Wallet, Receipt, BarChart3, LineChart, MessageCircle, Target, StickyNote, UserCheck, Bookmark,
+  ClipboardList, Users, Wallet, Receipt, BarChart3, LineChart, MessageCircle, Target, StickyNote, UserCheck,
 } from 'lucide-react'
 import { routeToSectionKey } from '../utils/sectionConfig'
 
@@ -73,7 +73,6 @@ export const navSections = [
       { name: 'Leads', path: '/leads', icon: Target },
       { name: 'KYC Zone', path: '/kyc', icon: UserCheck },
       { name: 'Javak (Notes)', path: '/javak', icon: StickyNote },
-      { name: 'Quick Links', path: '/quick-links', icon: Bookmark },
     ],
   },
 ]

@@ -85,9 +85,9 @@ const AddJavakModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
   return (
     <div className='fixed inset-0 bg-slate-900/60 flex items-center justify-center z-[100] p-4 backdrop-blur-sm animate-fadeIn'>
-      <div className='w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]'>
-        <div className='px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50'>
-          <h2 className='text-lg font-bold text-gray-800'>
+      <div className='popup-surface w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]'>
+        <div className='px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef]'>
+          <h2 className='text-lg font-bold text-ink'>
             {editData ? 'Edit Javak Task' : 'Add New Javak Task'}
           </h2>
           <button onClick={onClose} className='p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors'>
@@ -103,7 +103,7 @@ const AddJavakModal = ({ isOpen, onClose, onSuccess, editData }) => {
               name='date'
               value={formData.date}
               onChange={handleChange}
-              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all'
+              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-600/15 focus:border-teal-500 outline-none transition-all'
               required
             />
           </div>
@@ -116,7 +116,7 @@ const AddJavakModal = ({ isOpen, onClose, onSuccess, editData }) => {
               value={formData.vehicleNo}
               onChange={handleChange}
               placeholder='Ex: CG04XX1234'
-              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all uppercase'
+              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-600/15 focus:border-teal-500 outline-none transition-all uppercase'
             />
           </div>
 
@@ -128,7 +128,7 @@ const AddJavakModal = ({ isOpen, onClose, onSuccess, editData }) => {
               value={formData.partyName}
               onChange={handleChange}
               placeholder='Enter Party Name'
-              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all uppercase'
+              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-600/15 focus:border-teal-500 outline-none transition-all uppercase'
               required
             />
           </div>
@@ -141,7 +141,7 @@ const AddJavakModal = ({ isOpen, onClose, onSuccess, editData }) => {
               value={formData.purpose}
               onChange={handleChange}
               placeholder='What needs to be done?'
-              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all'
+              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-600/15 focus:border-teal-500 outline-none transition-all'
             />
           </div>
 
@@ -153,7 +153,7 @@ const AddJavakModal = ({ isOpen, onClose, onSuccess, editData }) => {
               onChange={handleChange}
               placeholder='Additional notes or remarks...'
               rows="3"
-              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none'
+              className='w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-600/15 focus:border-teal-500 outline-none transition-all resize-none'
             />
           </div>
         </form>
@@ -170,7 +170,7 @@ const AddJavakModal = ({ isOpen, onClose, onSuccess, editData }) => {
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className='px-5 py-2 text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/20 rounded-xl transition-all disabled:opacity-50 active:scale-[0.98] flex items-center gap-2'
+            className='px-5 py-2 text-sm font-medium bg-[#14666b] text-white hover:bg-[#0f5559] shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] rounded-xl transition-all disabled:opacity-50 active:scale-[0.98] flex items-center gap-2'
           >
             {loading ? (
               <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>

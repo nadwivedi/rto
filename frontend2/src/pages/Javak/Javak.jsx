@@ -1,13 +1,20 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { enforceVehicleNumberFormat } from '../../utils/vehicleNoCheck'
 import AddJavakModal from './components/AddJavakModal'
+import { CalendarDays, Check, ChevronDown, ClipboardList, ListChecks, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { PageWaves, NavbarBand } from '../../components/Waves'
+import PageTopBar from '../../layout/PageTopBar'
+import RowActionsMenu from '../../components/RowActionsMenu'
+import { navSections } from '../../layout/navConfig'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 const PAGE_SIZE = 400
-const inputClass = 'w-full px-3 py-2 border border-slate-400/80 rounded-lg bg-white/95 focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-600 outline-none text-sm transition-all shadow-sm shadow-slate-200/60'
+const inputClass = 'h-10 w-full px-3 border border-slate-200 rounded-[11px] bg-white text-sm text-ink outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-600/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)]'
+
+// The sidebar's own Javak icon, used in the heading
+const JavakIcon = navSections.flatMap((s) => s.items).find((i) => i.path === '/javak').icon
 
 // Component for Inline Editing
 const EditableCell = ({ value, onSave, onCancel, uppercase }) => {
@@ -18,7 +25,7 @@ const EditableCell = ({ value, onSave, onCancel, uppercase }) => {
     <input
       autoFocus
       type='text'
-      className={`w-full px-2 py-1 text-sm border-2 border-cyan-400 bg-white focus:ring-2 focus:ring-cyan-200 rounded-lg outline-none shadow-sm ${uppercase ? 'uppercase' : ''}`}
+      className={`w-full px-2 py-1 text-sm border-2 border-teal-400 bg-white focus:ring-2 focus:ring-teal-200 rounded-lg outline-none shadow-sm ${uppercase ? 'uppercase' : ''}`}
       value={val}
       onChange={e => setVal(uppercase ? e.target.value.toUpperCase() : e.target.value)}
       onBlur={handleSave}
@@ -31,7 +38,6 @@ const EditableCell = ({ value, onSave, onCancel, uppercase }) => {
 }
 
 const Javak = () => {
-  const navigate = useNavigate()
   const [javaks, setJavaks] = useState([])
   const [loading, setLoading] = useState(true)
   
@@ -266,41 +272,117 @@ const Javak = () => {
 
   const hasSearch = searchQuery.trim().length > 0
 
+  // Status choices (dropdown next to the heading)
+  const STATUS_VIEWS = [
+    { value: 'all', label: 'All Tasks' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'done', label: 'Work Done' },
+  ]
+  const statusLabel = (STATUS_VIEWS.find((v) => v.value === statusFilter) || STATUS_VIEWS[0]).label
+  const statCards = [
+    { key: 'total', label: hasSearch ? 'Matching Tasks' : statusFilter === 'all' ? 'Total Tasks' : `${statusLabel} Tasks`, value: totalRecords, icon: ClipboardList, color: '#115e59', soft: '#e3f5ef', wave: '#c9ede1' },
+    { key: 'shown', label: 'Shown', value: javaks.length, note: hasMore ? 'Load more below' : 'All loaded', icon: ListChecks, color: '#1e40af', soft: '#e6effb', wave: '#cfe0f6' },
+    { key: 'dates', label: 'Dates', value: sortedDates.length, note: 'Day-wise groups', icon: CalendarDays, color: '#6d28d9', soft: '#eeeafb', wave: '#ddd5f6' },
+  ]
+  const labelCls = 'mb-1.5 ml-0.5 block text-xs font-semibold uppercase tracking-wide text-slate-500'
+
   return (
-    <div className='min-h-screen bg-gray-100 px-4 pb-8 pt-4 lg:px-8 lg:pt-6'>
-      <div className='max-w-7xl mx-auto space-y-6'>
-        
-        {/* Combined Header & Quick Add Row */}
-        <div className='bg-white/90 rounded-lg shadow-xl shadow-cyan-950/10 border border-white/80 overflow-hidden ring-1 ring-cyan-100/80 relative z-10 backdrop-blur'>
-          <div className='bg-gradient-to-r from-indigo-600 via-sky-500 to-emerald-400 px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-white'>
-            <div className='flex items-center gap-3'>
-              <button
-                onClick={() => navigate('/')}
-                className='flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-white/40 shadow-sm hover:shadow-md hover:bg-white/90 transition-all cursor-pointer flex-shrink-0'
-                title='Back to Home'
-              >
-                <svg className='w-5 h-5 text-gray-700' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10 19l-7-7m0 0l7-7m-7 7h18' />
-                </svg>
-              </button>
-              <div>
-                <h1 className='text-2xl font-bold tracking-tight'>Javak Register</h1>
-                <div className='flex items-center gap-2 mt-0.5'>
-                  <span className='w-2 h-2 bg-white rounded-full animate-pulse shadow-sm'></span>
-                  <h2 className='text-[10px] font-bold text-white/90 uppercase tracking-widest'>Quick Add Task</h2>
-                </div>
-              </div>
-            </div>
-            <div className='text-xs text-white font-medium bg-white/20 px-3 py-2 rounded-lg border border-white/30 shadow-sm backdrop-blur'>
-              Press <kbd className='bg-white text-cyan-800 border border-white/80 px-1.5 py-0.5 rounded shadow-sm mx-1 font-bold font-mono text-[10px]'>ENTER</kbd> on Remark to save
+    <>
+    <div className='relative isolate min-h-screen bg-canvas'>
+      {/* Waves and navbar band: same teal as the Leads page */}
+      <PageWaves palette='teal' />
+      <NavbarBand palette='teal' compact />
+      <main className='mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8'>
+        <PageTopBar
+          current='Javak (Notes)'
+          scope='javak'
+          boxedMenu
+          badge='count'
+          divider
+          className='mb-5'
+          search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by party name or vehicle number...', upperCase: true }}
+        />
+
+        {/* Page heading, with the status on the right */}
+        <div className='mb-5 flex flex-wrap items-center justify-between gap-4'>
+          <div className='flex min-w-0 items-center gap-4'>
+            <span className='relative flex h-[60px] w-[60px] shrink-0 items-center justify-center sm:h-16 sm:w-16'>
+              <svg viewBox='0 0 64 64' aria-hidden='true' className='absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(20,102,107,0.3)]'>
+                <defs>
+                  <linearGradient id='javakHex' x1='0' y1='0' x2='1' y2='1'>
+                    <stop offset='0' stopColor='#14666b' />
+                    <stop offset='1' stopColor='#0f5559' />
+                  </linearGradient>
+                </defs>
+                <path d='M27 3.6a10 10 0 0 1 10 0l17.7 10.2a10 10 0 0 1 5 8.7v19a10 10 0 0 1-5 8.7L37 60.4a10 10 0 0 1-10 0L9.3 50.2a10 10 0 0 1-5-8.7v-19a10 10 0 0 1 5-8.7z' fill='url(#javakHex)' />
+              </svg>
+              <JavakIcon className='relative h-7 w-7 text-white sm:h-8 sm:w-8' strokeWidth={2.2} />
+            </span>
+            <div className='min-w-0'>
+              <h1 className='text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]'>Javak Register</h1>
+              <p className='mt-0.5 text-sm text-slate-600 sm:text-[17px]'>Daily work notes, grouped by date</p>
             </div>
           </div>
-          
-          <div className='px-6 py-5 overflow-x-auto bg-gradient-to-br from-white via-sky-50/80 to-emerald-50/70'>
-            {/* We align headers with inputs for seamless excel feel */}
-            <div className='min-w-[800px] flex gap-3'>
+          <label className='relative flex h-11 shrink-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white/90 pl-3.5 pr-3 text-[15px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-10px_rgba(30,64,175,0.3)] transition hover:border-blue-200'>
+            <ListChecks aria-hidden='true' className='h-[18px] w-[18px] text-slate-700' />
+            <span>{statusLabel}</span>
+            <ChevronDown aria-hidden='true' className='h-4 w-4 text-slate-600' />
+            <select
+              aria-label='Task status'
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className='absolute inset-0 cursor-pointer opacity-0'
+            >
+              {STATUS_VIEWS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {/* Summary cards (Leads card design) */}
+        <div className='mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4'>
+          {statCards.map((c) => {
+            const CardIcon = c.icon
+            return (
+              <div
+                key={c.key}
+                className='relative flex h-full min-h-[86px] items-center gap-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_26px_-18px_rgba(30,41,90,0.3)]'
+              >
+                <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-[62%] w-[58%]'>
+                  <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill={c.wave} fillOpacity='0.55' />
+                  <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill={c.wave} fillOpacity='0.7' />
+                </svg>
+                <span className='relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl' style={{ backgroundColor: c.soft, color: c.color }}>
+                  <CardIcon className='h-6 w-6' strokeWidth={2.2} />
+                </span>
+                <span className='relative min-w-0'>
+                  <span className='block truncate text-sm font-semibold text-ink'>{c.label}</span>
+                  <span className='mt-1 flex items-baseline gap-2 whitespace-nowrap'>
+                    <span className='text-2xl font-bold leading-none tracking-tight text-ink'>{c.value}</span>
+                    {c.note && <span className='truncate text-xs text-slate-500'>{c.note}</span>}
+                  </span>
+                </span>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Quick add: same card and toolbar as Leads */}
+        <div className='relative mb-5 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl'>
+          <div className='flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5'>
+            <h2 className='flex items-center gap-2 text-[15px] font-bold text-ink'>
+              <span className='flex h-8 w-8 items-center justify-center rounded-lg bg-[#e3f5ef] text-[#14666b]'><Plus className='h-4 w-4' strokeWidth={2.4} /></span>
+              Quick Add Task
+            </h2>
+            <p className='text-xs font-medium text-slate-500'>
+              Press <kbd className='mx-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0f5559] shadow-sm'>ENTER</kbd> on Remark to save
+            </p>
+          </div>
+
+          <div className='overflow-x-auto bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] px-4 py-4 sm:px-5'>
+            {/* Headers sit above their inputs for a spreadsheet feel */}
+            <div className='flex min-w-[800px] gap-3'>
               <div className='w-40 shrink-0'>
-                <label className='block text-xs font-semibold text-slate-500 mb-1.5 uppercase ml-1'>Date *</label>
+                <label className={labelCls}>Date *</label>
                 <input
                   ref={dateRef}
                   type='date'
@@ -311,9 +393,9 @@ const Javak = () => {
                   className={inputClass}
                 />
               </div>
-              
+
               <div className='w-44 shrink-0'>
-                <label className='block text-xs font-semibold text-slate-500 mb-1.5 uppercase ml-1'>Vehicle No</label>
+                <label className={labelCls}>Vehicle No</label>
                 <input
                   ref={vehicleNoRef}
                   autoFocus
@@ -326,9 +408,9 @@ const Javak = () => {
                   className={`${inputClass} uppercase`}
                 />
               </div>
-              
-              <div className='flex-1 min-w-[200px]'>
-                <label className='block text-xs font-semibold text-slate-500 mb-1.5 uppercase ml-1'>Party Name *</label>
+
+              <div className='min-w-[160px] flex-1'>
+                <label className={labelCls}>Party Name *</label>
                 <input
                   ref={partyNameRef}
                   type='text'
@@ -340,9 +422,9 @@ const Javak = () => {
                   className={`${inputClass} uppercase placeholder:normal-case`}
                 />
               </div>
-              
+
               <div className='w-48 shrink-0'>
-                <label className='block text-xs font-semibold text-slate-500 mb-1.5 uppercase ml-1'>Purpose / Work</label>
+                <label className={labelCls}>Purpose / Work</label>
                 <input
                   ref={purposeRef}
                   type='text'
@@ -354,9 +436,9 @@ const Javak = () => {
                   className={inputClass}
                 />
               </div>
-              
-              <div className='w-64 shrink-0'>
-                <label className='block text-xs font-semibold text-slate-500 mb-1.5 uppercase ml-1'>Remark</label>
+
+              <div className='w-56 shrink-0'>
+                <label className={labelCls}>Remark</label>
                 <div className='relative'>
                   <input
                     ref={remarkRef}
@@ -366,209 +448,132 @@ const Javak = () => {
                     onChange={handleEntryChange}
                     onKeyDown={(e) => handleKeyDown(e, null, true)}
                     placeholder='Notes... (Press Enter to Save)'
-                    className={`${inputClass} pl-3 pr-10 bg-amber-50/70`}
+                    className={`${inputClass} pl-3 pr-10`}
                   />
-                  <div className='absolute right-2 top-0 h-full flex items-center justify-center opacity-40'>
-                    <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M14 5l7 7m0 0l-7 7m7-7H3'/></svg>
+                  <div className='absolute right-3 top-0 flex h-full items-center justify-center text-[#14666b] opacity-60'>
+                    <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M14 5l7 7m0 0l-7 7m7-7H3' /></svg>
                   </div>
                 </div>
               </div>
             </div>
           </div>
           {isSaving && (
-            <div className="absolute top-0 left-0 w-full h-1 bg-cyan-100 overflow-hidden">
-               <div className="h-full bg-gradient-to-r from-cyan-500 to-amber-400 animate-[moveIndeterminate_1s_infinite_linear] w-1/3"></div>
+            <div className='absolute left-0 top-0 h-1 w-full overflow-hidden bg-teal-100'>
+              <div className='h-full w-1/3 animate-[moveIndeterminate_1s_infinite_linear] bg-gradient-to-r from-[#14666b] to-teal-400'></div>
             </div>
           )}
         </div>
 
-        {/* Search & status filters */}
-        <div className='bg-white rounded-lg border border-gray-200 shadow-sm px-5 py-4 flex flex-col gap-4'>
-          <div className='flex flex-wrap items-center gap-2'>
-            <span className='text-xs font-semibold uppercase text-slate-500 mr-1'>Status</span>
-            <button
-              type='button'
-              onClick={() => setStatusFilter('all')}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                statusFilter === 'all'
-                  ? 'bg-slate-700 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              All
-            </button>
-            <button
-              type='button'
-              onClick={() => setStatusFilter('pending')}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                statusFilter === 'pending'
-                  ? 'bg-rose-600 text-white shadow-sm'
-                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
-              }`}
-            >
-              Pending
-            </button>
-            <button
-              type='button'
-              onClick={() => setStatusFilter('done')}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                statusFilter === 'done'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
-              }`}
-            >
-              Work Done
-            </button>
-          </div>
+        {/* Count line (as the "Showing" line on Leads) */}
+        <p className='mb-3 text-sm text-slate-600'>
+          Showing <b className='text-ink'>{javaks.length}</b> of <b className='text-ink'>{totalRecords}</b>
+          {hasSearch ? ' matches' : ' tasks'}
+          {hasMore && <span className='text-slate-400'> — use Load more below</span>}
+        </p>
 
-          <div className='flex flex-col sm:flex-row sm:items-center gap-3'>
-          <div className='relative flex-1 max-w-xl'>
-            <svg
-              className='absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none'
-              fill='none'
-              stroke='currentColor'
-              viewBox='0 0 24 24'
-            >
-              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
-            </svg>
-            <input
-              type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder='Search by party name or vehicle number...'
-              className='w-full pl-10 pr-10 py-2.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-600 outline-none transition-all uppercase placeholder:normal-case'
-            />
-            {searchQuery && (
-              <button
-                type='button'
-                onClick={() => setSearchQuery('')}
-                className='absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded'
-                title='Clear search'
-              >
-                <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
-                </svg>
-              </button>
-            )}
-          </div>
-          <p className='text-sm text-slate-600 shrink-0'>
-            Showing <span className='font-semibold text-cyan-700'>{javaks.length}</span>
-            {' '}of <span className='font-semibold text-slate-700'>{totalRecords}</span>
-            {hasSearch ? ' matches' : ' tasks'}
-            {hasMore && (
-              <span className='text-slate-400'> — use Load more below</span>
-            )}
-          </p>
-          </div>
-        </div>
-
-        {/* Data List grouped by date */}
+        {/* Tasks grouped by date */}
         {loading && javaks.length === 0 ? (
-          <div className='flex justify-center items-center h-64 rounded-lg border border-gray-200 bg-white'>
-            <div className='w-12 h-12 border-4 border-cyan-600 border-t-transparent rounded-full animate-spin'></div>
+          <div className='flex h-64 items-center justify-center rounded-2xl border border-gray-200 bg-white shadow-2xl'>
+            <div className='h-10 w-10 animate-spin rounded-full border-4 border-[#14666b] border-r-transparent'></div>
           </div>
         ) : sortedDates.length === 0 ? (
-          <div className='rounded-lg border border-gray-200 bg-white p-12 text-center'>
-            <div className='mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100 text-gray-500'>
+          <div className='flex flex-col items-center gap-2 rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center shadow-2xl'>
+            <span className='flex h-14 w-14 items-center justify-center rounded-full bg-[#e3f5ef] text-[#14666b]'>
               {hasSearch ? (
-                <svg className='h-6 w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' /></svg>
+                <svg className='h-7 w-7' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' /></svg>
               ) : (
-                <svg className='h-6 w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M12 4v16m8-8H4' /></svg>
+                <svg className='h-7 w-7' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M12 4v16m8-8H4' /></svg>
               )}
-            </div>
+            </span>
             {hasSearch ? (
               <>
-                <h3 className='text-lg font-bold text-slate-800 mb-1'>No matching tasks</h3>
-                <p className='text-slate-500'>No party name or vehicle number matches &quot;{searchQuery.trim()}&quot;</p>
+                <p className='font-semibold text-ink'>No matching tasks</p>
+                <p className='text-sm text-slate-500'>No party name or vehicle number matches &quot;{searchQuery.trim()}&quot;</p>
                 <button
                   type='button'
                   onClick={() => setSearchQuery('')}
-                  className='mt-4 text-sm font-medium text-cyan-700 hover:text-cyan-800 underline'
+                  className='mt-2 h-10 cursor-pointer rounded-[11px] border border-slate-200 bg-white px-4 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:bg-slate-50'
                 >
                   Clear search
                 </button>
               </>
             ) : (
               <>
-                <h3 className='text-lg font-bold text-slate-800 mb-1'>No tracked tasks yet</h3>
-                <p className='text-slate-500'>Type into the boxes above and press Enter to save your first task!</p>
+                <p className='font-semibold text-ink'>No tracked tasks yet</p>
+                <p className='text-sm text-slate-500'>Type into the boxes above and press Enter to save your first task!</p>
               </>
             )}
           </div>
         ) : (
-          <div className='space-y-6'>
+          <div className='space-y-5'>
             {sortedDates.map(date => (
-              <div key={date} className='overflow-hidden rounded-lg border border-gray-200 bg-white'>
-                <div className='border-b border-blue-100 bg-blue-50 px-5 py-3'>
-                  <h2 className='flex items-center justify-start gap-2 text-left text-sm font-bold text-blue-900'>
-                    <svg className='h-4 w-4 text-blue-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M8 7V3m8 4V3M5 11h14M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z' />
-                    </svg>
+              <div key={date} className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl'>
+                <div className='border-b border-slate-100 bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] px-4 py-3 sm:px-5'>
+                  <h2 className='flex items-center gap-2 text-sm font-bold text-ink'>
+                    <CalendarDays className='h-[18px] w-[18px] text-[#14666b]' />
                     {formatDateHeader(date)}
-                    <span className='rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-100'>{groupedJavaks[date].length}</span>
+                    <span className='rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0f5559] ring-1 ring-teal-100'>{groupedJavaks[date].length}</span>
                   </h2>
                 </div>
-                
+
                 <div className='overflow-x-auto'>
-                  <table className='w-full'>
+                  <table className='w-full text-left'>
                     <thead>
-                      <tr className='border-b border-gray-200 bg-gray-50 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-600'>
-                        <th className='px-3 py-2 w-44'>Vehicle No</th>
-                        <th className='px-3 py-2 w-64'>Party Name</th>
-                        <th className='px-3 py-2 w-56'>Purpose</th>
-                        <th className='px-3 py-2 w-56'>Remark</th>
-                        <th className='px-3 py-2 w-32 text-center'>Status</th>
-                        <th className='px-3 py-2 w-28 text-right'>Action</th>
+                      <tr className='bg-[#eef2f8] text-xs font-bold uppercase tracking-wide text-ink'>
+                        <th className='w-44 whitespace-nowrap py-3 pl-6 pr-3'>Vehicle No</th>
+                        <th className='w-64 whitespace-nowrap px-3 py-3'>Party Name</th>
+                        <th className='w-56 whitespace-nowrap px-3 py-3'>Purpose</th>
+                        <th className='w-56 whitespace-nowrap px-3 py-3'>Remark</th>
+                        <th className='w-32 whitespace-nowrap px-3 py-3 text-center'>Status</th>
+                        <th className='w-28 whitespace-nowrap px-3 py-3 pr-6 text-center'>Actions</th>
                       </tr>
                     </thead>
-                    <tbody className='divide-y divide-gray-200'>
+                    <tbody className='divide-y divide-slate-100'>
                       {groupedJavaks[date].map((task) => (
-                        <tr key={task._id} className='transition-colors hover:bg-gray-50 group'>
-                          <td className='px-3 py-2 text-xs font-bold text-blue-900 w-44 cursor-pointer hover:bg-gray-100' onClick={() => setEditingCell({ id: task._id, field: 'vehicleNo'})}>
-                            {editingCell?.id === task._id && editingCell?.field === 'vehicleNo' ? 
-                              <EditableCell uppercase value={task.vehicleNo} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'vehicleNo', val)} /> : 
+                        <tr key={task._id} className='transition-colors hover:bg-[#f6f9fd]'>
+                          <td className='w-44 cursor-pointer py-3 pl-6 pr-3 text-sm font-bold text-ink hover:bg-[#e3f5ef]/60' onClick={() => setEditingCell({ id: task._id, field: 'vehicleNo'})}>
+                            {editingCell?.id === task._id && editingCell?.field === 'vehicleNo' ?
+                              <EditableCell uppercase value={task.vehicleNo} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'vehicleNo', val)} /> :
                               (task.vehicleNo || '-')}
                           </td>
-                          <td className='px-3 py-2 text-xs font-semibold text-gray-800 w-64 cursor-pointer hover:bg-gray-100' onClick={() => setEditingCell({ id: task._id, field: 'partyName'})}>
-                            {editingCell?.id === task._id && editingCell?.field === 'partyName' ? 
-                              <EditableCell uppercase value={task.partyName} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'partyName', val)} /> : 
+                          <td className='w-64 cursor-pointer px-3 py-3 text-sm font-semibold text-slate-800 hover:bg-[#e3f5ef]/60' onClick={() => setEditingCell({ id: task._id, field: 'partyName'})}>
+                            {editingCell?.id === task._id && editingCell?.field === 'partyName' ?
+                              <EditableCell uppercase value={task.partyName} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'partyName', val)} /> :
                               task.partyName}
                           </td>
-                          <td className='px-3 py-2 text-sm text-gray-700 w-56 cursor-pointer hover:bg-gray-100' onClick={() => setEditingCell({ id: task._id, field: 'purpose'})}>
-                            {editingCell?.id === task._id && editingCell?.field === 'purpose' ? 
-                              <EditableCell value={task.purpose} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'purpose', val)} /> : 
+                          <td className='w-56 cursor-pointer px-3 py-3 text-sm text-slate-700 hover:bg-[#e3f5ef]/60' onClick={() => setEditingCell({ id: task._id, field: 'purpose'})}>
+                            {editingCell?.id === task._id && editingCell?.field === 'purpose' ?
+                              <EditableCell value={task.purpose} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'purpose', val)} /> :
                               (task.purpose || '-')}
                           </td>
-                          <td className='px-3 py-2 text-sm text-gray-700 w-56 max-w-xs truncate cursor-pointer hover:bg-gray-100' title={task.remark} onClick={() => setEditingCell({ id: task._id, field: 'remark'})}>
-                            {editingCell?.id === task._id && editingCell?.field === 'remark' ? 
-                              <EditableCell value={task.remark} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'remark', val)} /> : 
+                          <td className='w-56 max-w-xs cursor-pointer truncate px-3 py-3 text-sm text-slate-600 hover:bg-[#e3f5ef]/60' title={task.remark} onClick={() => setEditingCell({ id: task._id, field: 'remark'})}>
+                            {editingCell?.id === task._id && editingCell?.field === 'remark' ?
+                              <EditableCell value={task.remark} onCancel={() => setEditingCell(null)} onSave={(val) => handleCellSave(task._id, 'remark', val)} /> :
                               (task.remark || '-')}
                           </td>
-                          <td className='px-3 py-2 text-center w-32'>
+                          <td className='w-32 px-3 py-3 text-center'>
                             <button
                               onClick={() => handleToggleStatus(task._id, task.isWorkDone)}
-                              className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-all flex-shrink-0 ${
-                                task.isWorkDone 
-                                  ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 shadow-sm shadow-emerald-100' 
-                                  : 'bg-rose-50 text-rose-500 hover:bg-rose-100'
+                              className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ring-1 transition ${
+                                task.isWorkDone
+                                  ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-rose-50 text-rose-600 ring-rose-200 hover:bg-rose-100'
                               }`}
-                              title={task.isWorkDone ? "Mark as Not Done" : "Mark as Done"}
+                              title={task.isWorkDone ? 'Mark as Not Done' : 'Mark as Done'}
                             >
-                              {task.isWorkDone ? (
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7"></path></svg>
-                              ) : (
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
-                              )}
+                              {task.isWorkDone ? <Check className='h-4 w-4' strokeWidth={2.6} /> : <X className='h-4 w-4' strokeWidth={2.6} />}
+                              {task.isWorkDone ? 'Done' : 'Pending'}
                             </button>
                           </td>
-                          <td className='px-3 py-2 text-right w-28'>
-                            <div className='flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity'>
-                              <button onClick={() => handleEdit(task)} className='p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors' title='Edit'>
-                                <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' /></svg>
-                              </button>
-                              <button onClick={() => handleDelete(task._id)} className='p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors' title='Delete'>
-                                <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' /></svg>
-                              </button>
+                          <td className='w-28 whitespace-nowrap px-3 py-3 pr-6'>
+                            <div className='flex justify-center'>
+                              <RowActionsMenu
+                                size='h-9 w-9'
+                                actions={[
+                                  { key: 'edit', label: 'Edit', icon: Pencil, onClick: () => handleEdit(task) },
+                                  { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => handleDelete(task._id), danger: true },
+                                ]}
+                              />
                             </div>
                           </td>
                         </tr>
@@ -580,16 +585,16 @@ const Javak = () => {
             ))}
 
             {hasMore && (
-              <div className='flex flex-col items-center gap-2 py-4'>
+              <div className='flex flex-col items-center gap-2 py-2'>
                 <button
                   type='button'
                   onClick={handleLoadMore}
                   disabled={loadingMore}
-                  className='inline-flex items-center gap-2 rounded-lg border border-cyan-200 bg-white px-6 py-3 text-sm font-semibold text-cyan-800 shadow-sm transition-colors hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-60'
+                  className='inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60'
                 >
                   {loadingMore ? (
                     <>
-                      <span className='h-4 w-4 animate-spin rounded-full border-2 border-cyan-600 border-t-transparent' />
+                      <span className='h-4 w-4 animate-spin rounded-full border-2 border-[#14666b] border-t-transparent' />
                       Loading more...
                     </>
                   ) : (
@@ -605,10 +610,10 @@ const Javak = () => {
             )}
           </div>
         )}
-      </div>
+      </main>
+    </div>
 
-
-      
+      {/* Popup sits outside the page layer so the sidebar can't cover it */}
       <AddJavakModal
         isOpen={isEditModalOpen}
         onClose={handleEditModalClose}
@@ -623,7 +628,7 @@ const Javak = () => {
           100% { transform: translateX(300%); }
         }
       `}} />
-    </div>
+    </>
   )
 }
 

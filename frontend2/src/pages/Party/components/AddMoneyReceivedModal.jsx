@@ -441,7 +441,7 @@ const AddMoneyReceivedModal = ({ isOpen, onClose, onSuccess }) => {
 
   return (
     <div className='fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-900/60 p-0 sm:p-4 backdrop-blur-sm'>
-      <div className='relative w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl flex flex-col max-h-[96vh]'>
+      <div className='popup-surface relative w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl flex flex-col max-h-[96vh]'>
 
         {/* Header */}
         <div className='border-b border-emerald-900/20 bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-700 px-6 py-5 flex-shrink-0 rounded-t-2xl'>

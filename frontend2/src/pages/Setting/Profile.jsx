@@ -2,10 +2,13 @@ import React, { useRef, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { useAuth } from '../../context/AuthContext'
+import { UserRound, Mail, Smartphone, Phone, Landmark, Map, ReceiptText, MapPin, FileText, Building2, Camera, Trash2 } from 'lucide-react'
+import { SettingsCard, Badge, primaryBtnCls, secondaryBtnCls } from './SettingsUI'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
-const Profile = () => {
+// part: 'personal' shows the photo and contact card, 'business' the business card, 'all' both
+const Profile = ({ part = 'all' }) => {
   const { user, setUser } = useAuth()
   const fileInputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
@@ -78,102 +81,122 @@ const Profile = () => {
     }
   }
 
-  const details = [
-    { label: 'Name', value: user?.name, icon: '👤' },
-    { label: 'RTO', value: user?.rto, icon: '🏛️' },
-    { label: 'State', value: user?.state, icon: '🗺️' },
-    { label: 'Email', value: user?.email || 'Not set', icon: '✉️' },
-    { label: 'Mobile 1', value: user?.mobile1 || 'Not set', icon: '📱' },
-    { label: 'Mobile 2', value: user?.mobile2 || 'Not set', icon: '📞' },
-    { label: 'Address', value: user?.address || 'Not set', icon: '📍' },
-    { label: 'Bill Name', value: user?.billName || 'Not set', icon: '🧾' },
-    { label: 'Bill Description', value: user?.billDescription || 'Not set', icon: '📝' }
+  const personal = [
+    { label: 'Name', value: user?.name, icon: UserRound },
+    { label: 'Email', value: user?.email || 'Not set', icon: Mail },
+    { label: 'Mobile 1', value: user?.mobile1 || 'Not set', icon: Smartphone },
+    { label: 'Mobile 2', value: user?.mobile2 || 'Not set', icon: Phone }
+  ]
+  const business = [
+    { label: 'RTO', value: user?.rto, icon: Landmark },
+    { label: 'State', value: user?.state, icon: Map },
+    { label: 'Bill Name', value: user?.billName || 'Not set', icon: ReceiptText },
+    { label: 'Address', value: user?.address || 'Not set', icon: MapPin, wide: true },
+    { label: 'Bill Description', value: user?.billDescription || 'Not set', icon: FileText, wide: true }
   ]
 
-  return (
-    <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200'>
-      <div className='flex items-center gap-3 mb-6'>
-        <div className='w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-lg flex items-center justify-center text-white text-xl'>
-          👤
-        </div>
-        <div>
-          <h2 className='text-lg font-bold text-gray-800'>My Profile</h2>
-          <p className='text-xs text-gray-500'>Your account details and profile picture</p>
+  // Read-only value shown like a field, label above
+  const Field = ({ item }) => {
+    const Icon = item.icon
+    const empty = !item.value || item.value === 'Not set'
+    return (
+      <div className={item.wide ? 'sm:col-span-2 xl:col-span-3' : ''}>
+        <p className='mb-1.5 text-[13px] font-medium text-slate-700'>{item.label}</p>
+        <div className='flex min-h-11 items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5'>
+          <Icon className='mt-0.5 h-4 w-4 shrink-0 text-slate-400' strokeWidth={1.9} />
+          <span className={`min-w-0 break-words text-sm ${empty ? 'text-slate-400' : 'font-medium text-ink'}`}>{item.value || 'Not set'}</span>
         </div>
       </div>
+    )
+  }
 
-      <div className='flex flex-col sm:flex-row gap-6'>
-        {/* Profile Picture */}
-        <div className='flex flex-col items-center gap-4 sm:w-48 shrink-0'>
-          <div className='relative'>
-            <div className='w-32 h-32 rounded-full overflow-hidden bg-gradient-to-br from-indigo-100 to-blue-200 border-4 border-indigo-200 flex items-center justify-center shadow-lg'>
-              {profileImage ? (
-                <img
-                  src={profileImage}
-                  alt='Profile'
-                  className='w-full h-full object-cover'
-                />
-              ) : (
-                <span className='text-4xl font-black text-indigo-600'>{initials}</span>
+  return (
+    <>
+      {part !== 'business' && (
+      <SettingsCard
+        icon={UserRound}
+        title='Profile'
+        description='Your account details and profile picture'
+        action={<Badge tone='slate'>Read-only details</Badge>}
+      >
+        <div className='flex flex-col gap-6 md:flex-row md:gap-8'>
+          {/* Profile Picture */}
+          <div className='flex shrink-0 flex-col items-center gap-4 md:w-48'>
+            <div className='relative'>
+              <div className='flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#eaf0fb] to-[#d5e0f5] ring-4 ring-white shadow-[0_0_0_1px_rgba(15,23,42,0.08),0_10px_24px_-14px_rgba(16,42,92,0.5)]'>
+                {profileImage ? (
+                  <img
+                    src={profileImage}
+                    alt='Profile'
+                    className='h-full w-full object-cover'
+                  />
+                ) : (
+                  <span className='text-3xl font-semibold text-[#102a5c]'>{initials}</span>
+                )}
+              </div>
+              {uploading && (
+                <div className='absolute inset-0 flex items-center justify-center rounded-full bg-black/40'>
+                  <div className='h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent'></div>
+                </div>
               )}
             </div>
-            {uploading && (
-              <div className='absolute inset-0 rounded-full bg-black/40 flex items-center justify-center'>
-                <div className='w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin'></div>
-              </div>
-            )}
-          </div>
 
-          <div className='flex flex-col gap-2 w-full'>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading || removing}
-              className='px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-semibold hover:from-indigo-700 hover:to-blue-700 transition text-sm disabled:opacity-50 disabled:cursor-not-allowed'
-            >
-              {profileImage ? 'Change Photo' : 'Upload Photo'}
-            </button>
-            {profileImage && (
+            <div className='flex w-full flex-col gap-2'>
               <button
-                onClick={handleRemove}
+                type='button'
+                onClick={() => fileInputRef.current?.click()}
                 disabled={uploading || removing}
-                className='px-4 py-2.5 bg-red-50 text-red-600 border border-red-200 rounded-lg font-semibold hover:bg-red-100 transition text-sm disabled:opacity-50 disabled:cursor-not-allowed'
+                className={primaryBtnCls}
               >
-                {removing ? 'Removing...' : 'Remove Photo'}
+                <Camera className='h-4 w-4' />
+                {profileImage ? 'Change Photo' : 'Upload Photo'}
               </button>
-            )}
+              {profileImage && (
+                <button
+                  type='button'
+                  onClick={handleRemove}
+                  disabled={uploading || removing}
+                  className={`${secondaryBtnCls} text-red-600 hover:border-red-200 hover:bg-red-50`}
+                >
+                  <Trash2 className='h-4 w-4' />
+                  {removing ? 'Removing...' : 'Remove Photo'}
+                </button>
+              )}
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type='file'
+              accept='image/jpeg,image/png,image/webp'
+              className='hidden'
+              onChange={handleFileChange}
+            />
+
+            <p className='text-center text-[11px] text-slate-400'>
+              JPG, PNG or WebP. Max 5MB.
+            </p>
           </div>
 
-          <input
-            ref={fileInputRef}
-            type='file'
-            accept='image/jpeg,image/png,image/webp'
-            className='hidden'
-            onChange={handleFileChange}
-          />
-
-          <p className='text-[11px] text-gray-400 text-center'>
-            JPG, PNG or WebP. Max 5MB.
-          </p>
-        </div>
-
-        {/* User Details */}
-        <div className='flex-1'>
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-            {details.map((item) => (
-              <div key={item.label} className='p-3 bg-gray-50 rounded-lg'>
-                <p className='text-xs text-gray-500 font-semibold uppercase tracking-wide flex items-center gap-1'>
-                  <span>{item.icon}</span>
-                  {item.label}
-                </p>
-                <p className='text-sm font-semibold text-gray-800 mt-1 break-words'>
-                  {item.value}
-                </p>
-              </div>
-            ))}
+          {/* User Details */}
+          <div className='grid flex-1 grid-cols-1 content-start gap-4 sm:grid-cols-2'>
+            {personal.map((item) => <Field key={item.label} item={item} />)}
           </div>
         </div>
-      </div>
-    </div>
+      </SettingsCard>
+      )}
+
+      {part !== 'personal' && (
+      <SettingsCard
+        icon={Building2}
+        title='Business Details'
+        description='Your RTO office and the details printed on your bills'
+      >
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+          {business.map((item) => <Field key={item.label} item={item} />)}
+        </div>
+      </SettingsCard>
+      )}
+    </>
   )
 }
 

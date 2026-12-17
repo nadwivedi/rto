@@ -504,7 +504,7 @@ const VehicleLedgerModal = ({ isOpen, onClose, registration }) => {
       />
 
       {/* Modal Panel */}
-      <div className='relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden my-auto'>
+      <div className='popup-surface relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden my-auto'>
 
         {/* ── Header ── */}
         <div className='relative bg-gradient-to-br from-slate-800 via-slate-900 to-gray-900 px-6 pt-6 pb-5 overflow-hidden'>

@@ -179,137 +179,149 @@ const AddProfessionalTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEdi
   if (!isOpen) return null
 
   return (
-    <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-2 md:p-4'>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
-        <div className='bg-gradient-to-r from-indigo-600 to-violet-600 p-3 md:p-4 text-white flex-shrink-0'>
-          <div className='flex justify-between items-center'>
-            <div>
-              <h2 className='text-lg md:text-2xl font-bold'>{isEditMode ? 'Edit' : 'Add New'} Professional Tax Record</h2>
-              <p className='text-indigo-100 text-xs md:text-sm mt-1'>Record professional tax details</p>
+    <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-3 md:p-6'>
+      <div className='bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 w-[720px] max-w-[90vw] max-h-[94vh] overflow-hidden flex flex-col'>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0f5559] via-[#14666b] to-[#1d8a84] px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgba(15,85,89,0.7)] md:px-5 md:py-4'>
+          <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-full w-1/2 text-white'>
+            <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill='currentColor' fillOpacity='0.06' />
+            <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill='currentColor' fillOpacity='0.08' />
+          </svg>
+          <div className='relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+            <div className='flex min-w-[200px] flex-1 items-center gap-2.5 md:gap-3.5'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 md:h-11 md:w-11'>
+                <svg className='h-[18px] w-[18px] md:h-6 md:w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' />
+                </svg>
+              </div>
+            <div className='min-w-0'>
+              <h2 className='truncate text-[15px] font-bold tracking-tight md:text-xl'>{isEditMode ? 'Edit' : 'Add New'} Professional Tax Record</h2>
+              <p className='mt-0.5 hidden text-xs text-white/75 sm:block md:text-[13px]'>Record professional tax details</p>
             </div>
-            <button onClick={onClose} className='text-white hover:bg-white/20 rounded-lg p-1.5 md:p-2 transition cursor-pointer'>
-              <svg className='w-5 h-5 md:w-6 md:h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            </div>
+            <button type='button' onClick={onClose} aria-label='Close' className='ml-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-white/90 ring-1 ring-white/25 transition-all duration-200 hover:bg-white/20 hover:text-white md:h-10 md:w-10'>
+              <svg className='h-4 w-4 md:h-5 md:w-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                 <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
               </svg>
             </button>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className='flex-1 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-5'>
-          <div className='bg-gradient-to-r from-indigo-50 to-blue-50 border-2 border-indigo-200 rounded-xl p-4 md:p-5'>
-            <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 flex items-center gap-2'>
-              <span className='bg-indigo-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs'>1</span>
+        <form onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+          <div className='min-h-0 flex-1 overflow-y-auto p-4 md:p-5 space-y-4 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#9fd8cb] hover:[&::-webkit-scrollbar-thumb]:bg-[#5fa9a6]'>
+          <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+            <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+              <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>1</span>
               Details
             </h3>
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 text-xs md:text-sm'>
+            <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2 text-sm'>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Date of Work</label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Date of Work</label>
                 <input type='text' placeholder='DD-MM-YYYY'
                   value={formData.date}
                   onChange={(e) => setFormData(prev => ({ ...prev, date: handleSmartDateInput(e.target.value) }))}
                   onBlur={(e) => { const d = handleDateBlur(e.target.value); setFormData(prev => ({ ...prev, date: d })) }}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                  className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] text-sm md:text-base font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b]'
                 />
               </div>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Owner Name</label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Owner Name</label>
                 <input type='text' placeholder='Owner name'
                   value={formData.ownerName}
                   onChange={(e) => setFormData(prev => ({ ...prev, ownerName: e.target.value }))}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                  className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] text-sm md:text-base font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b]'
                 />
               </div>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>GRN No</label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>GRN No</label>
                 <input type='text' placeholder='GRN number'
                   value={formData.grnNo}
                   onChange={(e) => setFormData(prev => ({ ...prev, grnNo: e.target.value }))}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                  className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] text-sm md:text-base font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b]'
                 />
               </div>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Dealer TIN / PAN</label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Dealer TIN / PAN</label>
                 <input type='text' placeholder='Dealer TIN or PAN'
                   value={formData.dealerTIN}
                   onChange={(e) => setFormData(prev => ({ ...prev, dealerTIN: e.target.value }))}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                  className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] text-sm md:text-base font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b]'
                 />
               </div>
             </div>
           </div>
 
-          <div className='bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-4 md:p-5'>
-            <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 flex items-center gap-2'>
-              <span className='bg-purple-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs'>2</span>
+          <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+            <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+              <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>2</span>
               Professional Tax Period
             </h3>
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 text-xs md:text-sm'>
+            <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2 text-sm'>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Tax From <span className='text-red-500'>*</span></label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Tax From <span className='text-red-500'>*</span></label>
                 <input type='text' placeholder='DD-MM-YYYY'
                   value={formData.taxFrom}
                   onChange={(e) => handleDateInput('taxFrom', e.target.value)}
                   onBlur={(e) => handleDateFieldBlur('taxFrom', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-lg text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${dateError.taxFrom ? 'border-red-400' : 'border-gray-300'}`}
+                  className={`w-full px-3.5 py-2.5 border rounded-[11px] text-sm md:text-base font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] ${dateError.taxFrom ? 'border-red-400' : 'border-slate-200'}`}
                 />
                 {dateError.taxFrom && <p className='text-red-500 text-[10px] mt-1'>{dateError.taxFrom}</p>}
               </div>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Tax To <span className='text-red-500'>*</span></label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Tax To <span className='text-red-500'>*</span></label>
                 <input type='text' placeholder='DD-MM-YYYY'
                   value={formData.taxTo}
                   onChange={(e) => handleDateInput('taxTo', e.target.value)}
                   onBlur={(e) => handleDateFieldBlur('taxTo', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-lg text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${dateError.taxTo ? 'border-red-400' : 'border-gray-300'}`}
+                  className={`w-full px-3.5 py-2.5 border rounded-[11px] text-sm md:text-base font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] ${dateError.taxTo ? 'border-red-400' : 'border-slate-200'}`}
                 />
                 {dateError.taxTo && <p className='text-red-500 text-[10px] mt-1'>{dateError.taxTo}</p>}
               </div>
             </div>
           </div>
 
-          <div className='bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-xl p-4 md:p-5'>
-            <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 flex items-center gap-2'>
-              <span className='bg-amber-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs'>3</span>
+          <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+            <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+              <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>3</span>
               Payment Information
             </h3>
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 text-xs md:text-sm'>
+            <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3 text-sm'>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Total Amount <span className='text-red-500'>*</span></label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Total Amount <span className='text-red-500'>*</span></label>
                 <input type='number' min='0' step='0.01' placeholder='0'
                   value={formData.totalAmount}
                   onChange={(e) => { handlePaymentChange('totalAmount', e.target.value) }}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                  className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] text-sm md:text-base font-bold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b]'
                 />
               </div>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Paid Amount</label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Paid Amount</label>
                 <input type='number' min='0' step='0.01' placeholder='0'
                   value={formData.paidAmount}
                   onChange={(e) => { handlePaymentChange('paidAmount', e.target.value) }}
-                  className={`w-full px-3 py-2 border rounded-lg text-xs font-bold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${paidExceedsTotal ? 'border-red-400' : 'border-gray-300'}`}
+                  className={`w-full px-3.5 py-2.5 border rounded-[11px] text-sm md:text-base font-bold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] ${paidExceedsTotal ? 'border-red-400' : 'border-slate-200'}`}
                 />
                 {paidExceedsTotal && <p className='text-red-500 text-[10px] mt-1'>Paid exceeds total</p>}
               </div>
               <div>
-                <label className='block text-gray-500 font-medium mb-1'>Balance</label>
+                <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Balance</label>
                 <input type='number' min='0' step='0.01' placeholder='0'
                   value={formData.balance}
                   readOnly
-                  className='w-full px-3 py-2 border border-gray-200 rounded-lg text-xs font-bold text-gray-800 bg-gray-50 focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                  className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] text-sm md:text-base font-bold text-gray-800 bg-slate-50 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b]'
                 />
               </div>
             </div>
           </div>
 
-          <div className='bg-gradient-to-r from-sky-50 to-blue-50 border-2 border-sky-200 rounded-xl p-4 md:p-5'>
-            <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 flex items-center gap-2'>
-              <span className='bg-sky-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs'>4</span>
+          <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+            <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+              <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>4</span>
               Document Upload
             </h3>
             <div className='text-xs md:text-sm'>
               {!professionalTaxDocument ? (
                 <div className='flex items-center gap-3'>
-                  <label className='flex items-center gap-2 px-4 py-2.5 bg-white border-2 border-dashed border-sky-300 rounded-xl text-sky-700 font-semibold hover:bg-sky-50 hover:border-sky-400 transition-all cursor-pointer'>
+                  <label className='flex items-center gap-2 px-4 py-2.5 bg-white border-2 border-dashed border-[#9fd8cb] rounded-xl text-[#14666b] font-semibold hover:bg-[#eef8f5] hover:border-[#5fa9a6] transition-all cursor-pointer'>
                     <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                       <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12' />
                     </svg>
@@ -330,7 +342,7 @@ const AddProfessionalTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEdi
                 </div>
               )}
               {docPreview && (
-                <div className='mt-3 max-h-48 overflow-hidden rounded-lg border border-sky-200'>
+                <div className='mt-3 max-h-48 overflow-hidden rounded-xl border border-slate-200'>
                   {docPreview.startsWith('data:image') ? (
                     <img src={docPreview} alt='Preview' className='w-full h-48 object-contain bg-white' />
                   ) : (
@@ -346,25 +358,26 @@ const AddProfessionalTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEdi
             </div>
           </div>
 
-          <div className='bg-gradient-to-r from-gray-50 to-slate-50 border-2 border-gray-200 rounded-xl p-4 md:p-5'>
-            <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 flex items-center gap-2'>
-              <span className='bg-gray-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs'>5</span>
+          <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+            <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+              <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>5</span>
               Remarks
             </h3>
             <textarea placeholder='Additional notes...' rows={2}
               value={formData.remarks}
               onChange={(e) => setFormData(prev => ({ ...prev, remarks: e.target.value }))}
-              className='w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none'
+              className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] text-sm md:text-base font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] resize-none'
             />
           </div>
 
-          <div className='flex justify-end gap-3 pt-2'>
+          </div>
+          <div className='flex shrink-0 items-center justify-end gap-2 border-t border-slate-200/80 bg-white px-4 py-3 shadow-[0_-8px_20px_-16px_rgba(15,23,42,0.35)] md:gap-3 md:px-5'>
             <button type='button' onClick={onClose}
-              className='px-5 py-2.5 border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer'>
+              className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 md:h-11 md:flex-none md:px-5 md:text-sm'>
               Cancel
             </button>
             <button type='submit' disabled={isSubmitting}
-              className='px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl text-xs font-bold hover:shadow-lg transition disabled:opacity-50 cursor-pointer'>
+              className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#14666b] px-5 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition hover:-translate-y-px hover:bg-[#0f5559] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14666b]/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 md:h-11 md:flex-none md:px-6 md:text-sm'>
               {isSubmitting ? 'Saving...' : isEditMode ? 'Update Record' : 'Save Record'}
             </button>
           </div>

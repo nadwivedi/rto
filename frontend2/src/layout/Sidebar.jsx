@@ -35,54 +35,40 @@ const SidebarWaves = () => {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const id = (name) => `${name}-${uid}`
   return (
-  <div aria-hidden='true' className='pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[340px] overflow-hidden'>
-    {/* soft glow behind the waves, strongest at the lower right */}
-    <div className='absolute -bottom-24 -right-20 h-72 w-72 rounded-full bg-[#2563eb]/30 blur-3xl' />
-    <div className='absolute -bottom-10 left-0 h-40 w-48 rounded-full bg-[#1e40af]/25 blur-2xl' />
-    <svg className='absolute inset-0 h-full w-full' viewBox='0 0 260 340' preserveAspectRatio='none'>
+  <div aria-hidden='true' className='pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[56%] min-h-[340px] overflow-hidden'>
+    {/* soft light in the lower right, where the reference is brightest */}
+    <div className='absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#1d4ed8]/35 blur-3xl' />
+    <svg className='absolute inset-0 h-full w-full' viewBox='0 0 260 560' preserveAspectRatio='none'>
       <defs>
         <linearGradient id={id('sbWaveBack')} x1='1' y1='0' x2='0' y2='1'>
-          <stop offset='0' stopColor='#3b82f6' stopOpacity='0.55' />
-          <stop offset='1' stopColor='#1e3a8a' stopOpacity='0.25' />
+          <stop offset='0' stopColor='#1e4fd8' stopOpacity='0.32' />
+          <stop offset='1' stopColor='#0b2a7a' stopOpacity='0.18' />
         </linearGradient>
         <linearGradient id={id('sbWaveMid')} x1='1' y1='0' x2='0' y2='1'>
-          <stop offset='0' stopColor='#1d4ed8' stopOpacity='0.75' />
-          <stop offset='1' stopColor='#172f7a' stopOpacity='0.55' />
+          <stop offset='0' stopColor='#2056e0' stopOpacity='0.38' />
+          <stop offset='1' stopColor='#0a2468' stopOpacity='0.22' />
         </linearGradient>
         <linearGradient id={id('sbWaveFront')} x1='1' y1='0' x2='0' y2='1'>
-          <stop offset='0' stopColor='#1e40af' stopOpacity='0.95' />
-          <stop offset='1' stopColor='#0a1a4d' stopOpacity='0.95' />
+          <stop offset='0' stopColor='#2563eb' stopOpacity='0.5' />
+          <stop offset='1' stopColor='#0a2266' stopOpacity='0.35' />
         </linearGradient>
-        <linearGradient id={id('sbWaveEdge')} x1='1' y1='0' x2='0' y2='0'>
-          <stop offset='0' stopColor='#93c5fd' stopOpacity='0.9' />
-          <stop offset='1' stopColor='#60a5fa' stopOpacity='0' />
+        <linearGradient id={id('sbWaveDeep')} x1='1' y1='0' x2='0' y2='1'>
+          <stop offset='0' stopColor='#2f6bff' stopOpacity='0.55' />
+          <stop offset='1' stopColor='#0b2a80' stopOpacity='0.4' />
         </linearGradient>
-        <filter id={id('sbWaveGlow')} x='-20%' y='-20%' width='140%' height='140%'>
-          <feGaussianBlur stdDeviation='3' />
-        </filter>
       </defs>
 
-      {/* back layer: lightest, highest on the right */}
-      <path d='M260 70 C 212 96, 196 168, 132 190 C 84 207, 38 214, 0 252 L 0 340 L 260 340 Z' fill={`url(#${id('sbWaveBack')})`} />
-      {/* middle layer */}
-      <path d='M260 140 C 222 158, 200 214, 140 236 C 92 253, 44 260, 0 292 L 0 340 L 260 340 Z' fill={`url(#${id('sbWaveMid')})`} />
-      {/* front layer: deep navy so the card on top stays readable */}
-      <path d='M260 214 C 226 226, 204 266, 148 282 C 100 296, 52 300, 0 326 L 0 340 L 260 340 Z' fill={`url(#${id('sbWaveFront')})`} />
-
-      {/* glowing edges along the wave crests */}
-      <g fill='none' stroke={`url(#${id('sbWaveEdge')})`} strokeLinecap='round'>
-        <path d='M260 70 C 212 96, 196 168, 132 190 C 84 207, 38 214, 0 252' strokeWidth='4' filter={`url(#${id('sbWaveGlow')})`} opacity='0.55' />
-        <path d='M260 70 C 212 96, 196 168, 132 190 C 84 207, 38 214, 0 252' strokeWidth='1' opacity='0.7' />
-        <path d='M260 140 C 222 158, 200 214, 140 236 C 92 253, 44 260, 0 292' strokeWidth='4' filter={`url(#${id('sbWaveGlow')})`} opacity='0.45' />
-        <path d='M260 140 C 222 158, 200 214, 140 236 C 92 253, 44 260, 0 292' strokeWidth='1' opacity='0.55' />
-        <path d='M260 214 C 226 226, 204 266, 148 282 C 100 296, 52 300, 0 326' strokeWidth='1' opacity='0.35' />
-      </g>
+      {/* bands rising from the right edge about halfway down, sweeping to the bottom left */}
+      <path d='M260 20 C 226 70, 214 170, 168 230 C 124 288, 58 320, 0 390 L 0 560 L 260 560 Z' fill={`url(#${id('sbWaveBack')})`} />
+      <path d='M260 130 C 230 176, 216 252, 172 304 C 128 356, 62 384, 0 446 L 0 560 L 260 560 Z' fill={`url(#${id('sbWaveMid')})`} />
+      <path d='M260 250 C 234 290, 218 350, 178 396 C 136 444, 70 470, 0 512 L 0 560 L 260 560 Z' fill={`url(#${id('sbWaveFront')})`} />
+      <path d='M260 380 C 236 412, 214 456, 176 486 C 136 518, 78 536, 0 560 L 260 560 Z' fill={`url(#${id('sbWaveDeep')})`} />
     </svg>
   </div>
   )
 }
 
-const Sidebar = ({ mobileOpen = false, onClose }) => {
+const Sidebar = ({ mobileOpen = false, onClose, collapsed = false }) => {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
@@ -127,7 +113,7 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
   }
 
   const content = (
-    <div className='relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#071436] via-[#0b2263] to-[#0f3391] text-white'>
+    <div className='relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#04133c] via-[#041849] to-[#041d53] text-white'>
       {/* faint light at the top left so the gradient does not look flat */}
       <div aria-hidden='true' className='pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-[#2563eb]/20 blur-3xl' />
       <SidebarWaves />
@@ -193,7 +179,7 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
 
   return (
     <>
-      <aside className='fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col shadow-[4px_0_24px_-12px_rgba(7,20,54,0.6)] lg:flex'>
+      <aside aria-hidden={collapsed || undefined} inert={collapsed || undefined} className={`fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col shadow-[4px_0_24px_-12px_rgba(7,20,54,0.6)] transition-transform duration-300 ease-out lg:flex ${collapsed ? '-translate-x-full shadow-none' : 'translate-x-0'}`}>
         {content}
       </aside>
 

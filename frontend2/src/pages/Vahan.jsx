@@ -119,7 +119,7 @@ const PermitTypeSelectModal = ({ onClose, openModal }) => {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden relative transform transition-all scale-100">
+      <div className="popup-surface w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden relative transform transition-all scale-100">
         <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex justify-between items-center">
           <h3 className="text-xl font-bold text-slate-800">Select Permit Type</h3>
           <button
@@ -314,7 +314,7 @@ const Vahan = () => {
       {/* Report Modal */}
       {isReportModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-           <div className="w-full max-w-lg bg-white rounded-[2rem] shadow-2xl overflow-hidden relative transform transition-all animate-scaleIn">
+           <div className="popup-surface w-full max-w-lg bg-white rounded-[2rem] shadow-2xl overflow-hidden relative transform transition-all animate-scaleIn">
               <div className="bg-slate-50 px-6 py-5 border-b border-slate-100 flex justify-between items-center">
                  <div className="flex items-center gap-3">
                     <div className="p-2 bg-blue-600 rounded-xl shadow-lg shadow-blue-600/20">

@@ -46,7 +46,7 @@ const AddAgentModal = ({ isOpen, onClose, onSuccess }) => {
 
   return (
     <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-[80] p-3 md:p-4'>
-      <div className='bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden'>
+      <div className='popup-surface bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden'>
         {/* Header */}
         <div className='bg-amber-600 text-white px-4 py-3'>
           <div className='flex items-center justify-between'>

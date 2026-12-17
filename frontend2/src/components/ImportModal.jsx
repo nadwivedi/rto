@@ -177,7 +177,7 @@ const ImportModal = ({ isOpen, onClose }) => {
       {/* Modal */}
       <div className='fixed inset-0 z-[70] flex items-center justify-center p-4'>
         <div
-          className='bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto'
+          className='popup-surface bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto'
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

@@ -144,7 +144,7 @@ export const EMPTY_FORM = {
 }
 export const EMPTY_FILTERS = { type: '', status: '', priority: '', source: '', createdFrom: '', createdTo: '' }
 
-export const inputCls = 'w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/10 transition-all'
+export const inputCls = 'w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2.5 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/10 transition-all'
 export const labelCls = 'mb-1 block text-[11px] font-bold uppercase tracking-wider text-stone-500'
 
 // Pressing Enter in a text/select field jumps to the next field (textareas keep Enter for new lines).

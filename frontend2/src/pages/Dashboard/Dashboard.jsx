@@ -4,7 +4,7 @@ import axios from 'axios'
 import {
   Search, ShieldCheck, BadgeCheck, Landmark, Wind, MapPin, Globe2, FileText, Bus, Timer, Truck,
   IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature, Car, Users, ClipboardCheck,
-  CheckCircle2, Clock, AlertTriangle, Database, ChevronRight, MessageCircle, Bookmark, ExternalLink,
+  CheckCircle2, Clock, AlertTriangle, Database, ChevronRight, MessageCircle,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { parseDate } from '../../utils/dateFormatter'
@@ -76,7 +76,6 @@ const Dashboard = () => {
   const [failed, setFailed] = useState(false)
   const [rcNumber, setRcNumber] = useState('')
   const [waConnected, setWaConnected] = useState(true)
-  const [bookmarks, setBookmarks] = useState([])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -93,16 +92,6 @@ const Dashboard = () => {
   }, [])
 
   useEffect(() => { load() }, [load])
-
-  useEffect(() => {
-    axios.get(`${API_URL}/api/bookmarks`, { withCredentials: true })
-      .then((res) => { if (res.data?.success) setBookmarks(res.data.data || []) })
-      .catch(() => {})
-  }, [])
-
-  const hostOf = (url) => {
-    try { return new URL(url).hostname } catch { return '' }
-  }
 
   // WhatsApp only connects while sending, so "connected" means the login is linked
   useEffect(() => {
@@ -256,45 +245,14 @@ const Dashboard = () => {
           </aside>
         </div>
 
-        {/* Quick links and quick actions, side by side */}
-        <div className='grid items-stretch gap-5 md:grid-cols-2'>
-          <section className={`flex h-full flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 md:p-5 ${quickActions.length === 0 ? 'md:col-span-2' : ''}`}>
-            <div className='mb-3 flex min-h-[24px] items-center justify-between'>
-              <h2 className='font-bold text-ink'>Quick links</h2>
-              <Link to='/quick-links' className='text-xs font-semibold text-brand hover:underline'>Manage</Link>
-            </div>
-            {bookmarks.length === 0 ? (
-              <Link to='/quick-links' className='flex flex-1 items-center gap-2 rounded-xl border border-dashed border-slate-300 p-3 text-xs font-medium text-slate-500 hover:border-brand hover:text-brand'>
-                <Bookmark className='h-4 w-4' />
-                Save websites you open daily (Vahan, Sarthi, insurance portals)
-              </Link>
-            ) : (
-              <div className='flex flex-wrap content-start gap-2'>
-                {bookmarks.map((bm) => (
-                  <a
-                    key={bm._id}
-                    href={bm.url}
-                    target='_blank'
-                    rel='noreferrer'
-                    className='inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-brand-soft hover:text-brand'
-                  >
-                    {hostOf(bm.url) && (
-                      <img src={`https://www.google.com/s2/favicons?domain=${hostOf(bm.url)}&sz=32`} alt='' onError={(e) => { e.currentTarget.style.display = 'none' }} className='h-4 w-4' />
-                    )}
-                    {bm.name}
-                    <ExternalLink className='h-3 w-3 opacity-40' />
-                  </a>
-                ))}
-              </div>
-            )}
-          </section>
-
+        {/* Quick actions */}
+        <div className='grid items-stretch gap-5'>
           {quickActions.length > 0 && (
             <section className='flex h-full flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 md:p-5'>
               <div className='mb-3 flex min-h-[24px] items-center'>
                 <h2 className='font-bold text-ink'>Quick actions</h2>
               </div>
-              <div className='grid grid-cols-4 gap-2'>
+              <div className='grid grid-cols-4 gap-2 md:grid-cols-8'>
                 {quickActions.map((a) => {
                   const Icon = a.icon
                   return (

@@ -154,3 +154,9 @@ body.no-add-permissions .add-btn {
     background: #64748b;
   }
 }
+
+/* Popups and modals: a soft gradient in the colours of the page they open on.
+   The page's waves (PageWaves) set --popup-1 / --popup-2 from its palette; other pages get the blue default. */
+.popup-surface {
+  background-image: linear-gradient(160deg, #ffffff 0%, var(--popup-1, #f3f5fe) 55%, var(--popup-2, #e6eafd) 100%);
+}
