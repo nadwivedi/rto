@@ -3,7 +3,7 @@ import {
   Car, ShieldCheck, BadgeCheck, Landmark, Leaf, Briefcase, Wind, MapPin, Gauge,
   Globe2, FileText, Bus, Timer, Truck,
   IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature,
-  ClipboardList, Users, Wallet, Receipt, PhoneCall, FileSpreadsheet, BarChart3, LineChart, MessageCircle, Target, UserCheck,
+  ClipboardList, Users, Wallet, Receipt, PhoneCall, FileSpreadsheet, BarChart3, LineChart, MessageCircle, Target, UserCheck, CalendarClock,
 } from 'lucide-react'
 import { routeToSectionKey } from '../utils/sectionConfig'
 
@@ -15,6 +15,7 @@ export const navSections = [
     items: [
       { name: 'Dashboard', path: '/', icon: LayoutDashboard, bottom: true },
       { name: 'Order Book', path: '/order-book', icon: ClipboardCheck, bottom: true },
+      { name: 'Renewals', path: '/renewals', icon: CalendarClock },
       { name: 'Chassis to RC', path: '/chassis-to-rc', icon: Fingerprint, feature: 'chassisToRc' },
     ],
   },

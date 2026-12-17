@@ -46,6 +46,7 @@ import KycZone from './pages/KycZone/KycZone'
 import WhatsApp from './pages/WhatsApp/WhatsApp'
 import Javak from './pages/Javak/Javak'
 import Leads from './pages/Leads/Leads'
+import Renewals from './pages/Renewals/Renewals'
 import PaymentFollowUp from './pages/PaymentFollowUp/PaymentFollowUp'
 import Quotation from './pages/Quotation/Quotation'
 import CashflowReport from './pages/Reports/CashflowReport'
@@ -205,6 +206,7 @@ function ProtectedLayout() {
                 <Route path='/whatsapp' element={<WhatsApp />} />
                 <Route path='/javak' element={<Javak />} />
                 <Route path='/leads' element={<Leads />} />
+                <Route path='/renewals' element={<Renewals />} />
                 <Route path='/payment-follow-up' element={<PaymentFollowUp />} />
                 <Route path='/quotation' element={<Quotation />} />
                 <Route path='/cashflow-report' element={<CashflowReport />} />

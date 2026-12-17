@@ -34,6 +34,7 @@ const USER_DATA_MODELS = [
   { file: 'javak', model: require('../models/Javak') },
   { file: 'kyc', model: require('../models/Kyc') },
   { file: 'leads', model: require('../models/Lead') },
+  { file: 'renewals_lost', model: require('../models/RenewalLost') },
   { file: 'bookmarks', model: require('../models/Bookmark') },
   { file: 'license_classes', model: require('../models/LicenseClass') },
   { file: 'message_logs', model: require('../models/MessageLog') },
