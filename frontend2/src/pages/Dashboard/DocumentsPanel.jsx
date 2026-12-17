@@ -36,7 +36,7 @@ const DocumentsPanel = ({ types, loading }) => {
 
   return (
     <section className='overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-16px_rgba(15,23,42,0.18)]'>
-      <div className='flex items-center justify-between gap-3 px-4 pb-3 pt-4 md:px-5'>
+      <div className='flex items-center justify-between gap-3 px-4 pb-2.5 pt-3 md:px-5'>
         <div className='flex items-center gap-3'>
           <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100'>
             <FileText className='h-5 w-5' strokeWidth={2.2} />
@@ -55,7 +55,7 @@ const DocumentsPanel = ({ types, loading }) => {
         )}
       </div>
 
-      <ul className='grid grid-cols-1 border-t border-slate-100 px-2 py-1.5 sm:grid-cols-2 sm:gap-x-2 xl:grid-cols-1'>
+      <ul className='grid grid-cols-1 border-t border-slate-100 px-2 py-1 sm:grid-cols-2 sm:gap-x-2 xl:grid-cols-1'>
         {list.map((t) => {
           const s = STYLE[t.key] || { icon: t.icon, tone: 'bg-blue-50 text-blue-600 ring-blue-100' }
           const Icon = s.icon
@@ -63,7 +63,7 @@ const DocumentsPanel = ({ types, loading }) => {
             <li key={t.key} className='border-b border-slate-100 last:border-b-0 sm:border-b-0 xl:border-b xl:last:border-b-0'>
               <Link
                 to={t.path}
-                className='group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-slate-50'
+                className='group flex items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-slate-50'
               >
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${s.tone}`}>
                   <Icon className='h-[18px] w-[18px]' strokeWidth={2.1} />

@@ -12,7 +12,6 @@ import { canSee } from '../../layout/navConfig'
 import { usePageAlerts } from '../../layout/notificationsContext'
 import StatCard from './StatCard'
 import ExpiringSoon from './ExpiringSoon'
-import DocumentsPanel from './DocumentsPanel'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -191,7 +190,7 @@ const Dashboard = () => {
 
         {/* RC lookup hero */}
         {canRc && (
-          <section className='relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-dark via-brand to-blue-600 p-4 text-white shadow-lg shadow-brand/20 md:p-6'>
+          <section className='relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-dark via-brand to-blue-600 p-4 text-white shadow-lg shadow-brand/20 md:p-5'>
             <div className='absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10' />
             <div className='absolute -bottom-12 right-24 h-32 w-32 rounded-full bg-white/5' />
             <div className='relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
@@ -223,20 +222,13 @@ const Dashboard = () => {
           ))}
         </section>
 
-        <div className='grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]'>
-          {/* Expiring list */}
-          <ExpiringSoon rows={rows} types={visibleTypes} typeByKey={TYPE_BY_KEY} loading={loading} failed={failed} hasData={!!data} onRetry={load} />
-
-          {/* Right column: per-document counts */}
-          <aside className='order-1 space-y-5 xl:order-2'>
-            <DocumentsPanel types={perType} loading={loading} />
-          </aside>
-        </div>
+        {/* Expiring list, full width */}
+        <ExpiringSoon rows={rows} types={visibleTypes} typeByKey={TYPE_BY_KEY} loading={loading} failed={failed} hasData={!!data} onRetry={load} />
 
         {/* Quick actions */}
         <div className='grid items-stretch gap-5'>
           {quickActions.length > 0 && (
-            <section className='flex h-full flex-col rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 md:p-5'>
+            <section className='flex h-full flex-col rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200 md:p-4'>
               <div className='mb-3 flex min-h-[24px] items-center'>
                 <h2 className='font-bold text-ink'>Quick actions</h2>
               </div>

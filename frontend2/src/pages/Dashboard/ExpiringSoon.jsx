@@ -121,7 +121,7 @@ const ExpiringSoon = ({ rows, types, typeByKey, loading, failed, hasData, onRetr
   return (
     <section className='order-2 self-start overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-16px_rgba(15,23,42,0.18)] xl:order-1'>
       {/* Header */}
-      <div className='px-4 pb-4 pt-5 md:px-6'>
+      <div className='px-4 pb-3 pt-4 md:px-6'>
         <div className='flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
           <div className='flex items-center gap-3'>
             <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100'>
@@ -179,7 +179,7 @@ const ExpiringSoon = ({ rows, types, typeByKey, loading, failed, hasData, onRetr
         </div>
 
         {/* Document tabs */}
-        <div className='-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-0.5 md:-mx-6 md:px-6 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]'>
+        <div className='-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 md:-mx-6 md:px-6 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]'>
           {tabs.map((t) => {
             const active = typeFilter === t.key
             return (
@@ -222,11 +222,11 @@ const ExpiringSoon = ({ rows, types, typeByKey, loading, failed, hasData, onRetr
             <table className='w-full min-w-[640px] text-left'>
               <thead>
                 <tr className='border-y border-slate-100 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500'>
-                  <th className='py-3 pl-5 pr-3 2xl:pl-6'>Document</th>
-                  <th className='px-3 py-3'>Owner &amp; Vehicle</th>
-                  <th className='px-3 py-3'>Valid To</th>
-                  <th className='px-3 py-3'>Status</th>
-                  <th className='py-3 pl-2 pr-5 text-right 2xl:pr-6'>Action</th>
+                  <th className='py-2.5 pl-5 pr-3 2xl:pl-6'>Document</th>
+                  <th className='px-3 py-2.5'>Owner &amp; Vehicle</th>
+                  <th className='px-3 py-2.5'>Valid To</th>
+                  <th className='px-3 py-2.5'>Status</th>
+                  <th className='py-2.5 pl-2 pr-5 text-right 2xl:pr-6'>Action</th>
                 </tr>
               </thead>
               <tbody className='divide-y divide-slate-100'>
@@ -234,7 +234,7 @@ const ExpiringSoon = ({ rows, types, typeByKey, loading, failed, hasData, onRetr
                   const t = typeByKey[r.type]
                   return (
                     <tr key={r.id} onClick={() => open(r)} className='cursor-pointer transition hover:bg-blue-50/40'>
-                      <td className='py-3.5 pl-5 pr-3 2xl:pl-6'>
+                      <td className='py-2.5 pl-5 pr-3 2xl:pl-6'>
                         <div className='flex items-center gap-3'>
                           <DocIcon icon={t.icon} />
                           <span className='min-w-0'>
@@ -245,16 +245,16 @@ const ExpiringSoon = ({ rows, types, typeByKey, loading, failed, hasData, onRetr
                           </span>
                         </div>
                       </td>
-                      <td className='px-3 py-3.5'>
+                      <td className='px-3 py-2.5'>
                         <p className='max-w-[190px] truncate text-sm font-bold text-slate-800' title={r.name}>{r.name || '—'}</p>
                         <p className='mt-0.5 whitespace-nowrap text-xs font-medium tracking-wide text-slate-500'>{formatVehicleNumber(r.vehicleNumber) || '—'}</p>
                       </td>
-                      <td className='px-3 py-3.5'>
+                      <td className='px-3 py-2.5'>
                         <p className='whitespace-nowrap text-sm font-semibold text-slate-800'>{r.validTo || '—'}</p>
                         <p className='mt-0.5 whitespace-nowrap text-xs font-semibold text-rose-600'>{remainingText(r.days)}</p>
                       </td>
-                      <td className='px-3 py-3.5'><StatusBadge days={r.days} /></td>
-                      <td className='py-3.5 pl-2 pr-5 text-right 2xl:pr-6'>
+                      <td className='px-3 py-2.5'><StatusBadge days={r.days} /></td>
+                      <td className='py-2.5 pl-2 pr-5 text-right 2xl:pr-6'>
                         <button
                           type='button'
                           onClick={(e) => { e.stopPropagation(); open(r) }}
@@ -276,7 +276,7 @@ const ExpiringSoon = ({ rows, types, typeByKey, loading, failed, hasData, onRetr
               const t = typeByKey[r.type]
               return (
                 <li key={r.id}>
-                  <button type='button' onClick={() => open(r)} className='flex w-full items-start gap-3 px-4 py-3.5 text-left active:bg-slate-50'>
+                  <button type='button' onClick={() => open(r)} className='flex w-full items-start gap-3 px-4 py-3 text-left active:bg-slate-50'>
                     <DocIcon icon={t.icon} />
                     <span className='min-w-0 flex-1'>
                       <span className='flex items-start justify-between gap-2'>

@@ -48,7 +48,7 @@ const StatCard = ({ label, value, icon, accent = 'blue' }) => {
       <span aria-hidden='true' className='pointer-events-none absolute -left-8 -top-10 h-28 w-28 rounded-full bg-white/60 blur-2xl' />
       <CardWaves colors={a.wave} />
 
-      <div className='relative flex min-h-[104px] items-center gap-3 px-3.5 pb-6 pt-4 md:min-h-[116px] md:px-4 2xl:gap-4 2xl:px-5'>
+      <div className='relative flex min-h-[88px] items-center gap-3 px-3.5 pb-4 pt-3 md:min-h-[96px] md:px-4 2xl:gap-4 2xl:px-5'>
         {/* glossy round icon */}
         <span className={`relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br text-white ring-2 ring-white/70 md:h-12 md:w-12 2xl:h-[52px] 2xl:w-[52px] ${a.icon}`}>
           <span aria-hidden='true' className='absolute inset-x-1.5 top-0.5 h-1/2 rounded-full bg-gradient-to-b from-white/55 to-white/0' />
@@ -57,7 +57,7 @@ const StatCard = ({ label, value, icon, accent = 'blue' }) => {
 
         <div className='min-w-0 flex-1'>
           <p className='text-[26px] font-extrabold leading-none tracking-tight text-ink tabular-nums md:text-[32px]'>{value}</p>
-          <p className='mt-1.5 text-xs font-semibold leading-snug text-slate-700 md:text-[13px] 2xl:text-sm'>{label}</p>
+          <p className='mt-1 text-xs font-semibold leading-snug text-slate-700 md:text-[13px] 2xl:text-sm'>{label}</p>
         </div>
 
         {/* small white arrow: decoration only, the card itself has no click action */}
