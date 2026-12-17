@@ -8,9 +8,34 @@ import { getTodayDate as utilGetTodayDate, handleSmartDateInput } from '../../..
 import { validateVehicleNumberRealtime } from '../../../utils/vehicleNoCheck'
 import { handlePaymentCalculation } from '../../../utils/paymentValidation'
 import { pdfToImages } from '../../../utils/pdfToImages'
+import {
+  BriefcaseBusiness, CalendarCheck, CalendarDays, CarFront, Check, CircleCheck, CloudUpload, FileText, Handshake, House,
+  IndianRupee, Info, Landmark, Layers, LoaderCircle, MapPin, Percent, Phone, Plus, ReceiptIndianRupee, Shield, ShieldCheck,
+  Trash2, TrendingUp, TriangleAlert, Upload, User, Wallet, X,
+} from 'lucide-react'
 import AddAgentModal from './AddAgentModal'
+import { CheckOption, MoneyField, Notice, Section, SelectField, TextField } from './InsuranceFormUI'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
+
+const PRODUCT_OPTIONS = [
+  'GCV', 'GCV-3W', 'Pvt. Car', 'Taxi', 'Two Wheeler', 'Mis-D', 'PCV', 'PCV-3W', 'Health', 'Hyva',
+  'Life', 'Fire', 'Burglary', 'WC', 'CPM', 'Travel', 'Marine', 'GPA', 'GMC', 'Other',
+]
+// [saved value, name shown]
+const COMPANY_OPTIONS = [
+  ['ACKO', 'Acko'], ['BAJAJ GENERAL INSURANCE', 'Bajaj General Insurance'], ['BHARTI AXA', 'Bharti AXA'],
+  ['CHOLAMANDALAM MS', 'Cholamandalam MS'], ['EDELWEISS', 'Edelweiss'], ['FUTURE GENERALI', 'Future Generali'],
+  ['GO DIGIT', 'Go Digit'], ['HDFC ERGO', 'HDFC ERGO'], ['ICICI LOMBARD', 'ICICI Lombard'],
+  ['IFFCO TOKIO', 'IFFCO Tokio'], ['INDUSIND', 'IndusInd General Insurance'], ['KOTAK MAHINDRA', 'Kotak Mahindra'],
+  ['KSHEMA', 'Kshema'], ['LIBERTY GENERAL INSURANCE', 'Liberty General Insurance'], ['MAGMA GENERAL INSURANCE', 'Magma General Insurance'],
+  ['NATIONAL INSURANCE', 'National Insurance'], ['NAVI INSURANCE', 'Navi Insurance'], ['NEW INDIA ASSURANCE', 'New India Assurance'],
+  ['ORIENTAL INSURANCE', 'Oriental Insurance'], ['RAHEJA QBE', 'Raheja QBE'], ['RELIANCE GENERAL INSURANCE', 'Reliance General Insurance'],
+  ['ROYAL SUNDARAM', 'Royal Sundaram'], ['SBI GENERAL INSURANCE', 'SBI General Insurance'], ['SHRIRAM GENERAL INSURANCE', 'Shriram General Insurance'],
+  ['TATA AIG GENERAL INSURANCE', 'Tata AIG General Insurance'], ['UNITED INDIA INSURANCE', 'United India Insurance'], ['UNIVERSAL SOMPO', 'Universal Sompo'],
+  ['ZUNO', 'Zuno'], ['ZURICH KOTAK', 'Zurich Kotak'],
+]
+const COMMISSION_BASIS = [['od', 'OD Premium'], ['tp', 'TP Premium'], ['net', 'Net Premium'], ['gross', 'Gross Premium']]
 
 const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEditMode = false, prefilledVehicleNumber = '', prefilledOwnerName = '', prefilledMobileNumber = '' }) => {
   // Helper function to get today's date in DD-MM-YYYY format
@@ -80,6 +105,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
   const [selectedDropdownIndex, setSelectedDropdownIndex] = useState(0)
   const dropdownItemRefs = useRef([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Set at once (state waits for the next render), so two quick submits can't save the policy twice
+  const submittingRef = useRef(false)
   const [activeInsuranceCheck, setActiveInsuranceCheck] = useState(null) // { loading, exists, policyNumber, validTo } | null
   const [policyNumberCheck, setPolicyNumberCheck] = useState(null) // { loading, exists, productType, policyHolderName, validFrom, validTo } | null
   const isOcrUpdate = useRef(false)
@@ -1109,7 +1136,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
   // Handle Enter key to navigate to next field instead of submitting
   const handleInputKeyDown = (e) => {
-    if (e.key === 'Enter') {
+    // Ctrl+Enter submits from anywhere; the popup's own shortcut handles it
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
       e.preventDefault()
 
       // Get current tabIndex
@@ -1133,6 +1161,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (submittingRef.current) return
 
     // Validate paid amount doesn't exceed total fee
     if (paidExceedsTotal) {
@@ -1201,6 +1230,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
       }
     }
 
+    submittingRef.current = true
     setIsSubmitting(true)
     try {
       const endpoint = isEditMode ? `${API_URL}/api/insurance/${initialData._id}` : `${API_URL}/api/insurance`
@@ -1215,7 +1245,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
         // If vehicle was auto-created, inform the user
         if (!isEditMode && response.data.vehicleAutoCreated) {
-          toast.info('âœ… Vehicle record also auto-created in Vahan from insurance data.', { autoClose: 5000 })
+          toast.info('Vehicle record also auto-created in Vahan from insurance data.', { autoClose: 5000 })
         }
 
         // Call onSubmit callback to notify parent (for refresh)
@@ -1230,991 +1260,273 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
       console.error(`Error ${isEditMode ? 'updating' : 'adding'} insurance:`, error)
       toast.error(error.response?.data?.message || `Failed to ${isEditMode ? 'update' : 'add'} insurance record`)
     } finally {
+      submittingRef.current = false
       setIsSubmitting(false)
     }
   }
 
   if (!isOpen) return null
 
+  const vehicleTyped = formData.vehicleNumber.trim().length >= 4
+  const balance = parseFloat(formData.balance) || 0
+  const docBusy = isExtractingInsurance || uploadingInsuranceDoc
+  // Shared by every field that Enter moves on from. The order of tabIndex is the order Enter follows.
+  const field = (name, tabIndex) => ({ name, tabIndex, value: formData[name], onChange: handleChange, onKeyDown: handleInputKeyDown })
+
   // Rendered on the page body so the app's top bar and bottom menu can't cover it on phones
   return createPortal(
-    <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-3 md:p-6'>
-      <div className='bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 w-[720px] max-w-[90vw] max-h-[94vh] overflow-hidden flex flex-col'>
+    <div className='fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-2 sm:p-3 md:p-5'>
+      <div role='dialog' aria-modal='true' aria-label={isEditMode ? 'Edit Insurance' : 'Add New Insurance'} className='flex max-h-[96vh] w-full max-w-[860px] flex-col overflow-hidden rounded-2xl bg-[#f7faff] shadow-[0_30px_80px_-20px_rgba(30,58,138,0.65)] md:rounded-[20px]'>
         {/* Header */}
-        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0f5559] via-[#14666b] to-[#1d8a84] px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgba(15,85,89,0.7)] md:px-5 md:py-4'>
-          <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-full w-1/2 text-white'>
-            <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill='currentColor' fillOpacity='0.06' />
-            <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill='currentColor' fillOpacity='0.08' />
-          </svg>
-          <div className='relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
-            <div className='flex min-w-[200px] flex-1 items-center gap-2.5 md:gap-3.5'>
-              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 md:h-11 md:w-11'>
-                <svg className='h-[18px] w-[18px] md:h-6 md:w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' />
-                </svg>
-              </div>
-            <div className='min-w-0'>
-              <h2 className='truncate text-[15px] font-bold tracking-tight md:text-xl'>
-                {isEditMode ? 'Edit Insurance' : 'Add New Insurance'}
-              </h2>
-              <p className='mt-0.5 hidden text-xs text-white/75 sm:block md:text-[13px]'>
-                {isEditMode ? 'Update vehicle insurance record' : 'Vehicle insurance record (1 year validity)'}
-              </p>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0a2a8c] via-[#1d4fd8] to-[#7c3aed] px-3.5 py-3 text-white sm:px-5 md:px-7 md:py-4'>
+          <CarFront aria-hidden='true' className='pointer-events-none absolute -bottom-7 right-[27%] hidden h-36 w-36 text-white/10 md:block' strokeWidth={1.5} />
+          <div className='relative flex items-center gap-3 md:gap-5'>
+            <span className='relative flex h-11 w-11 shrink-0 items-center justify-center md:h-[68px] md:w-[68px]'>
+              <Shield aria-hidden='true' className='absolute inset-0 h-full w-full fill-[#2f7df6]/60 text-[#7fd4ff] drop-shadow-[0_0_10px_rgba(96,190,255,0.75)]' strokeWidth={1.5} />
+              <CarFront className='relative h-5 w-5 md:h-8 md:w-8' strokeWidth={2.2} />
+            </span>
+            <div className='min-w-0 flex-1'>
+              <h2 className='truncate text-base font-bold tracking-tight sm:text-xl md:text-[26px] md:leading-8'>{isEditMode ? 'Edit Insurance' : 'Add New Insurance'}</h2>
+              <p className='mt-0.5 hidden text-sm text-blue-100 sm:block md:text-[15px]'>{isEditMode ? 'Update this insurance record' : 'Keep your vehicle legally protected'}</p>
             </div>
-            </div>
-
-            <div className='ml-auto flex shrink-0 items-center gap-1.5 md:gap-2'>
-              {/* AI Upload Quick Button */}
-              {!isEditMode && (
-                <div className='relative overflow-hidden rounded-xl'>
-                  <button
-                    type='button'
-                    disabled={isExtractingInsurance || uploadingInsuranceDoc}
-                    className='flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14666b] shadow-sm transition hover:bg-[#e3f5ef] disabled:opacity-60 md:h-10 md:px-4 md:text-sm'
-                  >
-                    {isExtractingInsurance ? (
-                      <>
-                        <svg className='h-4 w-4 animate-spin' fill='none' viewBox='0 0 24 24'>
-                          <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
-                          <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
-                        </svg>
-                        Extracting
-                      </>
-                    ) : (
-                      <>
-                        <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12'/>
-                        </svg>
-                        AI Upload
-                      </>
-                    )}
-                  </button>
-                  <input
-                    type='file'
-                    accept='image/*, application/pdf'
-                    disabled={isExtractingInsurance || uploadingInsuranceDoc}
-                    onChange={handleInsuranceDocUpload}
-                    className='absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed'
-                  />
-                </div>
-              )}
-              
-              <button
-                type='button'
-                onClick={onClose}
-                aria-label='Close'
-                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-white/90 ring-1 ring-white/25 transition-all duration-200 hover:bg-white/20 hover:text-white md:h-10 md:w-10'
+            {!isEditMode && (
+              <label
+                title='Upload the policy and let AI fill in the details'
+                className={`flex h-9 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 text-xs font-bold text-[#0a2a8c] shadow-lg shadow-blue-950/20 transition focus-within:ring-4 focus-within:ring-white/40 md:h-11 md:px-5 md:text-[15px] ${docBusy ? 'cursor-not-allowed opacity-70' : 'cursor-pointer hover:bg-blue-50'}`}
               >
-                <svg className='h-4 w-4 md:h-5 md:w-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
-                </svg>
-              </button>
-            </div>
+                {isExtractingInsurance ? <LoaderCircle className='h-4 w-4 animate-spin' /> : <Upload className='h-4 w-4' strokeWidth={2.4} />}
+                {isExtractingInsurance ? 'Reading…' : 'AI Upload'}
+                <input type='file' accept='image/*, application/pdf' disabled={docBusy} onChange={handleInsuranceDocUpload} className='sr-only' />
+              </label>
+            )}
+            <button type='button' onClick={onClose} aria-label='Close' className='flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/20 ring-1 ring-white/30 transition hover:bg-white/30 md:h-11 md:w-11'>
+              <X className='h-5 w-5' />
+            </button>
           </div>
         </div>
 
-        {/* Form Content */}
-        <form onSubmit={handleSubmit} className='flex flex-col flex-1 overflow-hidden'>
-          <div className='min-h-0 flex-1 overflow-y-auto p-4 md:p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#9fd8cb] hover:[&::-webkit-scrollbar-thumb]:bg-[#5fa9a6]'>
-            {/* Section 1: Vehicle & Policy Details */}
-            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
-              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
-                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>1</span>
-                Vehicle & Policy Details
-              </h3>
-
-              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
-                {/* Issue Date */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Issue Date
-                  </label>
-                  <input
-                    type='date'
-                    name='issueDate'
-                    value={(() => {
-                      const d = formData.issueDate
-                      if (!d || d.length !== 10) return ''
-                      const [dd, mm, yyyy] = d.split('-')
-                      return yyyy && mm && dd ? `${yyyy}-${mm}-${dd}` : ''
-                    })()}
-                    onChange={handleChange}
-                    tabIndex="1"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  />
-                  <p className='text-[10px] text-gray-400 mt-1'>When document was issued</p>
-                </div>
-
-                {/* Vehicle Number */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Vehicle Number
-                  </label>
-                  <div className='relative'>
-                    <input
-                      type='text'
-                      name='vehicleNumber'
-                      value={formData.vehicleNumber}
-                      onChange={handleChange}
-                      onKeyDown={handleInputKeyDown}
-                      placeholder='CG04AA1234 or 4793'
-                      maxLength='10'
-                      tabIndex="2"
-                      className={`w-full px-3 py-2 pr-10 border rounded-lg focus:ring-2 focus:border-transparent font-mono bg-white ${
-                        formData.vehicleNumber && !vehicleValidation.isValid
-                          ? 'border-red-500 focus:ring-red-500'
-                          : formData.vehicleNumber && vehicleValidation.isValid
-                          ? 'border-green-500 focus:ring-[#14666b]/15'
-                          : 'border-gray-300 focus:ring-[#14666b]/15'
-                      }`}
-                      autoFocus
-                    />
-                    {/* Loading spinner */}
-                    {fetchingVehicle && (
-                      <div className='absolute right-3 top-2.5'>
-                        <svg className='animate-spin h-5 w-5 text-[#14666b]' fill='none' viewBox='0 0 24 24'>
-                          <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
-                          <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
-                        </svg>
-                      </div>
-                    )}
-                    {/* Success checkmark */}
-                    {!fetchingVehicle && vehicleValidation.isValid && formData.vehicleNumber && !showVehicleDropdown && (
-                      <div className='absolute right-3 top-2.5'>
-                        <svg className='h-5 w-5 text-green-500' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
-                        </svg>
-                      </div>
-                    )}
-
-                    {/* Dropdown for multiple matches */}
-                    {showVehicleDropdown && vehicleMatches.length > 0 && (
-                      <div className='absolute z-50 w-full mt-1 bg-white border border-[#9fd8cb] rounded-lg shadow-xl max-h-60 overflow-y-auto'>
-                        <div className='p-2 bg-[#eef8f5] border-b border-[#c9ede1] text-xs font-semibold text-[#0f5559] flex items-center gap-2'>
-                          <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
-                          </svg>
-                          {vehicleMatches.length} vehicle{vehicleMatches.length !== 1 ? 's' : ''} found - Use â†‘â†“ to navigate, Enter to select
-                        </div>
-                        {vehicleMatches.map((vehicle, index) => (
-                          <div
-                            key={vehicle._id}
-                            ref={(el) => (dropdownItemRefs.current[index] = el)}
-                            onClick={() => handleVehicleSelect(vehicle)}
-                            className={`p-3 cursor-pointer border-b border-gray-100 hover:bg-[#eef8f5] transition ${
-                              index === selectedDropdownIndex ? 'bg-[#e3f5ef] border-l-4 border-l-[#14666b]' : ''
-                            }`}
-                          >
-                            <div className='font-mono font-bold text-[#14666b]'>{vehicle.registrationNumber}</div>
-                            <div className='text-xs text-gray-600 mt-1'>
-                              Owner: {vehicle.ownerName || 'N/A'}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Error message */}
-                  {vehicleError && !fetchingVehicle && (
-                    <p className='text-xs mt-1 text-red-600'>
-                      {vehicleError}
+        <form onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-4 md:p-5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#8fb2f3] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-2'>
+            <Section tone='blue' icon={CarFront} title='Vehicle & Policy Details' subtitle='Enter vehicle and policy information'>
+              <TextField
+                {...field('issueDate', 1)}
+                label='Issue Date'
+                icon={CalendarDays}
+                type='date'
+                value={/^\d{2}-\d{2}-\d{4}$/.test(formData.issueDate) ? formData.issueDate.split('-').reverse().join('-') : ''}
+              />
+              <TextField
+                {...field('vehicleNumber', 2)}
+                label='Vehicle Number'
+                icon={CarFront}
+                placeholder='CG04AA1234 or 4793'
+                maxLength='10'
+                autoFocus
+                autoComplete='off'
+                inputClass='font-semibold tracking-wide placeholder:font-normal placeholder:tracking-normal'
+                invalid={Boolean(formData.vehicleNumber) && !vehicleValidation.isValid}
+                valid={Boolean(formData.vehicleNumber) && vehicleValidation.isValid}
+                trailing={fetchingVehicle
+                  ? <LoaderCircle className='h-5 w-5 animate-spin text-blue-600' />
+                  : vehicleValidation.isValid && formData.vehicleNumber && !showVehicleDropdown && <Check className='h-5 w-5 text-emerald-500' />}
+                overlay={showVehicleDropdown && vehicleMatches.length > 0 && (
+                  <div className='absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-blue-200 bg-white shadow-xl'>
+                    <p className='sticky top-0 border-b border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800'>
+                      {vehicleMatches.length} vehicle{vehicleMatches.length !== 1 ? 's' : ''} found · ↑↓ to move, Enter to select
                     </p>
-                  )}
-
-                  {/* Validation message */}
-                  {vehicleValidation.message && !vehicleError && (
-                    <p className={`text-xs mt-1 ${vehicleValidation.isValid ? 'text-green-600' : 'text-red-600'}`}>
-                      {vehicleValidation.message}
-                    </p>
-                  )}
-
-                  {/* Active insurance warning */}
-                  {activeInsuranceCheck?.loading && formData.vehicleNumber.trim().length >= 4 && (
-                    <div className='mt-2 flex items-center gap-1.5 text-amber-700 bg-amber-50 border border-amber-300 rounded-md px-2.5 py-1.5'>
-                      <svg className='w-3.5 h-3.5 animate-spin' fill='none' viewBox='0 0 24 24'>
-                        <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
-                        <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
-                      </svg>
-                      <span className='text-xs font-medium'>Checking active insurance...</span>
-                    </div>
-                  )}
-                  {activeInsuranceCheck?.exists && (
-                    <div className='mt-2 flex items-start gap-1.5 bg-red-50 border border-red-300 rounded-md px-2.5 py-2'>
-                      <svg className='w-4 h-4 mt-0.5 shrink-0 text-red-500' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' />
-                      </svg>
-                      <div className='text-xs'>
-                        <span className='font-semibold text-red-700'>Insurance is Active Already</span>
-                        <br />
-                        <span className='text-red-600'>
-                          Policy: {activeInsuranceCheck.policyNumber || 'N/A'}
-                          {activeInsuranceCheck.insuranceCompany ? ` Â· ${activeInsuranceCheck.insuranceCompany}` : ''}
-                          {activeInsuranceCheck.validTo ? ` Â· Valid till ${activeInsuranceCheck.validTo}` : ''}
-                        </span>
+                    {vehicleMatches.map((vehicle, index) => (
+                      <div
+                        key={vehicle._id}
+                        ref={(el) => { dropdownItemRefs.current[index] = el }}
+                        onClick={() => handleVehicleSelect(vehicle)}
+                        className={`cursor-pointer border-b border-slate-100 px-3 py-2.5 transition last:border-0 hover:bg-blue-50 ${index === selectedDropdownIndex ? 'bg-blue-50' : ''}`}
+                      >
+                        <p className='text-sm font-bold tracking-wide text-blue-800'>{vehicle.registrationNumber}</p>
+                        <p className='text-xs text-slate-600'>Owner: {vehicle.ownerName || 'N/A'}</p>
                       </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Policy Number */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Policy Number
-                  </label>
-                  <input
-                    type='text'
-                    name='policyNumber'
-                    value={formData.policyNumber}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='INS001234567'
-                    tabIndex="2"
-                    className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:border-transparent font-mono bg-white ${
-                      policyNumberCheck?.exists
-                        ? 'border-red-500 focus:ring-red-500'
-                        : 'border-gray-300 focus:ring-[#14666b]/15'
-                    }`}
-                  />
-
-                  {/* Policy number checking spinner */}
-                  {policyNumberCheck?.loading && formData.policyNumber.trim().length >= 4 && (
-                    <div className='mt-2 flex items-center gap-1.5 text-amber-700 bg-amber-50 border border-amber-300 rounded-md px-2.5 py-1.5'>
-                      <svg className='w-3.5 h-3.5 animate-spin' fill='none' viewBox='0 0 24 24'>
-                        <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
-                        <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
-                      </svg>
-                      <span className='text-xs font-medium'>Checking policy number…</span>
-                    </div>
-                  )}
-
-                  {/* Policy number duplicate alert */}
-                  {policyNumberCheck?.exists && (
-                    <div className='mt-2 flex items-start gap-1.5 bg-red-50 border border-red-300 rounded-md px-2.5 py-2'>
-                      <svg className='w-4 h-4 mt-0.5 shrink-0 text-red-500' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' />
-                      </svg>
-                      <div className='text-xs'>
-                        <span className='font-semibold text-red-700'>Policy Number already exists.</span>
-                        <ul className='mt-1 space-y-0.5 text-red-600'>
-                          {policyNumberCheck.productType && (
-                            <li>Insurance Type: <span className='font-medium'>{policyNumberCheck.productType}</span></li>
-                          )}
-                          {policyNumberCheck.policyHolderName && (
-                            <li>Policyholder: <span className='font-medium'>{policyNumberCheck.policyHolderName}</span></li>
-                          )}
-                          {(policyNumberCheck.validFrom || policyNumberCheck.validTo) && (
-                            <li>
-                              Policy Validity:{' '}
-                              <span className='font-medium'>
-                                {policyNumberCheck.validFrom || '—'} to {policyNumberCheck.validTo || '—'}
-                              </span>
-                            </li>
-                          )}
-                        </ul>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Policy Holder Name */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Policy Holder Name
-                  </label>
-                  <input
-                    type='text'
-                    name='policyHolderName'
-                    value={formData.policyHolderName}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='Enter policy holder name'
-                    tabIndex="3"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  />
-                </div>
-
-                {/* Mobile Number */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Mobile Number
-                  </label>
-                  <input
-                    type='tel'
-                    name='mobileNumber'
-                    value={formData.mobileNumber}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='10-digit number'
-                    maxLength='10'
-                    tabIndex="5"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  />
-                </div>
-
-                {/* Product Type */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Product Type
-                  </label>
-                  <select
-                    name='productType'
-                    value={formData.productType}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    tabIndex="6"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  >
-                    <option value=''>-- Select Product --</option>
-                    <option value='GCV'>GCV</option>
-                    <option value='GCV-3W'>GCV-3W</option>
-                    <option value='Pvt. Car'>Pvt. Car</option>
-                    <option value='Taxi'>Taxi</option>
-                    <option value='Two Wheeler'>Two Wheeler</option>
-                    <option value='Mis-D'>Mis-D</option>
-                    <option value='PCV'>PCV</option>
-                    <option value='PCV-3W'>PCV-3W</option>
-                    <option value='Health'>Health</option>
-                    <option value='Hyva'>Hyva</option>
-                    <option value='Life'>Life</option>
-                    <option value='Fire'>Fire</option>
-                    <option value='Burglary'>Burglary</option>
-                    <option value='WC'>WC</option>
-                    <option value='CPM'>CPM</option>
-                    <option value='Travel'>Travel</option>
-                    <option value='Marine'>Marine</option>
-                    <option value='GPA'>GPA</option>
-                    <option value='GMC'>GMC</option>
-                    <option value='Other'>Other</option>
-                  </select>
-                  {formData.productType === 'Other' && (
-                    <input
-                      type='text'
-                      name='customProductType'
-                      value={formData.customProductType || ''}
-                      onChange={handleChange}
-                      placeholder='Type custom product'
-                      className='w-full mt-2 px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                    />
-                  )}
-                </div>
-
-                {/* Insurance Company */}
-                <div className='sm:col-span-2'>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Insurance Company
-                  </label>
-                  <select
-                    name='insuranceCompany'
-                    value={formData.insuranceCompany}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    tabIndex="7"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  >
-                    <option value=''>-- Select Insurance Company --</option>
-                    <option value='ACKO'>Acko</option>
-                    <option value='BAJAJ GENERAL INSURANCE'>Bajaj General Insurance</option>
-                    <option value='BHARTI AXA'>Bharti AXA</option>
-                    <option value='CHOLAMANDALAM MS'>Cholamandalam MS</option>
-                    <option value='EDELWEISS'>Edelweiss</option>
-                    <option value='FUTURE GENERALI'>Future Generali</option>
-                    <option value='GO DIGIT'>Go Digit</option>
-                    <option value='HDFC ERGO'>HDFC ERGO</option>
-                    <option value='ICICI LOMBARD'>ICICI Lombard</option>
-                    <option value='IFFCO TOKIO'>IFFCO Tokio</option>
-                    <option value='INDUSIND'>IndusInd General Insurance</option>
-                    <option value='KOTAK MAHINDRA'>Kotak Mahindra</option>
-                    <option value='KSHEMA'>Kshema</option>
-                    <option value='LIBERTY GENERAL INSURANCE'>Liberty General Insurance</option>
-                    <option value='MAGMA GENERAL INSURANCE'>Magma General Insurance</option>
-                    <option value='NATIONAL INSURANCE'>National Insurance</option>
-                    <option value='NAVI INSURANCE'>Navi Insurance</option>
-                    <option value='NEW INDIA ASSURANCE'>New India Assurance</option>
-                    <option value='ORIENTAL INSURANCE'>Oriental Insurance</option>
-                    <option value='RAHEJA QBE'>Raheja QBE</option>
-                    <option value='RELIANCE GENERAL INSURANCE'>Reliance General Insurance</option>
-                    <option value='ROYAL SUNDARAM'>Royal Sundaram</option>
-                    <option value='SBI GENERAL INSURANCE'>SBI General Insurance</option>
-                    <option value='SHRIRAM GENERAL INSURANCE'>Shriram General Insurance</option>
-                    <option value='TATA AIG GENERAL INSURANCE'>Tata AIG General Insurance</option>
-                    <option value='UNITED INDIA INSURANCE'>United India Insurance</option>
-                    <option value='UNIVERSAL SOMPO'>Universal Sompo</option>
-                    <option value='ZUNO'>Zuno</option>
-                    <option value='ZURICH KOTAK'>Zurich Kotak</option>
-                  </select>
-                </div>
-
-                {/* Owner's Address */}
-                <div className='sm:col-span-2'>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Owner's Address
-                  </label>
-                  <input
-                    type='text'
-                    name='address'
-                    value={formData.address}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder="Enter owner's address (extracted automatically from PDF)"
-                    tabIndex="8"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white uppercase'
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2: Validity Period */}
-            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
-              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
-                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>2</span>
-                Validity Period
-              </h3>
-
-              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
-                {/* Valid From */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Valid From <span className='text-red-500'>*</span>
-                  </label>
-                  <input
-                    type='text'
-                    name='validFrom'
-                    value={formData.validFrom}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='DD-MM-YYYY'
-                    tabIndex="9"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                    required
-                  />
-                  <p className='text-xs text-gray-500 mt-1'>Type 2-digit year (24) to auto-expand to 2024</p>
-                </div>
-
-                {/* Valid To (Auto-calculated) */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Valid To <span className='text-xs text-[#14666b]'>(Auto-calculated)</span>
-                  </label>
-                  <input
-                    type='text'
-                    name='validTo'
-                    value={formData.validTo}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='DD-MM-YYYY'
-                    tabIndex="10"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  />
-                  <p className='text-xs text-gray-500 mt-1'>Auto-calculated: 1 year from Valid From date minus 1 day</p>
-                </div>
-
-                {/* Third Party Valid From */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Third Party Valid From
-                  </label>
-                  <input
-                    type='text'
-                    name='thirdPartyValidFrom'
-                    value={formData.thirdPartyValidFrom}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='DD-MM-YYYY'
-                    tabIndex="11"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  />
-                </div>
-
-                {/* Third Party Valid To */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Third Party Valid To
-                  </label>
-                  <input
-                    type='text'
-                    name='thirdPartyValidTo'
-                    value={formData.thirdPartyValidTo}
-                    onChange={handleChange}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='DD-MM-YYYY'
-                    tabIndex="12"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Premium Breakdown */}
-            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
-              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
-                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>3</span>
-                Premium Breakdown
-              </h3>
-              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
-                {/* OD Premium */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>OD Premium (₹)</label>
-                  <div className='relative'>
-                    <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
-                    <input
-                      type='number'
-                      name='odPremium'
-                      value={formData.odPremium}
-                      onChange={handleChange}
-                      onKeyDown={handleInputKeyDown}
-                      placeholder='0'
-                      min='0'
-                      step='any'
-                      tabIndex="13"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
-                    />
+                    ))}
                   </div>
-                </div>
-                {/* TP Premium */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>TP Premium (₹)</label>
-                  <div className='relative'>
-                    <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
-                    <input
-                      type='number'
-                      name='tpPremium'
-                      value={formData.tpPremium}
-                      onChange={handleChange}
-                      onKeyDown={handleInputKeyDown}
-                      placeholder='0'
-                      min='0'
-                      step='any'
-                      tabIndex="14"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
-                    />
-                  </div>
-                </div>
-                {/* Net Premium */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Net Premium (₹)</label>
-                  <div className='relative'>
-                    <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
-                    <input
-                      type='number'
-                      name='netPremium'
-                      value={formData.netPremium}
-                      onChange={handleChange}
-                      onKeyDown={handleInputKeyDown}
-                      placeholder='0'
-                      min='0'
-                      step='any'
-                      tabIndex="15"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
-                    />
-                  </div>
-                </div>
-                {/* Gross Premium */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Gross Premium (₹)
-                    <span className='ml-1 text-xs text-[#14666b] font-normal'>Total incl. GST</span>
-                  </label>
-                  <div className='relative'>
-                    <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
-                    <input
-                      type='number'
-                      name='premium'
-                      value={formData.premium}
-                      onChange={handleChange}
-                      onKeyDown={handleInputKeyDown}
-                      placeholder='0'
-                      min='0'
-                      step='any'
-                      tabIndex="16"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+                )}
+                below={(
+                  <>
+                    {vehicleError && !fetchingVehicle && <p className='mt-1 text-xs text-red-600'>{vehicleError}</p>}
+                    {vehicleValidation.message && !vehicleError && (
+                      <p className={`mt-1 text-xs ${vehicleValidation.isValid ? 'text-emerald-600' : 'text-red-600'}`}>{vehicleValidation.message}</p>
+                    )}
+                    {activeInsuranceCheck?.loading && vehicleTyped && <Notice tone='warning' icon={LoaderCircle}>Checking active insurance…</Notice>}
+                    {activeInsuranceCheck?.exists && (
+                      <Notice tone='danger' icon={TriangleAlert}>
+                        <p className='font-semibold'>Insurance is already active</p>
+                        <p>
+                          {[
+                            `Policy: ${activeInsuranceCheck.policyNumber || 'N/A'}`,
+                            activeInsuranceCheck.insuranceCompany,
+                            activeInsuranceCheck.validTo && `Valid till ${activeInsuranceCheck.validTo}`,
+                          ].filter(Boolean).join(' · ')}
+                        </p>
+                      </Notice>
+                    )}
+                  </>
+                )}
+              />
+              <TextField
+                {...field('policyNumber', 3)}
+                label='Policy Number'
+                icon={FileText}
+                placeholder='INS001234567'
+                invalid={policyNumberCheck?.exists}
+                below={(
+                  <>
+                    {policyNumberCheck?.loading && formData.policyNumber.trim().length >= 4 && <Notice tone='warning' icon={LoaderCircle}>Checking policy number…</Notice>}
+                    {policyNumberCheck?.exists && (
+                      <Notice tone='danger' icon={TriangleAlert}>
+                        <p className='font-semibold'>Policy number already exists</p>
+                        {policyNumberCheck.productType && <p>Insurance type: {policyNumberCheck.productType}</p>}
+                        {policyNumberCheck.policyHolderName && <p>Policy holder: {policyNumberCheck.policyHolderName}</p>}
+                        {(policyNumberCheck.validFrom || policyNumberCheck.validTo) && <p>Valid: {policyNumberCheck.validFrom || '—'} to {policyNumberCheck.validTo || '—'}</p>}
+                      </Notice>
+                    )}
+                  </>
+                )}
+              />
+              <TextField {...field('policyHolderName', 4)} label='Policy Holder Name' icon={User} placeholder='Enter policy holder name' />
+            </Section>
 
-            {/* Section 4: Payment Information */}
-            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
-              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
-                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>4</span>
-                Payment Information
-              </h3>
-
-              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
-                {/* Total Fee */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Total Premium (₹) <span className='text-red-500'>*</span>
-                  </label>
+            <Section tone='green' icon={ShieldCheck} title='Insurance Details' subtitle='Select insurance information'>
+              <TextField {...field('mobileNumber', 5)} label='Mobile Number' icon={Phone} type='tel' placeholder='10-digit number' maxLength='10' />
+              <SelectField
+                {...field('productType', 6)}
+                label='Product Type'
+                icon={BriefcaseBusiness}
+                placeholder='-- Select Product --'
+                options={PRODUCT_OPTIONS}
+                below={formData.productType === 'Other' && (
                   <input
-                    type='number'
-                    name='totalFee'
-                    value={formData.totalFee}
+                    type='text'
+                    name='customProductType'
+                    aria-label='Custom product type'
+                    value={formData.customProductType || ''}
                     onChange={handleChange}
-                    onFocus={(e) => e.target.select()}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder=''
-                    tabIndex="17"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] font-semibold bg-white'
-                    required
+                    placeholder='Type custom product'
+                    className='mt-2 h-11 w-full rounded-xl border border-[#d7e0ef] bg-white px-3.5 text-sm text-ink outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10'
                   />
-                </div>
+                )}
+              />
+              <SelectField {...field('insuranceCompany', 7)} label='Insurance Company' icon={Landmark} placeholder='-- Select Insurance Company --' options={COMPANY_OPTIONS} className='sm:col-span-2' />
+            </Section>
 
-                {/* Paid */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Paid (₹) <span className='text-red-500'>*</span>
-                  </label>
-                  <input
-                    type='number'
-                    name='paid'
-                    value={formData.paid}
-                    onChange={handleChange}
-                    onFocus={(e) => e.target.select()}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder=''
-                    tabIndex="18"
-                    className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-semibold ${
-                      paidExceedsTotal
-                        ? 'border-red-500 focus:ring-red-500 bg-red-50'
-                        : 'border-gray-300 focus:ring-[#14666b]/15 focus:border-transparent bg-white'
-                    }`}
-                    required
-                  />
-                  {paidExceedsTotal && (
-                    <p className='text-xs mt-1 text-red-600 font-semibold'>
-                      Paid amount cannot exceed total fee!
-                    </p>
-                  )}
-                </div>
+            <Section tone='orange' icon={MapPin} title="Owner's Address" subtitle="Enter owner's address for records">
+              <TextField {...field('address', 8)} label='Address' icon={House} placeholder="Enter owner's address (filled automatically from PDF)" inputClass='uppercase placeholder:normal-case' className='sm:col-span-2' />
+            </Section>
 
-                {/* Balance (Auto-calculated) */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Balance (₹) <span className='text-xs text-gray-500'>(Auto)</span>
-                  </label>
-                  <input
-                    type='number'
-                    name='balance'
-                    value={formData.balance}
-                    readOnly
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] bg-[#eef8f5] font-semibold text-slate-700'
-                  />
-                </div>
+            <Section tone='violet' icon={CalendarCheck} title='Validity Period' subtitle='When the policy starts and ends'>
+              <TextField {...field('validFrom', 9)} label='Valid From' icon={CalendarDays} placeholder='DD-MM-YYYY' hint='Type a 2-digit year (24) and it becomes 2024' required />
+              <TextField {...field('validTo', 10)} label='Valid To' note='(Auto)' icon={CalendarCheck} placeholder='DD-MM-YYYY' hint='Set to 1 year from Valid From; you can change it' />
+              <TextField {...field('thirdPartyValidFrom', 11)} label='Third Party Valid From' icon={CalendarDays} placeholder='DD-MM-YYYY' />
+              <TextField {...field('thirdPartyValidTo', 12)} label='Third Party Valid To' icon={CalendarCheck} placeholder='DD-MM-YYYY' />
+            </Section>
 
-                {/* Profit */}
-                <div>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Profit (₹)
-                  </label>
-                  <input
-                    type='number'
-                    name='profit'
-                    value={formData.profit}
-                    onChange={handleChange}
-                    onFocus={(e) => e.target.select()}
-                    onKeyDown={handleInputKeyDown}
-                    placeholder='0'
-                    tabIndex="19"
-                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] font-semibold bg-white'
-                  />
-                </div>
-              </div>
+            <Section tone='cyan' icon={ReceiptIndianRupee} title='Premium Breakdown' subtitle='Premium amounts from the policy'>
+              <MoneyField {...field('odPremium', 13)} label='OD Premium' icon={IndianRupee} min='0' step='any' />
+              <MoneyField {...field('tpPremium', 14)} label='TP Premium' icon={IndianRupee} min='0' step='any' />
+              <MoneyField {...field('netPremium', 15)} label='Net Premium' icon={IndianRupee} min='0' step='any' />
+              <MoneyField {...field('premium', 16)} label='Gross Premium' note='Total incl. GST' icon={IndianRupee} min='0' step='any' />
+            </Section>
 
-              {/* Payment Status Indicator */}
-              {parseFloat(formData.balance) > 0 && parseFloat(formData.paid) > 0 && (
-                <div className='mt-3 bg-amber-50 border-l-4 border-amber-500 p-2 md:p-3 rounded'>
-                  <p className='text-xs md:text-sm font-semibold text-amber-700 flex items-center gap-1'>
-                    <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' />
-                    </svg>
-                    Partial Payment - Balance: ₹{formData.balance}
-                  </p>
-                </div>
+            <Section tone='green' icon={Wallet} title='Payment Information' subtitle='What the customer pays and what is due'>
+              <MoneyField {...field('totalFee', 17)} label='Total Premium' icon={IndianRupee} required />
+              <MoneyField
+                {...field('paid', 18)}
+                label='Paid'
+                icon={IndianRupee}
+                required
+                invalid={paidExceedsTotal}
+                below={paidExceedsTotal && <p className='mt-1 text-xs font-semibold text-red-600'>Paid amount cannot exceed total premium</p>}
+              />
+              <MoneyField label='Balance' note='(Auto)' name='balance' value={formData.balance} icon={IndianRupee} readOnly />
+              <MoneyField {...field('profit', 19)} label='Profit' icon={TrendingUp} />
+              {balance > 0 && parseFloat(formData.paid) > 0 && (
+                <Notice tone='warning' icon={TriangleAlert} className='sm:col-span-2'><span className='font-semibold'>Partial payment · Balance ₹{formData.balance}</span></Notice>
               )}
-              {parseFloat(formData.balance) === 0 && parseFloat(formData.totalFee) > 0 && (
-                <div className='mt-3 bg-green-50 border-l-4 border-green-500 p-2 md:p-3 rounded'>
-                  <p className='text-xs md:text-sm font-semibold text-green-700 flex items-center gap-1'>
-                    <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' />
-                    </svg>
-                    Fully Paid
-                  </p>
-                </div>
+              {balance === 0 && parseFloat(formData.totalFee) > 0 && (
+                <Notice tone='success' icon={CircleCheck} className='sm:col-span-2'><span className='font-semibold'>Fully paid</span></Notice>
               )}
-            </div>
+            </Section>
 
-            {/* Section 4: Broker/Agent Details */}
-            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
-              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
-                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>5</span>
-                Broker/Agent Details (Optional)
-              </h3>
+            <Section tone='rose' icon={Handshake} title='Broker / Agent' subtitle='Optional: who brought this policy, and their commission'>
+              <div className='flex items-start gap-2 sm:col-span-2'>
+                <SelectField
+                  label='Broker / Agent'
+                  name='agentId'
+                  value={formData.agentId}
+                  onChange={handleChange}
+                  icon={User}
+                  placeholder='-- Select Broker / Agent --'
+                  options={agents.map((agent) => [agent._id, `${agent.name}${agent.contact ? ` — ${agent.contact}` : ''}`])}
+                  hint={agentsLoading ? 'Loading agents…' : agents.length === 0 ? 'No agents yet. Press + to add one.' : ''}
+                  className='min-w-0 flex-1'
+                />
+                <button type='button' onClick={() => setShowAddAgentModal(true)} title='Add new broker/agent' aria-label='Add new broker/agent' className='mt-[26px] flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#1d4fd8] text-white transition hover:bg-[#1740b5]'>
+                  <Plus className='h-5 w-5' strokeWidth={2.5} />
+                </button>
+              </div>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:col-span-2 sm:grid-cols-3'>
+                <SelectField {...field('commissionBasis', 20)} label='Commission On' icon={Layers} placeholder='-- Select --' options={COMMISSION_BASIS} />
+                <MoneyField {...field('commissionPercent', 21)} label='Commission' note='%' icon={Percent} placeholder='e.g. 10' step='any' />
+                <MoneyField label='Amount' note='(Auto)' name='commission' value={formData.commission} icon={IndianRupee} readOnly />
+              </div>
+            </Section>
 
-              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
-                {/* Broker/Agent Select */}
-                <div className='sm:col-span-2'>
-                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                    Broker/Agent
+            <Section tone='blue' icon={FileText} title='Insurance Document' subtitle='Attach the policy copy'>
+              <div className='sm:col-span-2'>
+                {!insuranceDocPreview ? (
+                  <label className={`flex h-32 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed text-center transition focus-within:ring-4 focus-within:ring-blue-500/10 ${docBusy ? 'cursor-not-allowed border-slate-300 bg-slate-50' : 'cursor-pointer border-blue-300 bg-blue-50/40 hover:border-blue-500 hover:bg-blue-50'}`}>
+                    <input type='file' accept='image/*,application/pdf' onChange={handleInsuranceManualUpload} disabled={docBusy} className='sr-only' />
+                    {uploadingInsuranceDoc ? <LoaderCircle className='h-8 w-8 animate-spin text-blue-600' /> : <CloudUpload className='h-9 w-9 text-blue-500' strokeWidth={1.8} />}
+                    <span className='mt-1.5 text-sm font-semibold text-ink'>{uploadingInsuranceDoc ? 'Uploading…' : 'Click to attach a file'}</span>
+                    {!uploadingInsuranceDoc && <span className='mt-0.5 text-xs text-slate-500'>Image or PDF, up to 12MB. Does not fill the form.</span>}
                   </label>
-                  <div className='flex items-center gap-2'>
-                    <select
-                      name='agentId'
-                      value={formData.agentId}
-                      onChange={handleChange}
-                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                    >
-                      <option value=''>-- Select Broker/Agent --</option>
-                      {agents.map((agent) => (
-                        <option key={agent._id} value={agent._id}>
-                          {agent.name}{agent.contact ? ` — ${agent.contact}` : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type='button'
-                      onClick={() => setShowAddAgentModal(true)}
-                      title='Add new broker/agent'
-                      className='flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-[11px] bg-[#14666b] text-white text-xl font-bold hover:bg-[#0f5559] transition cursor-pointer'
-                    >
-                      +
+                ) : (
+                  <div className='flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3'>
+                    {insuranceDocPreview.startsWith('data:application/pdf') || insuranceDocPreview.includes('.pdf') ? (
+                      <span className='flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600'><FileText className='h-8 w-8' /></span>
+                    ) : (
+                      <img src={insuranceDocPreview} alt='Insurance document' className='h-16 w-16 shrink-0 rounded-lg border border-slate-200 bg-white object-cover' />
+                    )}
+                    <div className='min-w-0 flex-1'>
+                      <p className='text-sm font-semibold text-ink'>Document attached</p>
+                      <a href={insuranceDocPreview} target='_blank' rel='noopener noreferrer' className='text-xs font-semibold text-blue-700 hover:underline'>View document</a>
+                    </div>
+                    <button type='button' onClick={handleRemoveInsuranceDoc} title='Remove document' aria-label='Remove document' className='flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-red-600 transition hover:bg-red-50'>
+                      <Trash2 className='h-5 w-5' />
                     </button>
                   </div>
-                  {agentsLoading && (
-                    <p className='text-xs mt-1 text-gray-400'>Loading agents...</p>
-                  )}
-                  {!agentsLoading && agents.length === 0 && (
-                    <p className='text-xs mt-1 text-slate-500'>No agents yet. Click + to add one.</p>
-                  )}
-                </div>
+                )}
               </div>
-
-              <div className='mt-4 md:mt-5'>
-                <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-2'>
-                  Agent Commission (Optional)
-                </label>
-                <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3'>
-                  {/* Agent Commission Basis */}
-                  <div>
-                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                      Commission Basis
-                    </label>
-                    <select
-                      name='commissionBasis'
-                      value={formData.commissionBasis}
-                      onChange={handleChange}
-                      tabIndex="20"
-                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
-                    >
-                      <option value=''>-- Basis --</option>
-                      <option value='od'>OD Premium</option>
-                      <option value='tp'>TP Premium</option>
-                      <option value='net'>Net Premium</option>
-                      <option value='gross'>Gross Premium</option>
-                    </select>
-                  </div>
-
-                  {/* Agent Commission Percent */}
-                  <div>
-                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                      Commission (%)
-                    </label>
-                    <input
-                      type='number'
-                      name='commissionPercent'
-                      value={formData.commissionPercent}
-                      onChange={handleChange}
-                      onFocus={(e) => e.target.select()}
-                      onKeyDown={handleInputKeyDown}
-                      placeholder='e.g. 10'
-                      tabIndex="21"
-                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] font-semibold bg-white'
-                    />
-                  </div>
-
-                  {/* Agent Commission (Auto-calculated) */}
-                  <div>
-                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
-                      Agent Commission (₹) <span className='text-xs text-gray-500'>(Auto)</span>
-                    </label>
-                    <input
-                      type='number'
-                      name='commission'
-                      value={formData.commission}
-                      readOnly
-                      tabIndex="22"
-                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] bg-[#eef8f5] font-semibold text-slate-700'
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className='mt-3 bg-amber-100 border-l-4 border-amber-500 p-2 md:p-3 rounded'>
-                <p className='text-xs md:text-sm text-amber-700 flex items-center gap-1'>
-                  <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' />
-                  </svg>
-                  Broker/Agent who facilitated this insurance policy
-                </p>
-              </div>
-            </div>
-
-            {/* Section 5: Insurance Document Upload */}
-            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
-              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
-                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>6</span>
-                Insurance Document
-              </h3>
-
-              {!insuranceDocPreview ? (
-                <>
-                  <input
-                    type='file'
-                    accept='image/*,application/pdf'
-                    onChange={handleInsuranceManualUpload}
-                    disabled={uploadingInsuranceDoc}
-                    className='hidden'
-                    id='insuranceDocInput'
-                  />
-                  <label
-                    htmlFor='insuranceDocInput'
-                    className={`flex flex-col items-center justify-center w-full h-32 md:h-40 border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ${
-                      uploadingInsuranceDoc
-                        ? 'border-gray-300 bg-gray-50 cursor-not-allowed'
-                        : 'border-[#9fd8cb] bg-white hover:bg-[#eef8f5] hover:border-[#5fa9a6]'
-                    }`}
-                  >
-                    {uploadingInsuranceDoc ? (
-                      <div className='flex flex-col items-center'>
-                        <svg className='animate-spin h-8 w-8 text-[#14666b] mb-2' fill='none' viewBox='0 0 24 24'>
-                          <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
-                          <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
-                        </svg>
-                        <p className='text-sm text-gray-600 font-semibold'>Uploading...</p>
-                      </div>
-                    ) : (
-                      <>
-                        <svg className='w-10 h-10 md:w-12 md:h-12 text-[#5fa9a6] mb-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12' />
-                        </svg>
-                        <p className='text-xs md:text-sm text-gray-600 font-semibold mb-1'>Manual Upload</p>
-                        <p className='text-[10px] md:text-xs text-gray-500'>Image or PDF — no auto-fill</p>
-                        <p className='text-[10px] text-[#14666b] font-semibold mt-1'>Max 12MB</p>
-                      </>
-                    )}
-                  </label>
-                </>
-              ) : (
-                <div className='relative'>
-                  {insuranceDocPreview.startsWith('data:application/pdf') || insuranceDocPreview.includes('.pdf') ? (
-                    <div className='w-full h-32 md:h-40 flex flex-col items-center justify-center bg-white rounded-lg border-2 border-[#9fd8cb]'>
-                      <svg className='w-12 h-12 md:w-16 md:h-16 text-red-500 mb-2' fill='currentColor' viewBox='0 0 20 20'>
-                        <path fillRule='evenodd' d='M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z' clipRule='evenodd' />
-                      </svg>
-                      <p className='text-xs md:text-sm font-semibold text-gray-600'>Insurance PDF</p>
-                      <a
-                        href={insuranceDocPreview}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        className='text-xs text-[#14666b] hover:underline mt-1'
-                      >
-                        View PDF
-                      </a>
-                    </div>
-                  ) : (
-                    <img
-                      src={insuranceDocPreview}
-                      alt='Insurance Document Preview'
-                      className='w-full h-32 md:h-40 object-contain bg-white rounded-lg border-2 border-[#9fd8cb]'
-                    />
-                  )}
-                  <button
-                    type='button'
-                    onClick={handleRemoveInsuranceDoc}
-                    className='absolute -top-2 -right-2 bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-all shadow-lg'
-                    title='Delete insurance document'
-                  >
-                    <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' />
-                    </svg>
-                  </button>
-                </div>
-              )}
-
-              {/* Create RC Checkbox — only show for new insurance, not edit */}
               {!isEditMode && (
-                <div className='mt-4 space-y-3'>
-                  <div className='flex items-start gap-3 p-3 bg-white rounded-lg border border-gray-200'>
-                    <input
-                      type='checkbox'
-                      id='createRC'
-                      checked={createRC}
-                      onChange={(e) => setCreateRC(e.target.checked)}
-                      className='mt-0.5 w-4 h-4 rounded border-gray-300 text-[#14666b] focus:ring-[#14666b]/15 cursor-pointer'
-                    />
-                    <label htmlFor='createRC' className='cursor-pointer'>
-                      <p className='text-sm font-semibold text-gray-800'>Create RC (Vehicle Registration) record</p>
-                      <p className='text-xs text-gray-500'>Auto-create a vehicle registration record from insurance RC details if vehicle does not exist</p>
-                    </label>
-                  </div>
-
-                  <div className='flex items-start gap-3 p-3 bg-white rounded-xl border border-[#c9ede1] bg-[#eef8f5]'>
-                    <input
-                      type='checkbox'
-                      id='autoSendPolicyPdf'
-                      checked={autoSendPolicyPdf}
-                      onChange={(e) => setAutoSendPolicyPdf(e.target.checked)}
-                      className='mt-0.5 w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-[#14666b]/15 cursor-pointer'
-                    />
-                    <label htmlFor='autoSendPolicyPdf' className='cursor-pointer'>
-                      <p className='text-sm font-semibold text-[#0f5559] flex items-center gap-1.5'>
-                        <span>📱 Send WhatsApp Policy & PDF Document to Client</span>
-                      </p>
-                      <p className='text-xs text-gray-600'>Sends 1-time policy details and attached PDF to client's WhatsApp number. Keeps record in DB so repeat messages are blocked.</p>
-                    </label>
-                  </div>
+                <div className='space-y-2.5 sm:col-span-2'>
+                  <CheckOption id='createRC' checked={createRC} onChange={setCreateRC} title='Create RC (Vehicle Registration) record' text='Adds the vehicle from the policy details if it is not saved yet' />
+                  <CheckOption id='autoSendPolicyPdf' checked={autoSendPolicyPdf} onChange={setAutoSendPolicyPdf} title='Send policy and PDF to the customer on WhatsApp' text='Sent one time only; repeat messages are blocked' />
                 </div>
               )}
-            </div>
+            </Section>
           </div>
 
-          {/* Footer Actions */}
-          <div className='flex shrink-0 flex-col items-center justify-between gap-3 border-t border-slate-200/80 bg-white px-4 py-3 shadow-[0_-8px_20px_-16px_rgba(15,23,42,0.35)] md:flex-row md:px-5'>
-            <div className='hidden text-xs text-slate-500 sm:block'>
-              <kbd className='rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600'>Ctrl+Enter</kbd> to submit quickly
-            </div>
-
-            <div className='flex w-full gap-2 md:w-auto md:gap-3'>
-              <button
-                type='button'
-                onClick={onClose}
-                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 md:h-11 md:flex-none md:px-5 md:text-sm'
-              >
-                Cancel
-              </button>
-
+          {/* Footer */}
+          <div className='flex shrink-0 items-center justify-between gap-3 border-t border-blue-100 bg-gradient-to-r from-[#eaf1ff] to-[#f1ecff] px-3 py-3 sm:px-5'>
+            <p className='hidden items-center gap-2 text-[13px] text-[#1b3a7a] md:flex'>
+              <Info className='h-4 w-4 shrink-0' /> Make sure all details are correct before submitting.
+            </p>
+            <div className='flex w-full gap-2.5 md:w-auto'>
+              <button type='button' onClick={onClose} className='h-11 flex-1 cursor-pointer rounded-full border border-slate-200 bg-white px-7 text-sm font-bold text-ink shadow-sm transition hover:bg-slate-50 md:flex-none'>Cancel</button>
               <button
                 type='submit'
                 disabled={isSubmitting}
-                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#14666b] px-5 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition hover:-translate-y-px hover:bg-[#0f5559] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14666b]/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 md:h-11 md:flex-none md:px-6 md:text-sm'
+                title='Ctrl+Enter'
+                className='flex h-11 flex-[1.5] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#1546c0] to-[#5b21d6] px-6 text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(67,56,202,0.8)] transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 disabled:cursor-not-allowed disabled:opacity-60 md:flex-none'
               >
-                {isSubmitting ? (
-                  <>
-                    <svg className='animate-spin h-5 w-5 text-white' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'>
-                      <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
-                      <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
-                    </svg>
-                    {isEditMode ? 'Updating...' : 'Adding...'}
-                  </>
-                ) : (
-                  <>
-                    <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
-                    </svg>
-                    {isEditMode ? 'Update Insurance' : 'Add Insurance'}
-                  </>
-                )}
+                {isSubmitting ? <LoaderCircle className='h-4 w-4 animate-spin' /> : <Check className='h-4 w-4' strokeWidth={3} />}
+                {isEditMode ? (isSubmitting ? 'Updating…' : 'Update Insurance') : (isSubmitting ? 'Adding…' : 'Add Insurance')}
               </button>
             </div>
           </div>
