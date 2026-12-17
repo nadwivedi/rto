@@ -8,11 +8,11 @@ import * as XLSX from "xlsx";
 import AddInsuranceModal from "./components/AddInsuranceModal";
 import InsuranceDetailModal from "./components/InsuranceDetailModal";
 import PreviewInsuranceImportModal from "./components/PreviewInsuranceImportModal";
-import { PageWaves, NavbarBand } from "../../components/Waves";
-import PageTopBar from "../../layout/PageTopBar";
+import { PageWaves } from "../../components/Waves";
+import { usePageAlerts } from "../../layout/notificationsContext";
 import RowActionsMenu from "../../components/RowActionsMenu";
 import { productTypeLabel } from "./productTypes";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, ShieldAlert, FileText, Hourglass, ShieldCheck, Wallet, Eye, Pencil, Trash2, Plus, ListFilter, Upload, Download, FileChartColumn, LoaderCircle } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, ShieldAlert, FileText, Hourglass, ShieldCheck, Wallet, Eye, Pencil, Trash2, Plus, ListFilter, Upload, Download, LoaderCircle, Search } from "lucide-react";
 import MobileCardView from "../../components/MobileCardView";
 import { getVehicleNumberDesign } from "../../context/ThemeContext";
 
@@ -737,25 +737,20 @@ const Insurance = () => {
     return insurance.insuranceDocument && insurance.insuranceDocument.trim() !== '';
   };
 
+  // Bell alerts, shown by the sidebar's Notifications button
+  const pageAlerts = [
+    stats.expiringSoon > 0 && { id: `ins-soon-${stats.expiringSoon}`, title: `${stats.expiringSoon} insurance expiring soon`, text: 'Within 30 days', tone: 'warning', icon: Clock, onClick: () => { setValidityFilter(''); setStatusFilter('expiring_soon') } },
+    stats.expired > 0 && { id: `ins-expired-${stats.expired}`, title: `${stats.expired} insurance expired`, text: 'Renew them', tone: 'danger', icon: ShieldAlert, onClick: () => { setValidityFilter(''); setStatusFilter('expired') } },
+  ].filter(Boolean);
+  usePageAlerts(pageAlerts, 'insurance', 'dot');
+
   return (
     <>
       <div className="relative isolate min-h-screen bg-canvas">
         {/* Soft pale blue / lavender / icy waves: large ones behind the header, gentler ones further down */}
         <PageWaves palette='teal' />
-        <NavbarBand palette='teal' compact />
         {/* Same container as the Dashboard */}
         <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="Insurance"
-            scope="insurance"
-            boxedMenu
-            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by Vehicle No, Policy No, or Owner Name...', upperCase: true }}
-            className="mb-5"
-            alerts={[
-              stats.expiringSoon > 0 && { id: `ins-soon-${stats.expiringSoon}`, title: `${stats.expiringSoon} insurance expiring soon`, text: 'Within 30 days', tone: 'warning', icon: Clock, onClick: () => { setValidityFilter(''); setStatusFilter('expiring_soon') } },
-              stats.expired > 0 && { id: `ins-expired-${stats.expired}`, title: `${stats.expired} insurance expired`, text: 'Renew them', tone: 'danger', icon: ShieldAlert, onClick: () => { setValidityFilter(''); setStatusFilter('expired') } },
-            ].filter(Boolean)}
-          />
           {/* Page header */}
           <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
@@ -850,6 +845,19 @@ const Insurance = () => {
                 {/* Search and Filters Header */}
                 <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
                   <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Search (was in the top bar): vehicle no, policy no or owner name */}
+                    <label className="group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#b9dcd4] bg-[#eef6f4] shadow-[inset_0_1px_2px_rgba(15,85,89,0.06)] transition duration-150 hover:border-[#9fd8cb] hover:bg-[#e6f3ef] focus-within:border-[#14666b] focus-within:bg-[#e3f5ef] focus-within:ring-4 focus-within:ring-[#14666b]/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1">
+                      <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#14666b] transition group-hover:text-[#0f5559] group-focus-within:text-[#0f5559]" />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
+                        placeholder="Search by Vehicle No, Policy No, or Owner Name..."
+                        aria-label="Search by Vehicle No, Policy No, or Owner Name"
+                        className="h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                      />
+                    </label>
+
                     {/* New Insurance Record (primary) */}
                     <button
                       type="button"
@@ -989,7 +997,7 @@ const Insurance = () => {
                       )}
                     </div>
 
-                    {/* Excel import / export and report, grouped at the right end */}
+                    {/* Excel import / export, grouped at the right end */}
                     <input
                       type="file"
                       accept=".xlsx, .xls"
@@ -1023,14 +1031,6 @@ const Insurance = () => {
                       >
                         <Download className="h-4 w-4" strokeWidth={2.1} />
                         Export Excel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/insurance/reports')}
-                        className="flex h-10 items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white"
-                      >
-                        <FileChartColumn className="h-4 w-4" strokeWidth={2.1} />
-                        Report
                       </button>
                     </div>
                   </div>

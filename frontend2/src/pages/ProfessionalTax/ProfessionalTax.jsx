@@ -6,10 +6,10 @@ import AddProfessionalTaxModal from './components/AddProfessionalTaxModal'
 import ProfessionalTaxDetailModal from './components/ProfessionalTaxDetailModal'
 import DocumentPreviewModal from '../../components/DocumentPreviewModal'
 import MobileCardView from '../../components/MobileCardView'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import RowActionsMenu from '../../components/RowActionsMenu'
-import { ArrowDown, ArrowUp, BadgeCheck, Briefcase, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, Eye, FileText, Hash, Hourglass, IndianRupee, ListFilter, LoaderCircle, Pencil, Plus, ShieldAlert, Trash2, User, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BadgeCheck, Briefcase, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, Eye, FileText, Hash, Hourglass, IndianRupee, ListFilter, LoaderCircle, Pencil, Plus, ShieldAlert, Trash2, User, X, Search } from 'lucide-react'
 import { getStatusColor, getStatusText } from '../../utils/statusUtils'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
@@ -169,25 +169,18 @@ const ProfessionalTax = () => {
 
   const filteredRecords = records
 
+  // Bell alerts, shown by the sidebar's Notifications button
+  const pageAlerts = [
+    stats.expiringSoon > 0 && { id: `pt-expiring-${stats.expiringSoon}`, icon: Clock, title: `${stats.expiringSoon} professional tax expiring soon`, text: 'Within the next 30 days', onClick: () => setStatusFilter('expiring_soon') },
+    stats.expired > 0 && { id: `pt-expired-${stats.expired}`, icon: ShieldAlert, tone: 'danger', title: `${stats.expired} professional tax expired`, text: 'Renew to stay compliant', onClick: () => setStatusFilter('expired') },
+  ].filter(Boolean);
+  usePageAlerts(pageAlerts, 'professionalTax', 'count');
+
   return (
     <>
       <div className="relative isolate flex min-h-screen flex-col bg-canvas lg:h-dvh lg:min-h-[640px]">
         <PageWaves palette="teal" />
-        <NavbarBand palette="teal" compact />
         <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-3 py-4 pb-8 sm:px-5 md:py-6 lg:min-h-0 lg:px-8 lg:pt-4 lg:pb-4">
-          <PageTopBar
-            current="Professional Tax"
-            scope="professionalTax"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5 lg:mb-3"
-            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by owner, GRN, or TIN...' }}
-            alerts={[
-              stats.expiringSoon > 0 && { id: `pt-expiring-${stats.expiringSoon}`, icon: Clock, title: `${stats.expiringSoon} professional tax expiring soon`, text: 'Within the next 30 days', onClick: () => setStatusFilter('expiring_soon') },
-              stats.expired > 0 && { id: `pt-expired-${stats.expired}`, icon: ShieldAlert, tone: 'danger', title: `${stats.expired} professional tax expired`, text: 'Renew to stay compliant', onClick: () => setStatusFilter('expired') },
-            ].filter(Boolean)}
-          />
 
           {/* Page heading */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4 lg:mb-3">
@@ -274,6 +267,19 @@ const ProfessionalTax = () => {
             {/* New record, filters and export */}
             <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search (was in the top bar) */}
+                <label className="group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#b9dcd4] bg-[#eef6f4] shadow-[inset_0_1px_2px_rgba(15,85,89,0.06)] transition duration-150 hover:border-[#9fd8cb] hover:bg-[#e6f3ef] focus-within:border-[#14666b] focus-within:bg-[#e3f5ef] focus-within:ring-4 focus-within:ring-[#14666b]/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#14666b] transition group-hover:text-[#0f5559] group-focus-within:text-[#0f5559]" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search by owner, GRN, or TIN..."
+                    aria-label="Search by owner, GRN, or TIN"
+                    className="h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                  />
+                </label>
+
                 {/* New Professional Tax Record (primary) */}
                 <button
                   type="button"

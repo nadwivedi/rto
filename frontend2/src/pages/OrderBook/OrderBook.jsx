@@ -5,12 +5,11 @@ import { toast } from 'react-toastify'
 import {
   Plus, Search, Send, CheckCircle2, Undo2, Pencil, Trash2, FileText, ExternalLink,
   PackageOpen, Truck, Clock, IndianRupee, ChevronLeft, ChevronRight, Receipt, Download, Eye, ClipboardList, FolderClock, ArrowRight, ChevronDown,
-  Car, CalendarDays, Phone, EllipsisVertical, Menu,
+  Car, CalendarDays, Phone, EllipsisVertical,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import HeaderActions from '../../layout/HeaderActions'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import { useSidebar } from '../../layout/sidebarContext'
+import { PageWaves } from '../../components/Waves'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import { OrderFormModal, DispatchModal, DoneModal, Modal } from './OrderModals'
 import { API_URL, WORK_BY_KEY, ITEM_STATUS, workName, rupees } from './orderBookUtils'
 import { buildOrderInvoicePdf, orderInvoiceFileName } from './orderInvoicePdf'
@@ -268,7 +267,6 @@ const CardWave = ({ className }) => (
 
 const OrderBook = () => {
   const { user } = useAuth()
-  const { collapsed: sidebarCollapsed, toggleSidebar } = useSidebar()
   const canAdd = user?.type !== 'staff' || user?.permissions?.add !== false
   const [orders, setOrders] = useState([])
   const [summary, setSummary] = useState(null)
@@ -398,43 +396,12 @@ const OrderBook = () => {
     pendingCount > 0 && { id: `pending-${pendingCount}`, title: `${pendingCount} work${pendingCount === 1 ? '' : 's'} not dispatched`, text: 'Send them to the RTO', tone: 'danger', icon: Clock, onClick: () => showWork('pending') },
     atRtoCount > 0 && { id: `rto-${atRtoCount}`, title: `${atRtoCount} work${atRtoCount === 1 ? '' : 's'} at RTO`, text: 'Upload the document when done', tone: 'warning', icon: Truck, onClick: () => showWork('dispatched') },
   ].filter(Boolean)
+  usePageAlerts(alerts, 'orderBook', 'dot')
 
   return (
     <div className='relative isolate min-h-screen bg-canvas'>
       <PageWaves palette='blue' />
-      {/* The navbar's background, edge to edge across the page; its height matches the top bar inside <main> */}
-      <NavbarBand palette='blue' />
       <main className='mx-auto max-w-[1400px] space-y-5 px-3 py-4 sm:px-5 md:py-6 lg:px-8'>
-        {/* Top bar: a floating navbar holding the search box, alerts and account */}
-        <section className='relative z-20 -mt-4 flex items-center gap-2 px-[9px] pb-[9px] pt-[25px] sm:gap-3 sm:px-[11px] sm:pb-[11px] sm:pr-[13px] sm:pt-[27px] md:-mt-6 md:pt-[35px]'>
-          {/* Menu: hides or shows the sidebar (desktop; phones have their own menu button in the top bar) */}
-          <button
-            type='button'
-            onClick={toggleSidebar}
-            aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
-            aria-expanded={!sidebarCollapsed}
-            title={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
-            className='hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#d3ddf2] bg-gradient-to-b from-white to-[#f3f7ff] text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-10px_rgba(30,64,175,0.35)] transition duration-200 hover:-translate-y-px hover:border-blue-200 hover:from-[#eef4ff] hover:to-[#e3ecff] hover:text-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/15 active:translate-y-0 lg:-ml-[11px] lg:flex'
-          >
-            <Menu className='h-[22px] w-[22px]' />
-          </button>
-          <label className='group relative flex h-11 min-w-0 flex-1 items-center rounded-full border border-[#d3ddf2] bg-[#f8faff] shadow-[inset_0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_-8px_rgba(30,64,175,0.3)] transition duration-200 hover:border-[#c3d1f0] focus-within:border-blue-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:shadow-[0_8px_24px_-12px_rgba(37,99,235,0.4)] sm:h-12 lg:-ml-1 lg:max-w-[560px]'>
-            <Search className='pointer-events-none absolute left-4 h-5 w-5 text-slate-600 transition group-focus-within:text-blue-600 sm:left-5' />
-            <input
-              ref={topSearchRef}
-              type='search'
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder='Search by order no, vehicle, party...'
-              aria-label='Search by order number, vehicle or party (Ctrl + K)'
-              className='h-full w-full min-w-0 rounded-full bg-transparent pl-12 pr-5 text-[15px] text-ink placeholder:text-slate-500 focus:outline-none sm:pl-[52px] [&::-webkit-search-cancel-button]:hidden'
-            />
-          </label>
-          <div className='ml-auto flex shrink-0 items-center gap-2 sm:gap-3'>
-            <HeaderActions alerts={alerts} scope='orderBook' badge='dot' />
-          </div>
-        </section>
-
         {/* Page header */}
         <section className='flex flex-col gap-4 pt-2 sm:flex-row sm:items-center sm:justify-between'>
           <div className='flex min-w-0 items-center gap-4'>
@@ -446,11 +413,26 @@ const OrderBook = () => {
               <p className='mt-0.5 text-sm text-slate-500'>Track the order, forward documents to RTO, upload the document when the work is done</p>
             </div>
           </div>
-          {canAdd && (
-            <button type='button' onClick={() => setModal({ kind: 'form' })} className='add-btn inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:-translate-y-px hover:bg-brand-dark sm:self-auto' title='Add New Order'>
-              <Plus className='h-4 w-4' strokeWidth={2.5} /> New Order
-            </button>
-          )}
+          <div className='flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:flex-nowrap'>
+            {/* Search (was in the top bar): order no, vehicle or party; Ctrl + K focuses it */}
+            <label className='group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#c3d3f0] bg-[#eef3fb] shadow-[inset_0_1px_2px_rgba(11,63,168,0.06)] transition duration-150 hover:border-[#a9c0ea] hover:bg-[#e8eefa] focus-within:border-brand focus-within:bg-[#e6eefc] focus-within:ring-4 focus-within:ring-brand/15 sm:w-[300px] lg:w-[360px]'>
+              <Search aria-hidden='true' className='pointer-events-none absolute left-3.5 h-4 w-4 text-brand transition group-hover:text-brand-dark group-focus-within:text-brand-dark' />
+              <input
+                ref={topSearchRef}
+                type='search'
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder='Search by order no, vehicle, party...'
+                aria-label='Search by order number, vehicle or party (Ctrl + K)'
+                className='h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden'
+              />
+            </label>
+            {canAdd && (
+              <button type='button' onClick={() => setModal({ kind: 'form' })} className='add-btn inline-flex shrink-0 items-center justify-center gap-2 h-10 self-start rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:-translate-y-px hover:bg-brand-dark sm:self-auto' title='Add New Order'>
+                <Plus className='h-4 w-4' strokeWidth={2.5} /> New Order
+              </button>
+            )}
+          </div>
         </section>
 
         <section className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
@@ -482,7 +464,7 @@ const OrderBook = () => {
           })}
         </section>
 
-        {/* Order status tabs on the left; work filter and search on the right */}
+        {/* Order status tabs on the left; work filter on the right */}
         <section className='flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
           <div role='tablist' aria-label='Order status' className='flex h-10 max-w-full items-center gap-1 self-start overflow-x-auto rounded-full border border-slate-200/80 bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_-8px_rgba(15,23,42,0.2)] lg:self-auto [&::-webkit-scrollbar]:hidden'>
             {ORDER_TABS.map((t) => {
@@ -522,17 +504,6 @@ const OrderBook = () => {
               >
                 {WORK_FILTERS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
               </select>
-            </label>
-            <label className='relative block min-w-0 flex-1 lg:w-72 lg:flex-none'>
-              <Search className='pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400' />
-              <input
-                type='search'
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder='Order No, Vehicle, Party'
-                aria-label='Search by order number, vehicle or party'
-                className='h-10 w-full rounded-xl border border-slate-200/80 bg-white pl-10 pr-3 text-sm text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_-8px_rgba(15,23,42,0.2)] outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:ring-4 focus:ring-brand/10'
-              />
             </label>
           </div>
         </section>

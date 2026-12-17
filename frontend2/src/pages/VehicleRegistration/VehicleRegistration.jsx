@@ -6,8 +6,7 @@ import {
   Car, ChevronRight, ChevronLeft, ChevronDown, Plus, Search, Eye, Phone, Cog, Weight,
   ArrowUpDown, ArrowUp, ArrowDown, Copy, Pencil, Trash2, BookOpen,
 } from 'lucide-react'
-import PageTopBar from '../../layout/PageTopBar'
-import { PageWaves, NavbarBand } from '../../components/Waves'
+import { PageWaves } from '../../components/Waves'
 import RowActionsMenu from '../../components/RowActionsMenu'
 import { getVehicleNumberDesign } from '../../context/ThemeContext'
 import { getVehicleNumberParts } from '../../utils/vehicleNoCheck'
@@ -207,13 +206,11 @@ const VehicleRegistration = () => {
   return (
     <>
       <div className='relative isolate min-h-screen bg-canvas'>
-        {/* Mint and teal waves behind the header, and the edge-to-edge top bar band */}
+        {/* Mint and teal waves behind the header */}
         <PageWaves palette='teal' />
-        <NavbarBand palette='teal' compact />
 
         {/* Same container as the Dashboard */}
         <main className='mx-auto max-w-[1400px] space-y-5 px-3 py-4 sm:px-5 md:py-6 lg:px-8'>
-          <PageTopBar current='Vehicle Registration' scope='vehicleRegistration' />
 
           {/* Title and total */}
           <section className='flex flex-wrap items-center gap-x-6 gap-y-3 pt-1'>
