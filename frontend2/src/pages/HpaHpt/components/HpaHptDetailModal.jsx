@@ -54,7 +54,7 @@ const HpaHptDetailModal = ({ isOpen, onClose, record, onEdit, onDelete, onMarkAs
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[95vh] overflow-y-auto">
+      <div className="popup-surface bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[95vh] overflow-y-auto">
         {/* Header */}
         <div className="sticky top-0 bg-gradient-to-r from-rose-600 to-pink-600 rounded-t-2xl px-6 py-4 z-10">
           <div className="flex items-start justify-between">

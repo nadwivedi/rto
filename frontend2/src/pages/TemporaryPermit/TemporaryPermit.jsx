@@ -1,29 +1,67 @@
-import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
-import { toast } from "react-toastify";
-import * as XLSX from "xlsx";
-import Pagination from "../../components/Pagination";
-import IssueTemporaryPermitModal from "./components/IssueTemporaryPermitModal";
-import { replacePaymentsForWork } from "../../utils/paymentReceivedApi";
-import { replaceExpensesForWork } from "../../utils/expenseBreakdownApi";
-import EditTemporaryPermitModal from "./components/EditTemporaryPermitModal";
-import AddButton from "../../components/AddButton";
-import SearchBar from "../../components/SearchBar";
-import StatisticsCard from "../../components/StatisticsCard";
-import MobileCardView from "../../components/MobileCardView";
-import { getTheme, getVehicleNumberDesign } from "../../context/ThemeContext";
+import { useState, useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import axios from 'axios'
+import { toast } from 'react-toastify'
+import { ArrowDown, ArrowUp, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, Eye, FileText, Hourglass, IndianRupee, ListFilter, MessageCircle, Paperclip, Pencil, Phone, Plus, ShieldAlert, Trash2, Truck, User, X } from 'lucide-react'
+import * as XLSX from 'xlsx'
+import IssueTemporaryPermitModal from './components/IssueTemporaryPermitModal'
+import { replacePaymentsForWork } from '../../utils/paymentReceivedApi'
+import { replaceExpensesForWork } from '../../utils/expenseBreakdownApi'
+import EditTemporaryPermitModal from './components/EditTemporaryPermitModal'
+import MobileCardView from '../../components/MobileCardView'
+import { PageWaves, NavbarBand } from '../../components/Waves'
+import PageTopBar from '../../layout/PageTopBar'
+import RowActionsMenu from '../../components/RowActionsMenu'
+import { navSections } from '../../layout/navConfig'
+import { getStatusColor, getStatusText } from '../../utils/statusUtils'
+import { getVehicleNumberParts } from '../../utils/vehicleNoCheck'
 
-const API_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000"
 
-import { getStatusColor, getStatusText } from "../../utils/statusUtils";
-import { getVehicleNumberParts } from "../../utils/vehicleNoCheck";
+// Header dropdown: the page's existing status filters for expiry
+const EXPIRY_VIEWS = [
+  { value: 'all', label: 'All Permits' },
+  { value: 'expiring_soon', label: 'Expiring Soon' },
+  { value: 'expired', label: 'Expired' },
+]
+
+// Status choices in the Filters panel; the same filters (and API endpoints) as the summary cards
+const STATUS_FILTERS = [
+  { value: 'all', label: 'All Permits' },
+  { value: 'expiring_soon', label: 'Expiring Soon' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'pending', label: 'Pending Payment' },
+]
+
+// Status pill with a dot, in the Order Book colours: Active green, Expiring Soon orange, Expired rose
+const STATUS_PILL = {
+  active: { cls: 'bg-emerald-50 text-emerald-700 ring-emerald-100', dot: 'bg-emerald-500' },
+  expiring_soon: { cls: 'bg-orange-50 text-orange-600 ring-orange-100', dot: 'bg-orange-500' },
+  expired: { cls: 'bg-rose-50 text-rose-700 ring-rose-100', dot: 'bg-rose-600' },
+}
+
+// Page numbers to show: all when few, else first, last and two around the current page, with gaps
+const pageList = (current, total) => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const set = new Set([1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total))
+  const pages = [...set].sort((a, b) => a - b)
+  return pages.flatMap((n, i) => (i && n - pages[i - 1] > 1 ? ['gap-' + n, n] : [n]))
+}
+
+const inr = (n) => `₹${(n || 0).toLocaleString('en-IN')}`
+
+// "CG04NE6107" -> "CG 04 NE 6107"; anything that does not parse is shown as stored
+const spacedVehicleNo = (no) => {
+  const p = getVehicleNumberParts(no)
+  return p ? [p.stateCode, p.districtCode, p.series, p.last4Digits].filter(Boolean).join(' ') : no
+}
+
+// The sidebar's own Temporary Permit icon, so the heading shows the same logo
+const TemporaryPermitIcon = navSections.flatMap((s) => s.items).find((i) => i.path === '/temporary-permit').icon
 
 const TemporaryPermit = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const theme = getTheme();
-  const vehicleDesign = getVehicleNumberDesign();
   const [permits, setPermits] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPermit, setSelectedPermit] = useState(null);
@@ -33,6 +71,8 @@ const TemporaryPermit = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all"); // 'all', 'active', 'expiring_soon', 'expired', 'pending'
+  const [showFilters, setShowFilters] = useState(false);
+  const [draftStatus, setDraftStatus] = useState("all");
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -618,162 +658,205 @@ const TemporaryPermit = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50">
-        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8" style={{ zoom: 0.95 }}>
-          {/* Statistics Cards */}
-          <div className="mb-2 mt-3">
-            <div className="flex items-center gap-3 mb-5">
-              <button
-                onClick={() => navigate('/')}
-                className='flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex-shrink-0'
-                title='Back to Home'
-              >
-                <svg className='w-5 h-5 text-gray-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10 19l-7-7m0 0l7-7m-7 7h18' />
+      <div className="relative isolate flex min-h-screen flex-col bg-canvas">
+        {/* Order Book background: blue waves and navbar band */}
+        <PageWaves palette="blue" />
+        <NavbarBand palette="blue" compact />
+        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
+          <PageTopBar
+            current="Temporary Permit"
+            scope="temporaryPermit"
+            boxedMenu
+            badge="count"
+            divider
+            className="mb-5"
+            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by vehicle number...', upperCase: true }}
+            alerts={[
+              statistics.expiringSoon > 0 && { id: `tp-expiring-${statistics.expiringSoon}`, icon: Clock, title: `${statistics.expiringSoon} temporary permit${statistics.expiringSoon === 1 ? '' : 's'} expiring soon`, text: 'Within the next 15 days', onClick: () => setStatusFilter('expiring_soon') },
+              statistics.expired > 0 && { id: `tp-expired-${statistics.expired}`, icon: ShieldAlert, tone: 'danger', title: `${statistics.expired} temporary permit${statistics.expired === 1 ? '' : 's'} expired`, text: 'Renew to keep the permit valid', onClick: () => setStatusFilter('expired') },
+            ].filter(Boolean)}
+          />
+
+          {/* Page heading */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center sm:h-16 sm:w-16">
+                <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(15,118,110,0.35)]">
+                  <defs>
+                    <linearGradient id="tpHex" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#0f766e" />
+                      <stop offset="1" stopColor="#155e75" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M27 3.6a10 10 0 0 1 10 0l17.7 10.2a10 10 0 0 1 5 8.7v19a10 10 0 0 1-5 8.7L37 60.4a10 10 0 0 1-10 0L9.3 50.2a10 10 0 0 1-5-8.7v-19a10 10 0 0 1 5-8.7z" fill="url(#tpHex)" />
                 </svg>
-              </button>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3 flex-1">
-              <StatisticsCard
-                title="Total Temporary Permits"
-                value={statistics.total}
-                color="blue"
-                isActive={statusFilter === "all"}
-                onClick={() => setStatusFilter("all")}
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                }
-              />
-              <StatisticsCard
-                title="Expiring Soon"
-                value={statistics.expiringSoon}
-                subtext="within 15days"
-                color="orange"
-                isActive={statusFilter === "expiring_soon"}
-                onClick={() =>
-                  setStatusFilter(
-                    statusFilter === "expiring_soon" ? "all" : "expiring_soon"
-                  )
-                }
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                }
-              />
-              <StatisticsCard
-                title="Expired"
-                value={statistics.expired}
-                subtext="expired permit"
-                color="red"
-                isActive={statusFilter === "expired"}
-                onClick={() =>
-                  setStatusFilter(
-                    statusFilter === "expired" ? "all" : "expired"
-                  )
-                }
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                }
-              />
-              <StatisticsCard
-                title="Pending Payment"
-                value={statistics.pendingPaymentCount}
-                extraValue={`₹${statistics.pendingPaymentAmount.toLocaleString(
-                  "en-IN"
-                )}`}
-                color="yellow"
-                isActive={statusFilter === "pending"}
-                onClick={() =>
-                  setStatusFilter(
-                    statusFilter === "pending" ? "all" : "pending"
-                  )
-                }
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                }
-              />
+                <TemporaryPermitIcon className="relative h-7 w-7 text-white sm:h-8 sm:w-8" strokeWidth={2.2} />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]">Temporary Permit Records</h1>
+                <p className="mt-0.5 text-sm text-slate-500 sm:text-[17px]">Manage and track temporary permit details</p>
+              </div>
             </div>
+            {/* Header dropdown: the page's existing status filters for expiry */}
+            <label className="relative flex h-11 shrink-0 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white pl-3.5 pr-3 text-[15px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_-8px_rgba(15,23,42,0.2)] transition hover:border-slate-300 focus-within:border-teal-700 focus-within:ring-4 focus-within:ring-teal-700/10">
+              <CalendarDays aria-hidden="true" className="h-[18px] w-[18px] text-teal-800" />
+              <span>{(EXPIRY_VIEWS.find((v) => v.value === statusFilter) || { label: 'Pending Payment' }).label}</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-400" />
+              <select
+                aria-label="Expiry window"
+                value={EXPIRY_VIEWS.some((v) => v.value === statusFilter) ? statusFilter : ''}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              >
+                {!EXPIRY_VIEWS.some((v) => v.value === statusFilter) && <option value="" disabled>Pending Payment</option>}
+                {EXPIRY_VIEWS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
+              </select>
+            </label>
           </div>
-          </div>
 
-          {/* Permits Table */}
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
-            {/* Search and Filters Header */}
-            <div className="px-6 py-5 bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border-b border-gray-200">
-              <div className="flex flex-col lg:flex-row gap-2 items-stretch lg:items-center">
-                {/* Search Bar */}
-                <SearchBar
-                  value={searchQuery}
-                  onChange={(value) => setSearchQuery(value)}
-                  placeholder="Search by vehicle number..."
-                  toUpperCase={true}
-                />
-
-                {/* New Permit Button */}
-                <AddButton
-                  onClick={() => setShowIssuePermitModal(true)}
-
-                  title="New Temporary Permit"
-                />
-
-                {/* Export Excel Button */}
+          {/* Summary cards: click one to filter the table (same filters as before) */}
+          <div className="mb-5 grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+            {[
+              { key: 'all', title: 'Total Temporary Permits', value: statistics.total, icon: TemporaryPermitIcon,
+                card: 'bg-[#f2f6ff] border-blue-100', box: 'bg-gradient-to-br from-teal-700 to-cyan-800 text-white shadow-md shadow-teal-800/30', wave: 'text-blue-300' },
+              { key: 'expiring_soon', title: 'Expiring Soon', value: statistics.expiringSoon, sub: 'Within 15 days', icon: ChartPie,
+                card: 'bg-[#fff7f0] border-orange-100', box: 'bg-gradient-to-br from-amber-700 to-orange-800 text-white shadow-md shadow-orange-800/30', wave: 'text-orange-300' },
+              { key: 'expired', title: 'Expired', value: statistics.expired, sub: 'Expired permit', icon: Hourglass,
+                card: 'bg-rose-50 border-rose-100', box: 'bg-gradient-to-br from-rose-700 to-pink-800 text-white shadow-md shadow-rose-800/30', wave: 'text-rose-300' },
+              { key: 'pending', title: 'Pending Payment', value: statistics.pendingPaymentCount, amount: inr(statistics.pendingPaymentAmount), icon: IndianRupee,
+                card: 'bg-[#effbf5] border-emerald-100', box: 'bg-gradient-to-br from-green-700 to-emerald-800 text-white shadow-md shadow-emerald-800/30', wave: 'text-emerald-300' },
+            ].map((c) => {
+              const Icon = c.icon
+              const active = statusFilter === c.key
+              return (
                 <button
-                  onClick={handleExportExcel}
-                  className='flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:shadow-lg font-bold text-xs transition-all hover:scale-105 cursor-pointer'
+                  key={c.key}
+                  type="button"
+                  onClick={() => setStatusFilter(c.key === 'all' || active ? 'all' : c.key)}
+                  aria-pressed={active}
+                  className={`group relative flex h-full min-h-[86px] items-center gap-3 overflow-hidden rounded-2xl border px-3.5 py-3 text-left min-[1340px]:gap-2.5 min-[1340px]:px-3 2xl:gap-3 2xl:px-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)] transition duration-200 ${c.card} ${active ? 'ring-2 ring-teal-700 ring-offset-2 ring-offset-canvas' : 'hover:-translate-y-px hover:shadow-[0_10px_24px_-14px_rgba(15,23,42,0.35)]'}`}
                 >
-                  <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' />
+                  {/* soft wave in the bottom-right corner */}
+                  <svg aria-hidden="true" viewBox="0 0 160 70" preserveAspectRatio="none" className={`pointer-events-none absolute bottom-0 right-0 h-[62%] w-[58%] ${c.wave}`}>
+                    <path d="M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z" fill="currentColor" fillOpacity="0.25" />
+                    <path d="M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z" fill="currentColor" fillOpacity="0.35" />
                   </svg>
+                  <span className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl min-[1340px]:h-9 min-[1340px]:w-9 2xl:h-11 2xl:w-11 ${c.box}`}>
+                    <Icon className="h-[22px] w-[22px] min-[1340px]:h-5 min-[1340px]:w-5 2xl:h-[22px] 2xl:w-[22px]" strokeWidth={2.2} />
+                  </span>
+                  <span className="relative min-w-0">
+                    <span className="block text-[13px] font-semibold leading-snug text-ink">{c.title}</span>
+                    <span className="mt-1 flex items-baseline gap-2 whitespace-nowrap min-[1340px]:gap-1.5 2xl:gap-2">
+                      <span className="text-[22px] font-bold leading-none tracking-tight text-ink">{c.value}</span>
+                      {c.amount && <span className="text-[13px] font-semibold text-emerald-600">{c.amount}</span>}
+                    </span>
+                    {c.sub && <span className="mt-0.5 block whitespace-nowrap text-[11px] text-slate-500">{c.sub}</span>}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Temporary Permit Table (same card and toolbar as National Permit) */}
+          <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)]">
+            {/* New permit and filters */}
+            <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* New Permit (primary) */}
+                <button
+                  type="button"
+                  onClick={() => setShowIssuePermitModal(true)}
+                  className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[11px] bg-gradient-to-r from-teal-700 to-cyan-700 px-4 text-[13px] font-medium text-white shadow-[0_8px_18px_-10px_rgba(15,118,110,0.85)] transition duration-200 hover:-translate-y-px hover:from-teal-800 hover:to-cyan-800 hover:shadow-[0_12px_24px_-10px_rgba(15,118,110,0.9)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-700/20"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.4} />
+                  New Temporary Permit
+                </button>
+
+                {/* Filter Button with Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => { setDraftStatus(statusFilter); setShowFilters((o) => !o) }}
+                    aria-expanded={showFilters}
+                    className={`flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-700/10 ${
+                      statusFilter !== 'all' ? 'border-teal-300 bg-teal-50 text-teal-800' : 'border-slate-200 bg-white text-ink hover:bg-slate-50'
+                    }`}
+                  >
+                    <ListFilter className="h-4 w-4" strokeWidth={2.1} />
+                    Filters
+                    {statusFilter !== 'all' && (
+                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-teal-700 to-cyan-700 px-1 text-[10px] font-semibold text-white shadow-sm shadow-teal-800/30">1</span>
+                    )}
+                    <ChevronDown className={`h-4 w-4 text-slate-400 transition ${showFilters ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {showFilters && (
+                    <>
+                      <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" onClick={() => setShowFilters(false)}></div>
+                      <div className="popup-surface absolute left-0 z-50 mt-2 w-72 space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_16px_32px_-12px_rgba(15,23,42,0.25)]">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Filters</span>
+                          {draftStatus !== 'all' && (
+                            <button onClick={() => setDraftStatus('all')} className="cursor-pointer text-[10px] font-semibold text-rose-600 hover:text-rose-700">
+                              Clear All
+                            </button>
+                          )}
+                          <button onClick={() => setShowFilters(false)} aria-label="Close filters" className="cursor-pointer rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        {/* Status Filter */}
+                        <div>
+                          <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Status</label>
+                          <select
+                            value={draftStatus}
+                            onChange={(e) => setDraftStatus(e.target.value)}
+                            className="w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-700/10"
+                          >
+                            {STATUS_FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+                          </select>
+                        </div>
+
+                        {/* Apply / Cancel */}
+                        <div className="flex gap-2 border-t border-slate-100 pt-2">
+                          <button
+                            onClick={() => { setStatusFilter(draftStatus); setShowFilters(false) }}
+                            className="flex-1 cursor-pointer rounded-xl bg-gradient-to-r from-teal-700 to-cyan-700 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(15,118,110,0.85)] transition duration-200 hover:from-teal-800 hover:to-cyan-800 hover:shadow-lg"
+                          >
+                            Apply Filters
+                          </button>
+                          <button
+                            onClick={() => setShowFilters(false)}
+                            className="flex-1 cursor-pointer rounded-xl border border-slate-300 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Export Excel (secondary) */}
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[11px] border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-700/10"
+                >
+                  <Download className="h-4 w-4" strokeWidth={2.1} />
                   Export Excel
                 </button>
               </div>
             </div>
+
+            {/* Loading Indicator */}
+            {loading && (
+              <div className="p-8 text-center">
+                <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-teal-700 border-r-transparent"></div>
+                <p className="mt-4 text-sm text-slate-400">Loading temporary permits...</p>
+              </div>
+            )}
 
             {/* Mobile Card View */}
             <MobileCardView
@@ -784,10 +867,10 @@ const TemporaryPermit = () => {
                 description: 'Get started by adding your first temporary permit.',
               }}
               loadingMessage='Loading permits...'
-              headerGradient='from-indigo-50 via-purple-50 to-pink-50'
-              avatarGradient='from-indigo-500 to-purple-500'
-              emptyIconGradient='from-indigo-100 to-purple-100'
-              emptyIconColor='text-indigo-400'
+              headerGradient='from-[#f2f6ff] via-brand-soft to-[#f7f3ff]'
+              avatarGradient='from-teal-700 to-cyan-800'
+              emptyIconGradient='from-teal-50 to-cyan-100'
+              emptyIconColor='text-teal-700'
               cardConfig={{
                 header: {
                   avatar: null,
@@ -797,9 +880,9 @@ const TemporaryPermit = () => {
                     record.mobileNumber && record.mobileNumber !== 'N/A' && (
                       <a
                         href={`tel:${record.mobileNumber}`}
-                        className='flex items-center mt-1 text-blue-600 font-semibold hover:text-blue-700 active:text-blue-800 transition-all cursor-pointer underline decoration-blue-400 underline-offset-2'
+                        className='flex items-center mt-1 text-teal-700 font-semibold hover:text-teal-800 active:text-cyan-900 transition-all cursor-pointer underline decoration-teal-400 underline-offset-2'
                       >
-                        <svg className='w-3.5 h-3.5 mr-1 text-blue-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-3.5 h-3.5 mr-1 text-teal-700' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z' />
                         </svg>
                         {record.mobileNumber}
@@ -820,7 +903,7 @@ const TemporaryPermit = () => {
                             {getStatusText(record.status)}
                           </span>
                           <div className='flex items-center gap-1.5'>
-                            <svg className='w-3.5 h-3.5 text-indigo-600 flex-shrink-0' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                            <svg className='w-3.5 h-3.5 text-teal-800 flex-shrink-0' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                               <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
                             </svg>
                             <span className='text-xs font-medium text-gray-700'>{record.permitNumber}</span>
@@ -910,328 +993,199 @@ const TemporaryPermit = () => {
             />
 
             {/* Desktop Table View */}
-            <div className="hidden lg:block">
-              <table className="w-full">
-                <thead className={theme.tableHeader}>
+            <div className="hidden lg:flex lg:flex-1 lg:flex-col overflow-x-auto record-table">
+              <table className={`w-full !min-w-0 ${!loading && permits.length === 0 ? 'h-full flex-1' : ''}`}>
+                <thead className="bg-brand-soft/60">
                   <tr>
-                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
-                      Vehicle/Permit No.
-                    </th>
-                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
-                      Permit Holder
-                    </th>
-                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">Validity</th>
-                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10">Payment</th>
-                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
-                      Actions
-                    </th>
+                    <th className="px-3 2xl:px-4 py-4 pl-6 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Vehicle / Holder</th>
+                    <th className="px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Validity</th>
+                    <th className="px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Payment Details</th>
+                    <th className="px-3 2xl:px-4 py-4 text-center text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Status</th>
+                    <th className="px-3 2xl:px-4 py-4 pr-6 text-center text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {loading ? (
-                    <tr>
-                      <td colSpan="6" className="px-6 py-16">
-                        <div className="flex flex-col justify-center items-center">
-                          <div className="relative">
-                            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl animate-pulse shadow-lg"></div>
-                            <div className="absolute inset-0 w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-2xl animate-spin"></div>
-                          </div>
-                          <p className="text-gray-600 mt-6">
-                            Loading temporary permits...
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : permits.length > 0 ? (
-                    permits.map((permit) => (
-                      <tr
-                        key={permit.id}
-                        className="hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50 hover:to-purple-50 transition-all duration-300 group"
-                      >
-                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
-                          <div className="flex flex-col gap-1 2xl:gap-1.5">
-                            <div>
-                              {(() => {
-                                const parts = getVehicleNumberParts(
-                                  permit.vehicleNo
-                                );
-                                if (!parts) {
-                                  return (
-                                    <div className="flex items-center gap-1 2xl:gap-1.5">
-                                      <svg
-                                        className="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-blue-600 flex-shrink-0"
-                                        fill="currentColor"
-                                        viewBox="0 0 20 20"
-                                      >
-                                        <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
-                                        <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" />
-                                      </svg>
-                                      <span className="text-[13px] 2xl:text-[15px] font-semibold text-gray-900">
-                                        {permit.vehicleNo}
-                                      </span>
-                                    </div>
-                                  );
-                                }
-                                return (
-                                  <div className={vehicleDesign.container}>
-                                    <svg
-                                      className="w-3.5 h-5 2xl:w-4 2xl:h-6 mr-0.5 text-blue-800 flex-shrink-0"
-                                      fill="currentColor"
-                                      viewBox="0 0 20 20"
-                                    >
-                                      <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
-                                      <path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" />
-                                    </svg>
-                                    <span className={vehicleDesign.stateCode}>
-                                      {parts.stateCode}
-                                    </span>
-                                    <span className={vehicleDesign.districtCode}>
-                                      {parts.districtCode}
-                                    </span>
-                                    <span className={vehicleDesign.series}>
-                                      {parts.series}
-                                    </span>
-                                    <span className={vehicleDesign.last4Digits}>
-                                      {parts.last4Digits}
-                                    </span>
-                                  </div>
-                                );
-                              })()}
-                            </div>
-                            <div className="flex items-center gap-1 2xl:gap-1.5">
-                              <svg
-                                className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 text-indigo-600 flex-shrink-0"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                />
-                              </svg>
-                              <span className="text-[11px] 2xl:text-[13px] font-medium text-gray-600">
-                                {permit.permitNumber}
+                <tbody className="divide-y divide-slate-100">
+                  {!loading && permits.length > 0 ? (
+                    permits.map((permit) => {
+                      const due = (permit.balance || 0) > 0
+                      const pill = STATUS_PILL[String(permit.status || '').toLowerCase()]
+                      return (
+                        <tr key={permit.id} className="transition-colors hover:bg-[#f8faff]">
+                          {/* Vehicle / Permit No. / Holder / Mobile */}
+                          <td className="py-4 pl-5 2xl:pl-6 pr-3 2xl:pr-4">
+                            <div className="space-y-1">
+                              <span className="flex items-center gap-2 whitespace-nowrap text-sm 2xl:text-[15px] font-bold text-ink">
+                                <Truck aria-hidden="true" className="h-4 w-4 shrink-0 text-teal-800" strokeWidth={2.4} />
+                                {spacedVehicleNo(permit.vehicleNo)}
+                              </span>
+                              <span className="flex items-center gap-2 whitespace-nowrap font-mono text-sm font-semibold text-slate-700">
+                                <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-teal-500" />
+                                {permit.permitNumber || '-'}
+                                {permit.temporaryPermitDocument && (
+                                  <span title="Document uploaded" className="inline-flex items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-emerald-600 ring-1 ring-emerald-100">
+                                    <Paperclip aria-hidden="true" className="h-3 w-3" />
+                                  </span>
+                                )}
+                              </span>
+                              <span className="flex items-center gap-2 text-sm text-slate-700">
+                                <User aria-hidden="true" className="h-4 w-4 shrink-0 text-teal-500" />
+                                {permit.permitHolder || '-'}
+                              </span>
+                              <span className="flex items-center gap-2 text-sm text-slate-600">
+                                <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-teal-500" />
+                                {permit.mobileNumber || 'N/A'}
                               </span>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
-                          <div className="flex items-center">
-                            <div className="flex-shrink-0 h-8 w-8 2xl:h-10 2xl:w-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold shadow-md text-xs 2xl:text-sm">
-                              {permit.permitHolder?.charAt(0) || "P"}
+                          </td>
+
+                          {/* Validity: valid from / valid to */}
+                          <td className="whitespace-nowrap px-3 2xl:px-4 py-4">
+                            <div className="inline-flex flex-col gap-1.5">
+                              <span title="Valid from" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2 2xl:px-2.5 py-1 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                                <ArrowUp aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+                                {permit.validFrom || 'N/A'}
+                              </span>
+                              <span title="Valid to" className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-2 2xl:px-2.5 py-1 text-sm font-semibold text-rose-700 ring-1 ring-rose-100">
+                                <ArrowDown aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+                                {permit.validTill || 'N/A'}
+                              </span>
                             </div>
-                            <div className="ml-2 2xl:ml-4">
-                              <div className="text-[11px] 2xl:text-sm font-bold text-gray-900">
-                                {permit.permitHolder}
-                              </div>
-                              <div className="text-[10px] 2xl:text-xs text-gray-500 flex items-center mt-0.5 2xl:mt-1">
-                                <svg
-                                  className="w-2.5 h-2.5 2xl:w-3 2xl:h-3 mr-0.5 2xl:mr-1"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                                  />
-                                </svg>
-                                {permit.mobileNumber || "N/A"}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
-                          <div className="flex flex-col text-[11px] 2xl:text-[13px]">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200" title="Valid from">
-                              <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
-                              {permit.validFrom}
-                            </span>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-b-lg bg-red-50 text-red-700 font-semibold border border-red-200 -mt-px" title="Valid to">
-                              <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
-                              {permit.validTill}
-                            </span>
-                          </div>
-                        </td>
-                        {/* Payment: total, paid and balance stacked */}
-                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
-                          <div className="flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap">
-                            <div className="flex justify-between gap-3">
-                              <span className="text-gray-500">Total</span>
-                              <span className="font-bold text-gray-900">₹{(permit.totalFee || 0).toLocaleString('en-IN')}</span>
-                            </div>
-                            <div className="flex justify-between gap-3">
-                              <span className="text-emerald-600">Paid</span>
-                              <span className="font-bold text-emerald-600">₹{(permit.paid || 0).toLocaleString('en-IN')}</span>
-                            </div>
-                            <div className="flex justify-between gap-3">
-                              <span className={(permit.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
-                              <span className={`font-bold ${(permit.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(permit.balance || 0).toLocaleString('en-IN')}</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
-                          <span
-                            className={`inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold whitespace-nowrap ${getStatusColor(
-                              permit.status
-                            )}`}
-                          >
-                            {getStatusText(permit.status)}
-                          </span>
-                        </td>
-                        <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
-                          <div className="flex items-center justify-end gap-0.5 2xl:gap-1">
-                            {permit.temporaryPermitDocument && (
-                              <a
-                                href={`${API_URL}${permit.temporaryPermitDocument}`}
-                                target='_blank'
-                                rel='noopener noreferrer'
-                                className='p-1.5 2xl:p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-all group-hover:scale-110 duration-200 inline-flex'
-                                title='View Document'
-                              >
-                                <svg
-                                  className='w-4 h-4 2xl:w-5 2xl:h-5'
-                                  fill='none'
-                                  stroke='currentColor'
-                                  viewBox='0 0 24 24'
-                                >
-                                  <path
-                                    strokeLinecap='round'
-                                    strokeLinejoin='round'
-                                    strokeWidth={2}
-                                    d='M15 12a3 3 0 11-6 0 3 3 0 016 0z'
-                                  />
-                                  <path
-                                    strokeLinecap='round'
-                                    strokeLinejoin='round'
-                                    strokeWidth={2}
-                                    d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z'
-                                  />
-                                </svg>
-                              </a>
+                          </td>
+
+                          {/* Payment details: total, paid and balance, one per line */}
+                          <td className="whitespace-nowrap px-3 2xl:px-4 py-4">
+                            <dl className="grid w-max grid-cols-[auto_auto] items-baseline gap-x-3 gap-y-1">
+                              <dt className="text-xs text-slate-500">Total Fee</dt>
+                              <dd className="text-right text-sm 2xl:text-[15px] font-bold tabular-nums text-ink">{inr(permit.fees)}</dd>
+                              <dt className="text-xs text-slate-500">Paid</dt>
+                              <dd className="text-right text-sm 2xl:text-[15px] font-semibold tabular-nums text-emerald-600">{inr(permit.paid)}</dd>
+                              <dt className="text-xs text-slate-500">Balance</dt>
+                              <dd className={`text-right text-sm 2xl:text-[15px] font-semibold tabular-nums ${due ? 'text-rose-600' : 'text-slate-500'}`}>{inr(permit.balance)}</dd>
+                            </dl>
+                          </td>
+
+                          {/* Status */}
+                          <td className="whitespace-nowrap px-3 2xl:px-4 py-4 text-center">
+                            {pill ? (
+                              <span className={`inline-flex items-center gap-2 rounded-lg px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold ring-1 ${pill.cls}`}>
+                                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${pill.dot}`} />
+                                {getStatusText(permit.status)}
+                              </span>
+                            ) : (
+                              <span className={`inline-flex items-center rounded-lg px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold ${getStatusColor(permit.status)}`}>
+                                {getStatusText(permit.status)}
+                              </span>
                             )}
-                            <button
-                              onClick={() => handleEditClick(permit)}
-                              className="p-1.5 2xl:p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-all group-hover:scale-110 duration-200"
-                              title="Edit Permit"
-                            >
-                              <svg
-                                className="w-4 h-4 2xl:w-5 2xl:h-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                />
-                              </svg>
-                            </button>
-                            <button
-                              onClick={() => handleDeletePermit(permit)}
-                              className="p-1.5 2xl:p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all group-hover:scale-110 duration-200"
-                              title="Delete Permit"
-                            >
-                              <svg
-                                className="w-4 h-4 2xl:w-5 2xl:h-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                />
-                              </svg>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="6" className="px-6 py-16">
-                        <div className="flex flex-col items-center justify-center">
-                          <div className="w-24 h-24 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-full flex items-center justify-center mb-6 shadow-lg">
-                            <svg
-                              className="w-12 h-12 text-indigo-400"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                          </td>
+
+                          {/* Actions (Fitness layout): view, then a menu with the permit's other actions */}
+                          <td className="whitespace-nowrap py-4 pl-3 2xl:pl-4 pr-5 2xl:pr-6">
+                            <div className="flex items-center justify-center gap-1.5">
+                              {/* View: the permit's uploaded document (this page has no details view) */}
+                              {permit.temporaryPermitDocument ? (
+                                <a
+                                  href={`${API_URL}${permit.temporaryPermitDocument}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="View Document"
+                                  aria-label="View Document"
+                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-teal-200 bg-gradient-to-br from-teal-50 to-cyan-100 text-teal-800 shadow-[0_2px_8px_-3px_rgba(15,118,110,0.3)] transition duration-200 hover:-translate-y-px hover:from-teal-100 hover:to-cyan-200 hover:shadow-md"
+                                >
+                                  <Eye className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                                </a>
+                              ) : (
+                                <span
+                                  title="No document uploaded"
+                                  aria-label="No document uploaded"
+                                  className="flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-slate-200 bg-white text-slate-300"
+                                >
+                                  <Eye className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                                </span>
+                              )}
+                              <RowActionsMenu
+                                size="h-9 w-9"
+                                actions={[
+                                  shouldShowWhatsAppButton(permit) && { key: 'whatsapp', label: 'WhatsApp Reminder', icon: MessageCircle, onClick: () => handleWhatsAppClick(permit) },
+                                  due && { key: 'paid', label: 'Mark as Paid', icon: CircleCheck, onClick: () => handleMarkAsPaid(permit) },
+                                  { key: 'edit', label: 'Edit', icon: Pencil, onClick: () => handleEditClick(permit) },
+                                  { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => handleDeletePermit(permit), danger: true },
+                                ].filter(Boolean)}
                               />
-                            </svg>
-                          </div>
-                          <h3 className="text-xl font-black text-gray-700 mb-2">
-                            No Temporary Permits Found
-                          </h3>
-                          <p className="text-sm text-gray-500 mb-6 max-w-md text-center">
-                            {searchQuery
-                              ? "No permits match your search criteria. Try adjusting your search terms."
-                              : "Get started by adding your first temporary permit."}
-                          </p>
-                        </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  ) : !loading ? (
+                    <tr>
+                      <td colSpan="5" className="h-full px-4 py-12 text-center align-middle">
+                        <p className="text-sm font-semibold text-slate-600">No Temporary permits found</p>
+                        <p className="mt-1 text-xs text-slate-500">{searchQuery || statusFilter !== 'all' ? 'Try a different search or filter.' : 'Click "New Temporary Permit" to add your first permit.'}</p>
                       </td>
                     </tr>
-                  )}
+                  ) : null}
                 </tbody>
               </table>
             </div>
-
-            {/* Pagination */}
-            {permits.length > 0 && (
-              <Pagination
-                currentPage={pagination.currentPage}
-                totalPages={pagination.totalPages}
-                onPageChange={handlePageChange}
-                totalRecords={pagination.totalRecords}
-                itemsPerPage={pagination.limit}
-              />
-            )}
           </div>
 
-          {/* Add New Temporary Permit Modal - Lazy Loaded */}
-          {showIssuePermitModal && (
-                          <IssueTemporaryPermitModal
-                isOpen={showIssuePermitModal}
-                onClose={() => setShowIssuePermitModal(false)}
-                onSubmit={handleIssuePermit}
-              />
+          {/* Pagination */}
+          {!loading && permits.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-500">
+                Showing {(pagination.currentPage - 1) * pagination.limit + 1} to {(pagination.currentPage - 1) * pagination.limit + permits.length} of {pagination.totalRecords} records
+              </p>
+              <nav aria-label="Pagination" className="flex items-center gap-2">
+                <button type="button" onClick={() => handlePageChange(pagination.currentPage - 1)} disabled={pagination.currentPage <= 1} aria-label="Previous page" className="flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-40">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                {pageList(pagination.currentPage, Math.max(1, pagination.totalPages)).map((n) =>
+                  typeof n === 'string' ? (
+                    <span key={n} className="px-1 text-slate-400">...</span>
+                  ) : (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => n !== pagination.currentPage && handlePageChange(n)}
+                      aria-current={n === pagination.currentPage ? 'page' : undefined}
+                      className={`flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition ${n === pagination.currentPage ? 'border-teal-800 bg-gradient-to-r from-teal-700 to-cyan-700 text-white shadow-[0_8px_18px_-10px_rgba(15,118,110,0.85)]' : 'border-slate-200 bg-white text-ink hover:bg-slate-50'}`}
+                    >
+                      {n}
+                    </button>
+                  )
+                )}
+                <button type="button" onClick={() => handlePageChange(pagination.currentPage + 1)} disabled={pagination.currentPage >= pagination.totalPages} aria-label="Next page" className="flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-40">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
+            </div>
           )}
-
-          {/* Edit Temporary Permit Modal - Lazy Loaded */}
-          {showEditPermitModal && (
-                          <EditTemporaryPermitModal
-                isOpen={showEditPermitModal}
-                onClose={() => {
-                  setShowEditPermitModal(false);
-                  setEditingPermit(null); // Clear editing data when closing
-                }}
-                onSubmit={handleEditPermit}
-                permitData={editingPermit} // Pass permit data for editing
-              />
-          )}
-        </div>
+        </main>
       </div>
-    </>
-  );
-};
 
-export default TemporaryPermit;
+      {/* Add New Temporary Permit Modal - Lazy Loaded */}
+      {showIssuePermitModal && (
+                      <IssueTemporaryPermitModal
+            isOpen={showIssuePermitModal}
+            onClose={() => setShowIssuePermitModal(false)}
+            onSubmit={handleIssuePermit}
+          />
+      )}
+
+      {/* Edit Temporary Permit Modal - Lazy Loaded */}
+      {showEditPermitModal && (
+                      <EditTemporaryPermitModal
+            isOpen={showEditPermitModal}
+            onClose={() => {
+              setShowEditPermitModal(false);
+              setEditingPermit(null); // Clear editing data when closing
+            }}
+            onSubmit={handleEditPermit}
+            permitData={editingPermit} // Pass permit data for editing
+          />
+      )}
+    </>
+  )
+}
+
+export default TemporaryPermit

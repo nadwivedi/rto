@@ -1,20 +1,32 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import AddButton from '../components/AddButton'
-import SearchBar from '../components/SearchBar'
-import { getTheme } from '../context/ThemeContext'
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Eye, FileText, Pencil, Plus, Share2, Trash2, User } from 'lucide-react'
 import AddDealerBillModal from '../components/AddDealerBillModal'
 import EditDealerBillModal from '../components/EditDealerBillModal'
+import { PageWaves, NavbarBand } from '../components/Waves'
+import PageTopBar from '../layout/PageTopBar'
+import RowActionsMenu from '../components/RowActionsMenu'
+import { navSections } from '../layout/navConfig'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 console.log(API_URL);
+
+// Page numbers to show: all when few, else first, last and two around the current page, with gaps
+const pageList = (current, total) => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const set = new Set([1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total))
+  const pages = [...set].sort((a, b) => a - b)
+  return pages.flatMap((n, i) => (i && n - pages[i - 1] > 1 ? ['gap-' + n, n] : [n]))
+}
+
+// The sidebar's own Dealer Bill icon, so the heading shows the same logo
+const DealerBillIcon = navSections.flatMap((s) => s.items).find((i) => i.path === '/dealer-bill').icon
 
 
 const DealerBill = () => {
   const location = useLocation()
   const navigate = useNavigate()
-  const theme = getTheme()
   const [dealerBills, setDealerBills] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -178,93 +190,91 @@ const DealerBill = () => {
   }
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50'>
-      <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8'>
-        {/* Add Modal */}
-        {isAddModalOpen && (
-          <AddDealerBillModal
-            isOpen={isAddModalOpen}
-            onClose={() => setIsAddModalOpen(false)}
-            onSuccess={() => {
-              fetchDealerBills()
+    <>
+      <div className="relative isolate min-h-screen bg-canvas">
+        {/* National Permit waves and navbar band, in the Party section's Party blue */}
+        <PageWaves palette="blue" />
+        <NavbarBand palette="blue" compact />
+        <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
+          <PageTopBar
+            current="Dealer Bill"
+            scope="dealerBill"
+            boxedMenu
+            badge="count"
+            divider
+            className="mb-5"
+            search={{
+              value: searchQuery,
+              onChange: (value) => {
+                setSearchQuery(value);
+                setCurrentPage(1);
+              },
+              placeholder: 'Search by bill number or customer name...',
             }}
           />
-        )}
 
-        {/* Edit Modal */}
-        {isEditModalOpen && editBill && (
-          <EditDealerBillModal
-            isOpen={isEditModalOpen}
-            onClose={() => {
-              setIsEditModalOpen(false)
-              setEditBill(null)
-            }}
-            onSuccess={() => {
-              fetchDealerBills()
-            }}
-            billData={editBill}
-          />
-        )}
-
-        {/* Back Button + Total Bills Card */}
-        <div className='flex items-center gap-3 mt-3 mb-4'>
-          <button
-            onClick={() => navigate('/')}
-            className='flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex-shrink-0'
-            title='Back to Home'
-          >
-            <svg className='w-5 h-5 text-gray-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10 19l-7-7m0 0l7-7m-7 7h18' />
-            </svg>
-          </button>
-        <div className='w-full md:max-w-xs'>
-          <div className='bg-white rounded-lg shadow-md border border-transparent p-3 hover:shadow-lg transition-all duration-300'>
-            <div className='flex items-center justify-between'>
-              <div>
-                <p className='text-xs font-bold text-gray-500 uppercase tracking-wide mb-1'>Total Bills</p>
-                <h3 className='text-2xl font-black text-gray-800'>{totalItems}</h3>
-              </div>
-              <div className='w-11 h-11 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center shadow-md'>
-                <svg className='w-6 h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
+          {/* Page heading */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center sm:h-16 sm:w-16">
+                <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(11,63,168,0.25)]">
+                  <defs>
+                    <linearGradient id="dbHex" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#0b3fa8" />
+                      <stop offset="1" stopColor="#082f7e" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M27 3.6a10 10 0 0 1 10 0l17.7 10.2a10 10 0 0 1 5 8.7v19a10 10 0 0 1-5 8.7L37 60.4a10 10 0 0 1-10 0L9.3 50.2a10 10 0 0 1-5-8.7v-19a10 10 0 0 1 5-8.7z" fill="url(#dbHex)" />
                 </svg>
+                <DealerBillIcon className="relative h-7 w-7 text-white sm:h-8 sm:w-8" strokeWidth={2.2} />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]">Dealer Bills</h1>
+                <p className="mt-0.5 text-sm text-slate-500 sm:text-[17px]">Create, share and download dealer bills</p>
               </div>
             </div>
           </div>
-        </div>
-        </div>
 
-        {/* Search and Filter Section */}
-        <div className='bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden mb-6 md:mb-0'>
-          <div className='px-6 py-5 bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50'>
-            <div className='flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between'>
-              {/* Search Bar */}
-              <div className='flex-1'>
-                <SearchBar
-                  value={searchQuery}
-                  onChange={(value) => {
-                    setSearchQuery(value);
-                    setCurrentPage(1);
-                  }}
-                  placeholder='Search by bill number or customer name...'
-                />
-              </div>
-
-              {/* Add Button */}
-              <AddButton
-                onClick={() => setIsAddModalOpen(true)}
-                title='Add Dealer Bill'
-              />
+          {/* Summary card: National Permit card design and size, Party blue */}
+          <div className="mb-5 grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1340px]:grid-cols-5">
+            <div className="relative flex h-full min-h-[86px] items-center gap-3 overflow-hidden rounded-2xl border border-blue-100 bg-[#f2f6ff] px-3.5 py-3 text-left min-[1340px]:gap-2.5 min-[1340px]:px-3 2xl:gap-3 2xl:px-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)]">
+              {/* soft wave in the bottom-right corner */}
+              <svg aria-hidden="true" viewBox="0 0 160 70" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-[62%] w-[58%] text-[#93c5fd]">
+                <path d="M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z" fill="currentColor" fillOpacity="0.25" />
+                <path d="M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z" fill="currentColor" fillOpacity="0.35" />
+              </svg>
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#dbeafe] text-[#0b3fa8] min-[1340px]:h-9 min-[1340px]:w-9 2xl:h-11 2xl:w-11">
+                <DealerBillIcon className="h-[22px] w-[22px] min-[1340px]:h-5 min-[1340px]:w-5 2xl:h-[22px] 2xl:w-[22px]" strokeWidth={2.2} />
+              </span>
+              <span className="relative min-w-0">
+                <span className="block text-[13px] font-semibold leading-snug text-ink">Total Bills</span>
+                <span className="mt-1 block text-[22px] font-bold leading-none tracking-tight text-ink">{totalItems}</span>
+              </span>
             </div>
           </div>
-        </div>
 
-        {/* Mobile Card View */}
-        <div className='md:hidden space-y-4'>
+          {/* Bills (National Permit card and toolbar) */}
+          <div className="mb-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)] md:mb-0">
+            {/* Add dealer bill */}
+            <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[11px] bg-[#0b3fa8] px-4 text-[13px] font-medium text-white shadow-lg shadow-[#0b3fa8]/25 transition duration-150 hover:-translate-y-px hover:bg-[#082f7e] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0b3fa8]/15"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.4} />
+                  Add Dealer Bill
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile Card View */}
+            <div className="space-y-4 p-4 md:hidden">
           {loading ? (
-            <div className='bg-white rounded-2xl shadow-xl border border-gray-200 p-8'>
+            <div className='p-8'>
               <div className='text-center'>
-                <svg className='animate-spin mx-auto h-8 w-8 mb-3 text-indigo-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                <svg className='animate-spin mx-auto h-8 w-8 mb-3 text-[#0b3fa8]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
                 </svg>
                 <p className='text-sm font-semibold text-gray-600'>Loading bills...</p>
@@ -272,10 +282,10 @@ const DealerBill = () => {
             </div>
           ) : dealerBills.length > 0 ? (
             dealerBills.map((bill, index) => (
-              <div key={bill._id} className='bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-300'>
+              <div key={bill._id} className='bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)]'>
                 {/* Card Header */}
-                <div className='px-3 py-2 bg-gradient-to-r from-gray-600 to-gray-700 border-b border-gray-600'>
-                  <div className='text-sm font-mono font-bold text-white'>
+                <div className='px-3 py-2 bg-gradient-to-r from-[#f2f6ff] via-brand-soft to-[#f7f3ff] border-b border-[#dbeafe]'>
+                  <div className='text-sm font-mono font-bold text-[#0b3fa8]'>
                     Bill No - {bill.billNumber || 'N/A'}
                   </div>
                 </div>
@@ -302,7 +312,7 @@ const DealerBill = () => {
                       <p className='text-xs text-gray-500 font-medium mb-1.5'>Items</p>
                       <div className='flex flex-wrap gap-1'>
                         {getIncludedItems(bill.items).map((item, idx) => (
-                          <div key={idx} className='text-xs font-semibold text-gray-900 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200'>
+                          <div key={idx} className='text-xs font-semibold text-slate-700 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200'>
                             {item}
                           </div>
                         ))}
@@ -313,14 +323,14 @@ const DealerBill = () => {
                   {/* Total Amount */}
                   <div className='pt-2 border-t border-gray-100'>
                     <p className='text-xs text-gray-500 font-medium'>Total Amount</p>
-                    <div className='text-lg font-bold text-indigo-600'>
+                    <div className='text-lg font-bold text-ink'>
                       ₹{bill.totalAmount ? bill.totalAmount.toLocaleString('en-IN') : '0'}
                     </div>
                   </div>
                 </div>
 
                 {/* Card Actions */}
-                <div className='px-3 py-2 bg-gray-50 border-t border-gray-200'>
+                <div className='px-3 py-2 bg-[#f8faff] border-t border-[#dbeafe]'>
                   <div className='grid grid-cols-5 gap-2'>
                     {/* Preview Button */}
                     <button
@@ -382,7 +392,7 @@ const DealerBill = () => {
               </div>
             ))
           ) : (
-            <div className='bg-white rounded-2xl shadow-xl border border-gray-200 p-12'>
+            <div className='p-12'>
               <div className='text-center text-gray-400'>
                 <svg className='mx-auto h-12 w-12 mb-3 text-gray-300' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
@@ -392,181 +402,180 @@ const DealerBill = () => {
               </div>
             </div>
           )}
-        </div>
+            </div>
 
-        {/* Desktop Table View */}
-        <div className='hidden md:block bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden'>
-          <div className='overflow-x-auto'>
-            <table className='w-full'>
-              <thead className={theme.tableHeader}>
-                <tr>
-                  <th className='px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wide'>Bill Number</th>
-                  <th className='px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wide'>Customer Name</th>
-                  <th className='px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wide'>Items</th>
-                  <th className='px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wide'>Total Amount</th>
-                  <th className='px-4 py-4 text-left text-xs font-bold text-white uppercase tracking-wide'>Date</th>
-                  <th className='px-4 py-4 text-center text-xs font-bold text-white uppercase tracking-wide'>Actions</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-gray-200'>
-                {loading ? (
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-[#eef3fc]">
                   <tr>
-                    <td colSpan='6' className='px-4 py-8 text-center'>
-                      <div className='text-gray-400'>
-                        <svg className='animate-spin mx-auto h-8 w-8 mb-3 text-indigo-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
-                        </svg>
-                        <p className='text-sm font-semibold text-gray-600'>Loading bills...</p>
-                      </div>
-                    </td>
+                    <th className="whitespace-nowrap px-3 2xl:px-4 py-4 pl-6 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Bill Number</th>
+                    <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Customer Name</th>
+                    <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Items</th>
+                    <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-right text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Total Amount</th>
+                    <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Date</th>
+                    <th className="whitespace-nowrap px-3 2xl:px-4 py-4 pr-6 text-center text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Actions</th>
                   </tr>
-                ) : dealerBills.length > 0 ? (
-                  dealerBills.map((bill) => (
-                    <tr key={bill._id} className='hover:bg-gradient-to-r hover:from-blue-50/50 hover:via-indigo-50/50 hover:to-purple-50/50 transition-all duration-200 group'>
-                      <td className='px-4 py-4'>
-                        <div className='text-sm font-mono font-bold text-gray-900 bg-indigo-100 px-3 py-1.5 rounded-lg inline-block border border-indigo-200'>
-                          {bill.billNumber || 'N/A'}
-                        </div>
-                      </td>
-                      <td className='px-4 py-4'>
-                        <div className='text-sm font-bold text-gray-900'>
-                          {bill.customerName || 'N/A'}
-                        </div>
-                      </td>
-                      <td className='px-4 py-4'>
-                        <div className='flex flex-wrap gap-1'>
-                          {getIncludedItems(bill.items).map((item, index) => (
-                            <div key={index} className='text-xs font-semibold text-gray-900 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200'>
-                              {item}
-                            </div>
-                          ))}
-                        </div>
-                      </td>
-                      <td className='px-4 py-4'>
-                        <div className='text-lg font-bold text-indigo-600'>
-                          ₹{bill.totalAmount ? bill.totalAmount.toLocaleString('en-IN') : '0'}
-                        </div>
-                      </td>
-                      <td className='px-4 py-4'>
-                        <div className='text-sm text-gray-600'>
-                          {bill.billDate || (bill.createdAt ? formatDate(bill.createdAt) : 'N/A')}
-                        </div>
-                      </td>
-                      <td className='px-4 py-4'>
-                        <div className='flex items-center justify-center gap-3'>
-                          {/* Preview Button */}
-                          <button
-                            onClick={() => handlePreviewBill(bill)}
-                            className='p-2 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200 transition-all'
-                            title='Preview Bill'
-                          >
-                            <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' />
-                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' />
-                            </svg>
-                          </button>
-
-                          {/* Edit Button */}
-                          <button
-                            onClick={() => handleEditBill(bill)}
-                            className='p-2 bg-orange-100 text-orange-600 rounded-lg hover:bg-orange-200 transition-all'
-                            title='Edit Bill'
-                          >
-                            <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' />
-                            </svg>
-                          </button>
-
-                          {/* Share Button */}
-                          <button
-                            onClick={() => handleShareBill(bill)}
-                            className='p-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-all'
-                            title='Share Bill'
-                          >
-                            <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z' />
-                            </svg>
-                          </button>
-
-                          {/* Download Button */}
-                          <button
-                            onClick={() => handleDownloadBill(bill._id, bill.billNumber)}
-                            className='p-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-all'
-                            title='Download Bill'
-                          >
-                            <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
-                            </svg>
-                          </button>
-
-                          {/* Delete Button */}
-                          <button
-                            onClick={() => handleDeleteBill(bill._id)}
-                            className='p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-all'
-                            title='Delete Bill'
-                          >
-                            <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' />
-                            </svg>
-                          </button>
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {loading ? (
+                    <tr>
+                      <td colSpan="6" className="px-4 py-12 text-center">
+                        <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-[#0b3fa8] border-r-transparent"></div>
+                        <p className="mt-4 text-sm text-slate-400">Loading bills...</p>
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan='6' className='px-4 py-8 text-center'>
-                      <div className='text-gray-400'>
-                        <svg className='mx-auto h-12 w-12 mb-3 text-gray-300' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
-                        </svg>
-                        <p className='text-sm font-semibold text-gray-600'>No bills found</p>
-                        <p className='text-xs text-gray-500 mt-1'>Click "Add Dealer Bill" to create your first bill</p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                  ) : dealerBills.length > 0 ? (
+                    dealerBills.map((bill) => (
+                      <tr key={bill._id} className="transition-colors hover:bg-[#f8faff]">
+                        {/* Bill number */}
+                        <td className="whitespace-nowrap py-4 pl-5 2xl:pl-6 pr-3 2xl:pr-4">
+                          <span className="inline-flex items-center gap-2 rounded-lg bg-[#eaf0fb] px-2.5 py-1 font-mono text-sm font-bold text-[#0b3fa8] ring-1 ring-[#dbeafe]">
+                            <FileText aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.2} />
+                            {bill.billNumber || 'N/A'}
+                          </span>
+                        </td>
+
+                        {/* Customer name */}
+                        <td className="px-3 2xl:px-4 py-4">
+                          <span className="flex items-center gap-2 text-sm 2xl:text-[15px] font-bold text-ink">
+                            <User aria-hidden="true" className="h-4 w-4 shrink-0 text-[#0b3fa8]" strokeWidth={2.2} />
+                            {bill.customerName || 'N/A'}
+                          </span>
+                        </td>
+
+                        {/* Items */}
+                        <td className="px-3 2xl:px-4 py-4">
+                          <div className="flex flex-wrap gap-1.5">
+                            {getIncludedItems(bill.items).map((item, index) => (
+                              <span key={index} className="rounded-lg bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+                                {item}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+
+                        {/* Total amount */}
+                        <td className="whitespace-nowrap px-3 2xl:px-4 py-4 text-right text-sm 2xl:text-[15px] font-bold tabular-nums text-ink">
+                          ₹{bill.totalAmount ? bill.totalAmount.toLocaleString('en-IN') : '0'}
+                        </td>
+
+                        {/* Date */}
+                        <td className="whitespace-nowrap px-3 2xl:px-4 py-4">
+                          <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                            <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
+                            {bill.billDate || (bill.createdAt ? formatDate(bill.createdAt) : 'N/A')}
+                          </span>
+                        </td>
+
+                        {/* Actions: preview, then a menu with the rest */}
+                        <td className="whitespace-nowrap py-4 pl-3 2xl:pl-4 pr-5 2xl:pr-6">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handlePreviewBill(bill)}
+                              title="Preview Bill"
+                              aria-label="Preview bill"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0b3fa8] shadow-[0_2px_8px_-3px_rgba(15,23,42,0.18)] transition hover:border-[#bfdbfe] hover:bg-[#eef3fc]"
+                            >
+                              <Eye className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                            </button>
+                            <RowActionsMenu
+                              size="h-9 w-9"
+                              actions={[
+                                { key: 'edit', label: 'Edit', icon: Pencil, onClick: () => handleEditBill(bill) },
+                                { key: 'share', label: 'Share', icon: Share2, onClick: () => handleShareBill(bill) },
+                                { key: 'download', label: 'Download', icon: Download, onClick: () => handleDownloadBill(bill._id, bill.billNumber) },
+                                { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => handleDeleteBill(bill._id), danger: true },
+                              ]}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="6" className="px-4 py-12 text-center">
+                        <p className="text-sm font-semibold text-slate-600">No bills found</p>
+                        <p className="mt-1 text-xs text-slate-500">Click "Add Dealer Bill" to create your first bill</p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className='px-6 py-4 bg-gray-50 border-t border-gray-200'>
-              <div className='flex items-center justify-between'>
-                <div className='text-sm text-gray-600'>
-                  Page {currentPage} of {totalPages}
-                </div>
-                <div className='flex gap-2'>
-                  <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className='px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed'
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className='px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed'
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-500">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to {(currentPage - 1) * itemsPerPage + dealerBills.length} of {totalItems} bills
+              </p>
+              <nav aria-label="Pagination" className="flex items-center gap-2">
+                <button type="button" onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page" className="flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                {pageList(currentPage, totalPages).map((n) =>
+                  typeof n === 'string' ? (
+                    <span key={n} className="px-1 text-slate-400">...</span>
+                  ) : (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => n !== currentPage && handlePageChange(n)}
+                      aria-current={n === currentPage ? 'page' : undefined}
+                      className={`flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition ${n === currentPage ? 'border-[#0b3fa8] bg-[#0b3fa8] text-white shadow-lg shadow-[#0b3fa8]/25' : 'border-slate-200 bg-white text-ink hover:bg-slate-50'}`}
+                    >
+                      {n}
+                    </button>
+                  )
+                )}
+                <button type="button" onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages} aria-label="Next page" className="flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
             </div>
           )}
-        </div>
+        </main>
+      </div>
+
+      {/* Popups sit outside the page background so they cover the sidebar, as before */}
+        {/* Add Modal */}
+        {isAddModalOpen && (
+          <AddDealerBillModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
+            onSuccess={() => {
+              fetchDealerBills()
+            }}
+          />
+        )}
+
+        {/* Edit Modal */}
+        {isEditModalOpen && editBill && (
+          <EditDealerBillModal
+            isOpen={isEditModalOpen}
+            onClose={() => {
+              setIsEditModalOpen(false)
+              setEditBill(null)
+            }}
+            onSuccess={() => {
+              fetchDealerBills()
+            }}
+            billData={editBill}
+          />
+        )}
 
         {/* Preview Modal */}
         {isPreviewOpen && previewBill && (
           <div className='fixed inset-0 bg-black/70  flex items-center justify-center z-[70] p-4'>
-            <div className='bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden'>
+            <div className='popup-surface bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden'>
               {/* Header */}
-              <div className='bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-white flex justify-between items-center'>
+              <div className='bg-gradient-to-r from-[#0b3fa8] to-[#082f7e] px-6 py-4 text-white flex justify-between items-center'>
                 <div>
                   <h2 className='text-xl font-bold'>Bill Preview - {previewBill.billNumber}</h2>
-                  <p className='text-sm text-blue-100 mt-1'>{previewBill.customerName}</p>
+                  <p className='text-sm text-white/80 mt-1'>{previewBill.customerName}</p>
                 </div>
                 <button
                   onClick={() => setIsPreviewOpen(false)}
@@ -602,7 +611,7 @@ const DealerBill = () => {
               <div className='px-6 py-4 bg-gray-50 border-t border-gray-200 flex gap-3'>
                 <button
                   onClick={() => handleDownloadBill(previewBill._id, previewBill.billNumber)}
-                  className='flex-1 px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-xl hover:shadow-lg transition-all font-semibold flex items-center justify-center gap-2'
+                  className='flex-1 px-6 py-3 bg-[#0b3fa8] hover:bg-[#082f7e] text-white rounded-xl hover:shadow-lg transition-all font-semibold flex items-center justify-center gap-2'
                 >
                   <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
@@ -619,8 +628,7 @@ const DealerBill = () => {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </>
   )
 }
 

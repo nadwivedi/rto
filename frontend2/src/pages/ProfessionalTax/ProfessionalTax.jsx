@@ -1,24 +1,55 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import * as XLSX from 'xlsx'
-import Pagination from '../../components/Pagination'
 import AddProfessionalTaxModal from './components/AddProfessionalTaxModal'
 import ProfessionalTaxDetailModal from './components/ProfessionalTaxDetailModal'
-import AddButton from '../../components/AddButton'
 import DocumentPreviewModal from '../../components/DocumentPreviewModal'
-import SearchBar from '../../components/SearchBar'
-import StatisticsCard from '../../components/StatisticsCard'
 import MobileCardView from '../../components/MobileCardView'
-import { getTheme } from '../../context/ThemeContext'
+import { PageWaves, NavbarBand } from '../../components/Waves'
+import PageTopBar from '../../layout/PageTopBar'
+import RowActionsMenu from '../../components/RowActionsMenu'
+import { ArrowDown, ArrowUp, BadgeCheck, Briefcase, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, Eye, FileText, Hash, Hourglass, IndianRupee, ListFilter, LoaderCircle, Pencil, Plus, ShieldAlert, Trash2, User, X } from 'lucide-react'
 import { getStatusColor, getStatusText } from '../../utils/statusUtils'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
+// Header dropdown: the page's existing status filters for expiry
+const EXPIRY_VIEWS = [
+  { value: 'all', label: 'All Records' },
+  { value: 'active', label: 'Active' },
+  { value: 'expiring_soon', label: 'Expiring in 30 Days' },
+  { value: 'expired', label: 'Expired' },
+];
+
+// Status choices in the Filters panel; each maps to the page's existing status filter (and its API)
+const STATUS_FILTERS = [
+  { value: 'all', label: 'All records' },
+  { value: 'active', label: 'Active' },
+  { value: 'expiring_soon', label: 'Expiring soon', hint: 'Within 30 days' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'pending', label: 'Pending payment', hint: 'Balance due' },
+];
+
+// Status pill with a dot, in the Vehicle Registration palette: Active green, Expiring Soon amber, Expired rose
+const STATUS_PILL = {
+  active: { cls: 'bg-[#e3f5ec] text-emerald-800 ring-[#e3f5ec]', dot: 'bg-emerald-500' },
+  expiring_soon: { cls: 'bg-amber-50 text-amber-800 ring-amber-50', dot: 'bg-amber-500' },
+  expired: { cls: 'bg-[#fbe9ec] text-rose-700 ring-[#fbe9ec]', dot: 'bg-rose-500' },
+};
+
+// Page numbers to show: all when few, else first, last and two around the current page, with gaps
+const pageList = (current, total) => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const set = new Set([1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total));
+  const pages = [...set].sort((a, b) => a - b);
+  return pages.flatMap((n, i) => (i && n - pages[i - 1] > 1 ? ['gap-' + n, n] : [n]));
+};
+
+const inr = (n) => `₹${(n || 0).toLocaleString('en-IN')}`;
+
+
 const ProfessionalTax = () => {
-  const navigate = useNavigate()
-  const theme = getTheme()
   const [records, setRecords] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('')
@@ -29,6 +60,9 @@ const ProfessionalTax = () => {
   const [previewDoc, setPreviewDoc] = useState(null)
   const [loading, setLoading] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
+  const [showFilters, setShowFilters] = useState(false)
+  const [draftStatus, setDraftStatus] = useState('all')
+  const [exporting, setExporting] = useState(false)
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, totalRecords: 0, limit: 20 })
   const [stats, setStats] = useState({ total: 0, active: 0, expiringSoon: 0, expired: 0, pendingPaymentCount: 0, pendingPaymentAmount: 0 })
 
@@ -46,8 +80,10 @@ const ProfessionalTax = () => {
     try {
       let url = `${API_URL}/api/professional-tax`
       const params = { page, limit: pagination.limit, search: debouncedSearchQuery, sortBy: 'createdAt', sortOrder: 'desc' }
-      if (statusFilter !== 'all') {
-        const filterPath = statusFilter.replace('_', '-')
+      if (statusFilter === 'active') {
+        params.status = 'active'
+      } else if (statusFilter !== 'all') {
+        const filterPath = statusFilter === 'pending' ? 'pending-payment' : statusFilter.replace('_', '-')
         url = `${API_URL}/api/professional-tax/${filterPath}`
       }
       const response = await axios.get(url, { params, withCredentials: true })
@@ -109,6 +145,7 @@ const ProfessionalTax = () => {
   }
 
   const handleExportExcel = async () => {
+    setExporting(true)
     try {
       const params = { ...(statusFilter !== 'all' ? { status: statusFilter } : {}), ...(debouncedSearchQuery ? { search: debouncedSearchQuery } : {}) }
       const response = await axios.get(`${API_URL}/api/professional-tax/export`, { params, withCredentials: true })
@@ -127,245 +164,455 @@ const ProfessionalTax = () => {
       XLSX.utils.book_append_sheet(wb, ws, 'ProfessionalTax')
       XLSX.writeFile(wb, `ProfessionalTax_${new Date().toISOString().split('T')[0]}.xlsx`)
       toast.success(`Exported ${data.length} records`, { position: 'top-right', autoClose: 3000 })
-    } catch (error) { console.error('Error exporting:', error); toast.error('Failed to export', { position: 'top-right', autoClose: 3000 }) }
+    } catch (error) { console.error('Error exporting:', error); toast.error('Failed to export', { position: 'top-right', autoClose: 3000 }) } finally { setExporting(false) }
   }
 
   const filteredRecords = records
 
   return (
     <>
-      <div className='min-h-screen bg-gradient-to-br from-gray-50 via-indigo-50 to-violet-50'>
-        <div className='w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8'>
-          <div className='mb-2 mt-3'>
-            <div className='flex items-center gap-3 mb-5'>
-              <button onClick={() => navigate('/')} className='flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex-shrink-0' title='Back to Home'>
-                <svg className='w-5 h-5 text-gray-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10 19l-7-7m0 0l7-7m-7 7h18' />
+      <div className="relative isolate flex min-h-screen flex-col bg-canvas lg:h-dvh lg:min-h-[640px]">
+        <PageWaves palette="teal" />
+        <NavbarBand palette="teal" compact />
+        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-3 py-4 pb-8 sm:px-5 md:py-6 lg:min-h-0 lg:px-8 lg:pt-4 lg:pb-4">
+          <PageTopBar
+            current="Professional Tax"
+            scope="professionalTax"
+            boxedMenu
+            badge="count"
+            divider
+            className="mb-5 lg:mb-3"
+            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by owner, GRN, or TIN...' }}
+            alerts={[
+              stats.expiringSoon > 0 && { id: `pt-expiring-${stats.expiringSoon}`, icon: Clock, title: `${stats.expiringSoon} professional tax expiring soon`, text: 'Within the next 30 days', onClick: () => setStatusFilter('expiring_soon') },
+              stats.expired > 0 && { id: `pt-expired-${stats.expired}`, icon: ShieldAlert, tone: 'danger', title: `${stats.expired} professional tax expired`, text: 'Renew to stay compliant', onClick: () => setStatusFilter('expired') },
+            ].filter(Boolean)}
+          />
+
+          {/* Page heading */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 lg:mb-3">
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center sm:h-16 sm:w-16">
+                <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(20,102,107,0.3)]">
+                  <defs>
+                    <linearGradient id="ptHex" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#14666b" />
+                      <stop offset="1" stopColor="#0f5559" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M27 3.6a10 10 0 0 1 10 0l17.7 10.2a10 10 0 0 1 5 8.7v19a10 10 0 0 1-5 8.7L37 60.4a10 10 0 0 1-10 0L9.3 50.2a10 10 0 0 1-5-8.7v-19a10 10 0 0 1 5-8.7z" fill="url(#ptHex)" />
                 </svg>
-              </button>
-              <div className='grid grid-cols-2 lg:grid-cols-5 gap-2 lg:gap-3 flex-1'>
-                <StatisticsCard title='Total Professional Tax Records' value={stats.total} color='indigo' isActive={statusFilter === 'all'} onClick={() => setStatusFilter('all')} icon={<svg className='w-4 h-4 lg:w-6 lg:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' /></svg>} />
-                <StatisticsCard title='Active' value={stats.active} color='green' isActive={statusFilter === 'active'} onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')} icon={<svg className='w-4 h-4 lg:w-6 lg:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' /></svg>} />
-                <StatisticsCard title='Expiring Soon' value={stats.expiringSoon} subtext='Within 30 days' color='orange' isActive={statusFilter === 'expiring_soon'} onClick={() => setStatusFilter(statusFilter === 'expiring_soon' ? 'all' : 'expiring_soon')} icon={<svg className='w-4 h-4 lg:w-6 lg:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' /></svg>} />
-                <StatisticsCard title='Expired' value={stats.expired} subtext='expired professional tax' color='red' isActive={statusFilter === 'expired'} onClick={() => setStatusFilter(statusFilter === 'expired' ? 'all' : 'expired')} icon={<svg className='w-4 h-4 lg:w-6 lg:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' /></svg>} />
-                <StatisticsCard title='Pending Payment' value={stats.pendingPaymentCount} extraValue={`₹${stats.pendingPaymentAmount.toLocaleString('en-IN')}`} color='amber' isActive={statusFilter === 'pending'} onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')} icon={<svg className='w-4 h-4 lg:w-6 lg:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' /></svg>} />
+                <Briefcase className="relative h-7 w-7 text-white sm:h-8 sm:w-8" strokeWidth={2.2} />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]">Professional Tax Records</h1>
+                <p className="mt-0.5 text-sm text-slate-600 sm:text-[17px]">Manage and track professional tax details</p>
               </div>
             </div>
+            <label className="relative flex h-11 shrink-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white/90 pl-3.5 pr-3 text-[15px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-10px_rgba(30,64,175,0.3)] transition hover:border-blue-200">
+              <CalendarDays aria-hidden="true" className="h-[18px] w-[18px] text-slate-700" />
+              <span>{(EXPIRY_VIEWS.find((v) => v.value === statusFilter) || { label: 'Pending Payment' }).label}</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-600" />
+              <select
+                aria-label="Expiry window"
+                value={EXPIRY_VIEWS.some((v) => v.value === statusFilter) ? statusFilter : ''}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              >
+                {!EXPIRY_VIEWS.some((v) => v.value === statusFilter) && <option value="" disabled>Pending Payment</option>}
+                {EXPIRY_VIEWS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
+              </select>
+            </label>
           </div>
 
-          {loading && (
-            <div className='flex flex-col justify-center items-center py-20'>
-              <div className='relative'>
-                <div className='w-16 h-16 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl animate-pulse shadow-lg'></div>
-                <div className='absolute inset-0 w-16 h-16 border-4 border-violet-600 border-t-transparent rounded-2xl animate-spin'></div>
-              </div>
-              <div className='mt-6 text-center'>
-                <p className='text-xl font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent mb-1'>Loading Professional Tax Records</p>
-                <p className='text-sm text-gray-600'>Please wait while we fetch your data...</p>
-              </div>
-            </div>
-          )}
+          {/* Summary cards: click one to filter the table (same filters as before) */}
+          <div className="mb-5 lg:mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+            {[
+              { key: 'all', title: 'Total Professional Tax', value: stats.total, icon: CarFront, color: '#115e59', soft: '#e3f5ef', wave: '#c9ede1',
+                onClick: () => setStatusFilter('all') },
+              { key: 'expiring_soon', title: 'Expiring Soon', value: stats.expiringSoon, sub: 'Within 30 days', icon: ChartPie, color: '#1e40af', soft: '#e6effb', wave: '#cfe0f6',
+                onClick: () => setStatusFilter(statusFilter === 'expiring_soon' ? 'all' : 'expiring_soon') },
+              { key: 'expired', title: 'Expired', value: stats.expired, sub: 'Expired Tax', icon: Hourglass, color: '#6d28d9', soft: '#eeeafb', wave: '#ddd5f6',
+                onClick: () => setStatusFilter(statusFilter === 'expired' ? 'all' : 'expired') },
+              { key: 'pending', title: 'Pending Payment', value: stats.pendingPaymentCount, amount: `₹${(stats.pendingPaymentAmount || 0).toLocaleString('en-IN')}`, icon: IndianRupee, color: '#047857', soft: '#e3f5ec', wave: '#c8ecd8',
+                onClick: () => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending') },
+            ].map((c) => {
+              const Icon = c.icon
+              const active = statusFilter === c.key
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={c.onClick}
+                  aria-pressed={active}
+                  style={active ? { borderColor: c.color, boxShadow: `0 0 0 1px ${c.color}33, 0 10px 26px -16px rgba(30,41,90,0.3)` } : undefined}
+                  className="group relative flex h-full min-h-[86px] items-center gap-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_26px_-18px_rgba(30,41,90,0.3)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-18px_rgba(30,41,90,0.38)]"
+                >
+                  {/* soft wave in the bottom-right corner */}
+                  <svg aria-hidden="true" viewBox="0 0 160 70" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-[62%] w-[58%]">
+                    <path d="M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z" fill={c.wave} fillOpacity="0.55" />
+                    <path d="M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z" fill={c.wave} fillOpacity="0.7" />
+                  </svg>
+                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: c.soft, color: c.color }}>
+                    <Icon className="h-6 w-6" strokeWidth={2.2} />
+                  </span>
+                  <span className="relative min-w-0">
+                    <span className="block truncate text-sm font-semibold text-ink">{c.title}</span>
+                    <span className="mt-1 flex items-baseline gap-2 whitespace-nowrap">
+                      <span className="text-2xl font-bold leading-none tracking-tight text-ink">{c.value}</span>
+                      {c.sub && <span className="text-xs text-slate-500">{c.sub}</span>}
+                      {c.amount && <span className="text-sm font-semibold" style={{ color: c.color }}>{c.amount}</span>}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
 
-          {!loading && (
-            <>
-              <div className='bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden'>
-                <div className='px-6 py-5 bg-gradient-to-r from-indigo-50 via-violet-50 to-purple-50 border-b border-gray-200'>
-                  <div className='flex flex-col lg:flex-row gap-2 items-stretch lg:items-center'>
-                    <SearchBar value={searchQuery} onChange={(value) => setSearchQuery(value)} placeholder='Search by owner, GRN, or TIN...' />
-                    <AddButton onClick={() => setIsAddModalOpen(true)} title='New Professional Tax Record' />
-                    <button onClick={handleExportExcel} className='flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-violet-600 text-white rounded-xl hover:shadow-lg font-bold text-xs transition-all hover:scale-105 cursor-pointer'>
-                      <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' /></svg>
-                      Export Excel
-                    </button>
-                  </div>
+          {/* Professional Tax Table (same card and toolbar as the Fitness page) */}
+          <div className="flex min-h-[420px] flex-1 flex-col lg:min-h-[240px] bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
+            {/* New record, filters and export */}
+            <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* New Professional Tax Record (primary) */}
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="flex h-10 items-center justify-center gap-2 rounded-[11px] bg-[#14666b] px-4 text-[13px] font-medium text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition duration-150 hover:bg-[#0f5559] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.4} />
+                  New Professional Tax Record
+                </button>
+
+                {/* Filter Button with Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => { setDraftStatus(statusFilter); setShowFilters((o) => !o); }}
+                    aria-expanded={showFilters}
+                    className={`flex h-10 items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                      statusFilter !== 'all'
+                        ? 'border-teal-300 bg-[#e3f5ef]'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <ListFilter className="h-4 w-4" strokeWidth={2.1} />
+                    Filters
+                    {statusFilter !== 'all' && (
+                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#14666b] px-1 text-[10px] font-semibold text-white">1</span>
+                    )}
+                    <ChevronDown className={`h-4 w-4 text-slate-500 transition ${showFilters ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {showFilters && (
+                    <>
+                      <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" onClick={() => setShowFilters(false)}></div>
+                      <div className="popup-surface absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 p-4 space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Filters</span>
+                          </div>
+                          <button onClick={() => setShowFilters(false)} aria-label="Close filters" className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-all cursor-pointer">
+                            <X className="w-4 h-4" />
+                          </button>
+                          {draftStatus !== 'all' && (
+                            <button
+                              onClick={() => setDraftStatus('all')}
+                              className="text-[10px] font-semibold text-red-500 hover:text-red-600 cursor-pointer"
+                            >
+                              Clear All
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Status Filter */}
+                        <div>
+                          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 block">Status</label>
+                          <select
+                            value={draftStatus}
+                            onChange={(e) => setDraftStatus(e.target.value)}
+                            className='w-full px-3 py-2 border border-gray-300 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-4 focus:ring-teal-600/10 focus:border-teal-500 focus:outline-none cursor-pointer'
+                          >
+                            {STATUS_FILTERS.map((f) => (
+                              <option key={f.value} value={f.value}>{f.label}{f.hint ? ` (${f.hint.toLowerCase()})` : ''}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Apply / Cancel */}
+                        <div className='flex gap-2 pt-2 border-t border-gray-100'>
+                          <button
+                            onClick={() => { setStatusFilter(draftStatus); setShowFilters(false); }}
+                            className='flex-1 py-2 rounded-xl bg-[#14666b] text-white text-xs font-bold hover:bg-[#0f5559] transition cursor-pointer'
+                          >
+                            Apply Filters
+                          </button>
+                          <button
+                            onClick={() => setShowFilters(false)}
+                            className='flex-1 py-2 rounded-xl border border-gray-300 text-gray-600 text-xs font-bold hover:bg-gray-50 transition cursor-pointer'
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                <MobileCardView
-                  records={filteredRecords}
-                  loading={loading}
-                  searchQuery={searchQuery}
-                  emptyMessage={{ title: 'No Professional Tax Records Found', description: 'Get started by adding your first professional tax record.' }}
-                  loadingMessage='Loading professional tax records...'
-                  headerGradient='from-indigo-50 via-violet-50 to-purple-50'
-                  avatarGradient='from-indigo-500 to-violet-500'
-                  emptyIconGradient='from-indigo-100 to-violet-100'
-                  emptyIconColor='text-indigo-400'
-                  cardConfig={{
-                    header: {
-                      avatar: null,
-                      title: (record) => record.ownerName || 'N/A',
-                      subtitle: (record) => record.grnNo ? (
-                        <span className='flex items-center mt-1 text-xs font-semibold text-gray-500'>GRN: {record.grnNo}</span>
-                      ) : null,
-                      extraInfo: null,
-                    },
-                    body: {
-                      showStatus: true,
-                      showPayment: true,
-                      showValidity: true,
-                      customFields: [
-                        {
-                          render: (record) => (
-                            <div className='flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100'>
-                              <span className='text-xs font-medium text-gray-700'>{record.date || ''}</span>
-                              <span className='text-xs font-semibold text-indigo-600'>{record.dealerTIN || ''}</span>
-                            </div>
-                          ),
-                        },
-                      ],
-                    },
-                    footer: null,
-                  }}
-                  actions={[
-                    {
-                      title: 'Mark as Paid', condition: (record) => (record.balanceAmount || 0) > 0, onClick: handleMarkAsPaid,
-                      bgColor: 'bg-green-100', textColor: 'text-green-600', hoverBgColor: 'bg-green-200',
-                      icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' /></svg>,
-                    },
-                    {
-                      title: 'View Document', condition: (record) => !!record.professionalTaxDocument, onClick: (record) => handlePreviewDoc(record),
-                      bgColor: 'bg-sky-100', textColor: 'text-sky-600', hoverBgColor: 'bg-sky-200',
-                      icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' /><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' /></svg>,
-                    },
-                    {
-                      title: 'Edit Record', onClick: handleEditClick, bgColor: 'bg-amber-100', textColor: 'text-amber-600', hoverBgColor: 'bg-amber-200',
-                      icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' /></svg>,
-                    },
-                    {
-                      title: 'Delete Record', onClick: handleDeleteRecord, bgColor: 'bg-red-100', textColor: 'text-red-600', hoverBgColor: 'bg-red-200',
-                      icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' /></svg>,
-                    },
-                  ]}
-                  pagination={{
-                    currentPage: pagination.currentPage, totalPages: pagination.totalPages, onPageChange: handlePageChange,
-                    totalRecords: pagination.totalRecords, limit: pagination.limit,
-                  }}
-                />
+                {/* Excel export, at the right end */}
+                <div className="flex flex-wrap items-center gap-2.5 lg:ml-auto">
+                  <button
+                    type="button"
+                    onClick={handleExportExcel}
+                    disabled={exporting}
+                    className="flex h-10 items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white"
+                  >
+                    {exporting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" strokeWidth={2.1} />}
+                    {exporting ? 'Exporting...' : 'Export Excel'}
+                  </button>
+                </div>
+              </div>
+            </div>
 
-                <div className='hidden lg:block overflow-x-auto record-table'>
-                  <table className='w-full'>
-                    <thead className={theme.tableHeader}>
-                      <tr>
-                        <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Date</th>
-                        <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Owner / GRN</th>
-                        <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Dealer TIN / PAN</th>
-                        <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Validity</th>
-                        <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10'>Payment</th>
-                        <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Status</th>
-                        <th className='px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider'>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className='divide-y divide-gray-100'>
-                      {filteredRecords.length > 0 ? (
-                        filteredRecords.map((record) => (
-                          <tr key={record._id} className='hover:bg-gradient-to-r hover:from-indigo-50 hover:via-violet-50 hover:to-purple-50 transition-all duration-300 group'>
-                            <td className='px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap'>
-                              <span className='inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 text-[11px] 2xl:text-[13.8px]'>
-                                <svg className='w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' /></svg>
-                                {record.date || '-'}
+            {/* Loading Indicator */}
+            {loading && (
+              <div className="p-8 text-center">
+                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#14666b]"></div>
+                <p className="mt-4 text-gray-600 font-semibold">
+                  Loading professional tax records...
+                </p>
+              </div>
+            )}
+
+            {/* Mobile Card View */}
+            <MobileCardView
+              records={filteredRecords}
+              loading={loading}
+              searchQuery={searchQuery}
+              emptyMessage={{ title: 'No Professional Tax Records Found', description: 'Get started by adding your first professional tax record.' }}
+              loadingMessage='Loading professional tax records...'
+              headerGradient='from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef]'
+              avatarGradient='from-[#14666b] to-teal-600'
+              emptyIconGradient='from-[#e3f5ef] to-[#c9ede1]'
+              emptyIconColor='text-teal-700'
+              cardConfig={{
+                header: {
+                  avatar: null,
+                  title: (record) => record.ownerName || 'N/A',
+                  subtitle: (record) => record.grnNo ? (
+                    <span className='flex items-center mt-1 text-xs font-semibold text-gray-500'>GRN: {record.grnNo}</span>
+                  ) : null,
+                  extraInfo: null,
+                },
+                body: {
+                  showStatus: true,
+                  showPayment: true,
+                  showValidity: true,
+                  customFields: [
+                    {
+                      render: (record) => (
+                        <div className='flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100'>
+                          <span className='text-xs font-medium text-gray-700'>{record.date || ''}</span>
+                          <span className='text-xs font-semibold text-teal-700'>{record.dealerTIN || ''}</span>
+                        </div>
+                      ),
+                    },
+                  ],
+                },
+                footer: null,
+              }}
+              actions={[
+                {
+                  title: 'Mark as Paid', condition: (record) => (record.balanceAmount || 0) > 0, onClick: handleMarkAsPaid,
+                  bgColor: 'bg-green-100', textColor: 'text-green-600', hoverBgColor: 'bg-green-200',
+                  icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' /></svg>,
+                },
+                {
+                  title: 'View Document', condition: (record) => !!record.professionalTaxDocument, onClick: (record) => handlePreviewDoc(record),
+                  bgColor: 'bg-sky-100', textColor: 'text-sky-600', hoverBgColor: 'bg-sky-200',
+                  icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' /><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' /></svg>,
+                },
+                {
+                  title: 'Edit Record', onClick: handleEditClick, bgColor: 'bg-amber-100', textColor: 'text-amber-600', hoverBgColor: 'bg-amber-200',
+                  icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' /></svg>,
+                },
+                {
+                  title: 'Delete Record', onClick: handleDeleteRecord, bgColor: 'bg-red-100', textColor: 'text-red-600', hoverBgColor: 'bg-red-200',
+                  icon: <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' /></svg>,
+                },
+              ]}
+              pagination={{
+                currentPage: pagination.currentPage, totalPages: pagination.totalPages, onPageChange: handlePageChange,
+                totalRecords: pagination.totalRecords, limit: pagination.limit,
+              }}
+            />
+
+            {/* Desktop Table View */}
+            <div className="hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col overflow-x-auto lg:overflow-y-auto record-table">
+              <table className={`w-full !min-w-0 ${records.length === 0 ? 'h-full flex-1' : ''}`}>
+                <thead className="sticky top-0 z-10 bg-[#eef2f8]">
+                  <tr>
+                    <th className="px-3 2xl:px-4 py-4 text-xs 2xl:text-[13px] font-bold uppercase tracking-wide text-ink pl-6 text-left">Date</th>
+                    <th className="px-3 2xl:px-4 py-4 text-xs 2xl:text-[13px] font-bold uppercase tracking-wide text-ink text-left">Owner / GRN</th>
+                    <th className="px-3 2xl:px-4 py-4 text-xs 2xl:text-[13px] font-bold uppercase tracking-wide text-ink text-left">Dealer TIN / PAN</th>
+                    <th className="px-3 2xl:px-4 py-4 text-xs 2xl:text-[13px] font-bold uppercase tracking-wide text-ink text-left">Validity</th>
+                    <th className="px-3 2xl:px-4 py-4 text-xs 2xl:text-[13px] font-bold uppercase tracking-wide text-ink text-left">Payment Details</th>
+                    <th className="px-3 2xl:px-4 py-4 text-xs 2xl:text-[13px] font-bold uppercase tracking-wide text-ink text-center">Status</th>
+                    <th className="px-3 2xl:px-4 py-4 text-xs 2xl:text-[13px] font-bold uppercase tracking-wide text-ink pr-6 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {records.length > 0 ? (
+                    records.map((record) => {
+                      const due = (record.balanceAmount || 0) > 0;
+                      const pill = STATUS_PILL[record.status];
+                      return (
+                        <tr key={record._id} className="transition-colors hover:bg-[#f6f9fd]">
+                          {/* Date */}
+                          <td className="whitespace-nowrap py-3 2xl:py-4 pl-5 2xl:pl-6 pr-3 2xl:pr-4">
+                            <span className="flex items-center gap-2.5 text-sm 2xl:text-[15px] text-ink">
+                              <CalendarDays aria-hidden="true" className="h-[18px] w-[18px] text-slate-400" />
+                              {record.date || '-'}
+                            </span>
+                          </td>
+
+                          {/* Owner and GRN */}
+                          <td className="px-3 2xl:px-4 py-3 2xl:py-4">
+                            <div className="space-y-1">
+                              <span className="flex items-center gap-2 text-sm 2xl:text-[15px] font-bold text-ink">
+                                <User aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-800" strokeWidth={2.4} />
+                                {record.ownerName || 'N/A'}
                               </span>
-                            </td>
-                            <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
-                              <div className='flex flex-col gap-0.5'>
-                                <span className='font-bold text-gray-900 text-[12px] 2xl:text-[14px]'>{record.ownerName || 'N/A'}</span>
-                                <span className='text-[10px] 2xl:text-[11px] font-semibold text-gray-500'>GRN: {record.grnNo || '-'}</span>
-                              </div>
-                            </td>
-                            <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
-                              <span className='text-[11px] 2xl:text-[13px] font-semibold text-gray-700'>{record.dealerTIN || '-'}</span>
-                            </td>
-                            <td className='px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap'>
-                              <div className='flex flex-col text-[11px] 2xl:text-[13px]'>
-                                <span className='inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200'>
-                                  <svg className='w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 10l7-7m0 0l7 7m-7-7v18' /></svg>
-                                  {record.taxFrom}
-                                </span>
-                                <span className='inline-flex items-center px-2 py-0.5 rounded-b-lg bg-red-50 text-red-700 font-semibold border border-red-200 -mt-px'>
-                                  <svg className='w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' /><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' /></svg>
-                                  {record.taxTo}
-                                </span>
-                              </div>
-                            </td>
-                            <td className='px-4 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-indigo-50/30'>
-                              <div className='flex items-center justify-center gap-3 2xl:gap-4'>
-                                <div className='text-center min-w-[60px]'>
-                                  <div className='text-[11px] 2xl:text-sm font-bold text-gray-900'>₹{(record.totalAmount || 0).toLocaleString('en-IN')}</div>
-                                  <div className='text-[9px] 2xl:text-[10px] text-gray-500'>Total</div>
-                                </div>
-                                <div className='w-px h-8 bg-gray-200'></div>
-                                <div className='text-center min-w-[60px]'>
-                                  <div className='text-[11px] 2xl:text-sm font-bold text-emerald-600'>₹{(record.paidAmount || 0).toLocaleString('en-IN')}</div>
-                                  <div className='text-[9px] 2xl:text-[10px] text-emerald-600'>Paid</div>
-                                </div>
-                                <div className='w-px h-8 bg-gray-200'></div>
-                                <div className='text-center min-w-[60px]'>
-                                  <div className={`text-[11px] 2xl:text-sm font-bold ${(record.balanceAmount || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(record.balanceAmount || 0).toLocaleString('en-IN')}</div>
-                                  <div className={`text-[9px] 2xl:text-[10px] ${(record.balanceAmount || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>{(record.balanceAmount || 0) > 0 ? 'Due' : 'Cleared'}</div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
-                              <div className='flex items-center justify-center'>
-                                <span className={`px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${getStatusColor(record.status)}`}>{getStatusText(record.status)}</span>
-                              </div>
-                            </td>
-                            <td className='px-4 2xl:px-6 py-3 2xl:py-5'>
-                              <div className='flex items-center justify-end gap-0.5 2xl:gap-0.5 pr-1'>
-                                <button onClick={() => handleViewClick(record)} className='p-1.5 2xl:p-2 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-all group-hover:scale-110 duration-200' title='View Details'>
-                                  <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' /><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' /></svg>
-                                </button>
-                                {record.professionalTaxDocument && (
-                                  <button onClick={() => handlePreviewDoc(record)} className='p-1.5 2xl:p-2 text-sky-600 hover:bg-sky-100 rounded-lg transition-all group-hover:scale-110 duration-200' title='View Document'>
-                                    <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' /><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' /></svg>
-                                  </button>
-                                )}
-                                {(record.balanceAmount || 0) > 0 && (
-                                  <button onClick={() => handleMarkAsPaid(record)} className='p-1.5 2xl:p-2 text-green-600 hover:bg-green-100 rounded-lg transition-all group-hover:scale-110 duration-200' title='Mark as Paid'>
-                                    <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' /></svg>
-                                  </button>
-                                )}
-                                <button onClick={() => handleEditClick(record)} className='p-1.5 2xl:p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-all group-hover:scale-110 duration-200' title='Edit Record'>
-                                  <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' /></svg>
-                                </button>
-                                <button onClick={() => handleDeleteRecord(record)} className='p-1.5 2xl:p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all group-hover:scale-110 duration-200' title='Delete Record'>
-                                  <svg className='w-4 h-4 2xl:w-5 2xl:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16' /></svg>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan='7' className='px-6 py-16'>
-                            <div className='flex flex-col items-center justify-center'>
-                              <div className='w-24 h-24 bg-gradient-to-br from-indigo-100 to-violet-100 rounded-full flex items-center justify-center mb-6 shadow-lg'>
-                                <svg className='w-12 h-12 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' /></svg>
-                              </div>
-                              <h3 className='text-xl font-black text-gray-700 mb-2'>No Professional Tax Records Found</h3>
-                              <p className='text-sm text-gray-500 mb-6 max-w-md text-center'>
-                                {searchQuery ? "No records match your search criteria. Try adjusting your search terms." : "Get started by adding your first professional tax record."}
-                              </p>
+                              <span className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+                                <Hash aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
+                                GRN: {record.grnNo || '-'}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Dealer TIN / PAN */}
+                          <td className="whitespace-nowrap px-3 2xl:px-4 py-3 2xl:py-4 text-sm font-semibold text-slate-700">
+                            {record.dealerTIN || '-'}
+                          </td>
+
+                          {/* Validity */}
+                          <td className="whitespace-nowrap px-3 2xl:px-4 py-3 2xl:py-4">
+                            <div className="inline-flex flex-col gap-1.5">
+                              <span title="Tax from" className="inline-flex items-center gap-1.5 rounded-lg bg-[#e3f5ec] px-2 2xl:px-2.5 py-1 text-sm font-semibold text-emerald-700">
+                                <ArrowUp aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+                                {record.taxFrom || '-'}
+                              </span>
+                              <span title="Tax to" className="inline-flex items-center gap-1.5 rounded-lg bg-[#fbe9ec] px-2 2xl:px-2.5 py-1 text-sm font-semibold text-rose-700">
+                                <ArrowDown aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+                                {record.taxTo || '-'}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Payment details: total, paid and balance, one per line */}
+                          <td className="whitespace-nowrap px-3 2xl:px-4 py-3 2xl:py-4">
+                            <dl className="grid w-max grid-cols-[auto_auto] items-baseline gap-x-3 gap-y-1">
+                              <dt className="text-xs text-slate-500">Total Fee</dt>
+                              <dd className="text-right text-sm 2xl:text-[15px] font-bold tabular-nums text-ink">{inr(record.totalAmount)}</dd>
+                              <dt className="text-xs text-slate-500">Paid</dt>
+                              <dd className="text-right text-sm 2xl:text-[15px] font-semibold tabular-nums text-emerald-700">{inr(record.paidAmount)}</dd>
+                              <dt className="text-xs text-slate-500">Balance</dt>
+                              <dd className={`text-right text-sm 2xl:text-[15px] font-semibold tabular-nums ${due ? 'text-rose-600' : 'text-slate-500'}`}>{inr(record.balanceAmount)}</dd>
+                            </dl>
+                          </td>
+
+                          {/* Status */}
+                          <td className="whitespace-nowrap px-3 2xl:px-4 py-3 2xl:py-4 text-center">
+                            {pill ? (
+                              <span className={`inline-flex items-center gap-2 rounded-lg px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold ring-1 ${pill.cls}`}>
+                                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${pill.dot}`} />
+                                {getStatusText(record.status)}
+                              </span>
+                            ) : (
+                              <span className={`inline-flex items-center rounded-lg px-2.5 2xl:px-3 py-1.5 text-xs 2xl:text-[13px] font-semibold ${getStatusColor(record.status)}`}>
+                                {getStatusText(record.status)}
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Actions (same as the Fitness page): view, then a menu with the record's other actions */}
+                          <td className="whitespace-nowrap py-3 2xl:py-4 pl-3 2xl:pl-4 pr-5 2xl:pr-6">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleViewClick(record)}
+                                title="View professional tax details"
+                                aria-label="View professional tax details"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.18)] transition hover:border-blue-200 hover:bg-blue-50"
+                              >
+                                <Eye className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                              </button>
+                              <RowActionsMenu
+                                size="h-9 w-9"
+                                actions={[
+                                  record.professionalTaxDocument && { key: 'doc', label: 'View Document', icon: FileText, onClick: () => handlePreviewDoc(record) },
+                                  due && { key: 'paid', label: 'Mark as Paid', icon: CircleCheck, onClick: () => handleMarkAsPaid(record) },
+                                  { key: 'edit', label: 'Edit', icon: Pencil, onClick: () => handleEditClick(record) },
+                                  { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => handleDeleteRecord(record), danger: true },
+                                ].filter(Boolean)}
+                              />
                             </div>
                           </td>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan="7" className="h-full px-4 py-12 text-center align-middle">
+                        <p className="text-sm font-semibold text-slate-600">No professional tax records found</p>
+                        <p className="mt-1 text-xs text-slate-500">{searchQuery || statusFilter !== 'all' ? 'Try a different search or filter.' : 'Click "New Professional Tax Record" to add your first record.'}</p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-                {!loading && filteredRecords.length > 0 && (
-                  <Pagination currentPage={pagination.currentPage} totalPages={pagination.totalPages} onPageChange={handlePageChange} totalRecords={pagination.totalRecords} itemsPerPage={pagination.limit} />
+          </div>
+
+          {/* Pagination */}
+          {!loading && records.length > 0 && (
+            <div className="mt-4 lg:mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">
+                Showing {(pagination.currentPage - 1) * pagination.limit + 1} to {(pagination.currentPage - 1) * pagination.limit + records.length} of {pagination.totalRecords} records
+              </p>
+              <nav aria-label="Pagination" className="flex items-center gap-2">
+                <button type="button" onClick={() => handlePageChange(pagination.currentPage - 1)} disabled={pagination.currentPage <= 1} aria-label="Previous page" className="flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition disabled:cursor-not-allowed disabled:opacity-40 border-slate-200 bg-white text-ink hover:bg-slate-50">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                {pageList(pagination.currentPage, Math.max(1, pagination.totalPages)).map((n) =>
+                  typeof n === 'string' ? (
+                    <span key={n} className="px-1 text-slate-400">...</span>
+                  ) : (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => n !== pagination.currentPage && handlePageChange(n)}
+                      aria-current={n === pagination.currentPage ? 'page' : undefined}
+                      className={`flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition disabled:cursor-not-allowed disabled:opacity-40 ${n === pagination.currentPage ? 'border-[#14666b] bg-[#14666b] text-white shadow-[0_6px_14px_-8px_rgba(20,102,107,0.8)]' : 'border-slate-200 bg-white text-ink hover:bg-slate-50'}`}
+                    >
+                      {n}
+                    </button>
+                  )
                 )}
-              </div>
-            </>
+                <button type="button" onClick={() => handlePageChange(pagination.currentPage + 1)} disabled={pagination.currentPage >= pagination.totalPages} aria-label="Next page" className="flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition disabled:cursor-not-allowed disabled:opacity-40 border-slate-200 bg-white text-ink hover:bg-slate-50">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
+            </div>
           )}
-
-          {isAddModalOpen && <AddProfessionalTaxModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onSubmit={handleAddRecord} />}
-          {isEditModalOpen && <AddProfessionalTaxModal isOpen={isEditModalOpen} onClose={() => { setIsEditModalOpen(false); setSelectedRecord(null) }} onSubmit={handleEditRecord} initialData={selectedRecord} isEditMode={true} />}
-          {isDetailModalOpen && <ProfessionalTaxDetailModal isOpen={isDetailModalOpen} onClose={() => { setIsDetailModalOpen(false); setSelectedRecord(null) }} record={selectedRecord} />}
-          {previewDoc && <DocumentPreviewModal isOpen={!!previewDoc} onClose={() => setPreviewDoc(null)} docField={previewDoc} title='Professional Tax Document' />}
-        </div>
+        </main>
       </div>
+
+      {isAddModalOpen && <AddProfessionalTaxModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} onSubmit={handleAddRecord} />}
+      {isEditModalOpen && <AddProfessionalTaxModal isOpen={isEditModalOpen} onClose={() => { setIsEditModalOpen(false); setSelectedRecord(null) }} onSubmit={handleEditRecord} initialData={selectedRecord} isEditMode={true} />}
+      {isDetailModalOpen && <ProfessionalTaxDetailModal isOpen={isDetailModalOpen} onClose={() => { setIsDetailModalOpen(false); setSelectedRecord(null) }} record={selectedRecord} />}
+      {previewDoc && <DocumentPreviewModal isOpen={!!previewDoc} onClose={() => setPreviewDoc(null)} docField={previewDoc} title='Professional Tax Document' />}
     </>
   )
 }

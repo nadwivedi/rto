@@ -78,7 +78,7 @@ const DefaultExpenseSettingsModal = ({ isOpen, onClose, type, onSave }) => {
 
   return (
     <div className='fixed inset-0 bg-black/60 z-[80] flex items-center justify-center p-4'>
-      <div className='bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-hidden flex flex-col'>
+      <div className='popup-surface bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-hidden flex flex-col'>
         {/* Header */}
         <div className='bg-gradient-to-r from-gray-700 to-gray-900 p-4 text-white flex justify-between items-center'>
           <h3 className='text-lg font-bold flex items-center gap-2'>

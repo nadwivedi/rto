@@ -1,15 +1,46 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import React, { useState, useRef, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
+import {
+  User, ShieldCheck, Users, Bell, SlidersHorizontal, Palette, CreditCard,
+  KeyRound, LogOut, Eye, EyeOff, Check, CarFront, CalendarClock, Infinity as InfinityIcon, Building2, Code2
+} from 'lucide-react'
 import { getAllThemes, getAllVehicleNumberDesigns } from '../context/ThemeContext'
 import EmployeeManagement from './Setting/EmployeeManagement'
 import WhatsAppSettings from './Setting/WhatsAppSettings'
 import Profile from './Setting/Profile'
 import PaymentDetails from './Setting/PaymentDetails'
+import PageTopBar from '../layout/PageTopBar'
+import { SettingsCard, Toggle, SettingRow, Badge, inputCls, labelCls, primaryBtnCls, secondaryBtnCls } from './Setting/SettingsUI'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
+
+// Settings tabs. `owner` tabs are hidden for staff logins, as the sections were before.
+const TABS = [
+  { key: 'general', label: 'General', icon: SlidersHorizontal },
+  { key: 'profile', label: 'Profile', icon: User, owner: true },
+  { key: 'organization', label: 'Organization', icon: Building2, owner: true },
+  { key: 'security', label: 'Security', icon: ShieldCheck },
+  { key: 'notifications', label: 'Notifications', icon: Bell, owner: true },
+  { key: 'api', label: 'API Configuration', icon: Code2 },
+  { key: 'appearance', label: 'Appearance', icon: Palette },
+  { key: 'billing', label: 'Billing', icon: CreditCard }
+]
+// Earlier section names still open the right tab
+const ALIASES = { preferences: 'general', team: 'organization' }
+
+const SECTION_INFO = {
+  general: { title: 'General', description: 'Default behaviour of the add forms.' },
+  profile: { title: 'Profile', description: 'Your photo and contact details.' },
+  organization: { title: 'Organization', description: 'Your business details and the staff who work in your account.' },
+  security: { title: 'Security', description: 'Change your password and manage your session.' },
+  notifications: { title: 'Notifications', description: 'Automated WhatsApp messages and expiry alerts sent to your clients.' },
+  api: { title: 'API Configuration', description: 'Keys and connections to outside services.' },
+  appearance: { title: 'Appearance', description: 'Theme and how vehicle numbers are displayed.' },
+  billing: { title: 'Billing', description: 'Your plan and when it renews.' }
+}
 
 const Setting = () => {
   const navigate = useNavigate()
@@ -27,6 +58,21 @@ const Setting = () => {
 
   const vehicleNumberDesigns = getAllVehicleNumberDesigns()
   const currentVehicleDesign = localStorage.getItem('vehicleNumberDesign') || 'design1'
+
+  // Which settings section is open (kept in the address as ?section=, so it survives a reload)
+  const isStaff = user?.type === 'staff'
+  const tabs = TABS.filter(t => !(t.owner && isStaff))
+  const allowed = tabs.map(t => t.key)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const rawSection = searchParams.get('section')
+  const requested = ALIASES[rawSection] || rawSection
+  const active = allowed.includes(requested) ? requested : allowed[0]
+  // Keep the open tab visible in the scrolling tab row on small screens
+  const activeTabRef = useRef(null)
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [active])
+  const openSection = (key) => setSearchParams(key === allowed[0] ? {} : { section: key }, { replace: true })
 
   const handleThemeChange = (themeName) => {
     localStorage.setItem('theme', themeName)
@@ -77,409 +123,354 @@ const Setting = () => {
     }
   }
 
+  // Subscription figures (same rules as before)
+  const daysLeft = user?.subscriptionExpiresAt
+    ? Math.ceil((new Date(user.subscriptionExpiresAt) - new Date()) / (1000 * 60 * 60 * 24))
+    : null
+  const isLifetime = user?.planType === 'lifetime'
+  const planStatus = isLifetime
+    ? { tone: 'green', label: 'Active' }
+    : daysLeft === null
+      ? { tone: 'slate', label: 'Not set' }
+      : daysLeft <= 0
+        ? { tone: 'red', label: 'Expired' }
+        : daysLeft <= 7
+          ? { tone: 'amber', label: 'Expiring soon' }
+          : { tone: 'green', label: 'Active' }
 
+  const passwordFields = [
+    { label: 'Current password', value: currentPassword, set: setCurrentPassword, placeholder: 'Enter current password', auto: 'current-password' },
+    { label: 'New password', value: newPassword, set: setNewPassword, placeholder: 'Enter new password', auto: 'new-password' },
+    { label: 'Confirm new password', value: confirmPassword, set: setConfirmPassword, placeholder: 'Confirm new password', auto: 'new-password' }
+  ]
+
+  const saveFeature = async (feature, next, setLocal, label) => {
+    setLocal(next)
+    try {
+      await axios.patch(`${API_URL}/api/auth/settings`, {
+        features: { [feature]: next }
+      }, { withCredentials: true })
+      toast.success(`${label} ${next ? 'enabled' : 'disabled'}`)
+    } catch {
+      setLocal(!next)
+      toast.error('Failed to update setting')
+    }
+  }
+
+  const info = SECTION_INFO[active]
 
   return (
-    <div className='p-4 md:p-6 lg:p-8 pt-4 lg:pt-6 max-w-[1400px] mx-auto'>
-      {/* Header */}
+    <div className='mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8'>
+      <PageTopBar current='Settings' boxedMenu divider className='mb-5' />
+
+      {/* Page header */}
       <div className='mb-6'>
-        <div className='flex items-center gap-3 mb-2'>
-          <button
-            onClick={() => navigate('/')}
-            className='flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex-shrink-0'
-            title='Back to Home'
-          >
-            <svg className='w-5 h-5 text-gray-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10 19l-7-7m0 0l7-7m-7 7h18' />
-            </svg>
-          </button>
-          <h1 className='text-2xl font-black text-gray-800 mb-1'>Settings</h1>
-        </div>
-        <p className='text-sm text-gray-600'>Manage your application preferences and configuration</p>
+        <h1 className='text-[26px] font-semibold tracking-tight text-ink sm:text-[30px]'>Settings</h1>
+        <p className='mt-1 text-sm text-slate-500 sm:text-[15px]'>Manage your account, preferences, and application configuration.</p>
       </div>
 
-      {/* Settings Cards */}
-      <div className='space-y-4'>
-        {/* My Profile (main user accounts only) */}
-        {user?.type !== 'staff' && <Profile />}
-
-        {/* Bank & UPI details for quotations (main user accounts only) */}
-        {user?.type !== 'staff' && <PaymentDetails />}
-
-        {/* Subscription Info */}
-        <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200'>
-          <div className='flex items-center gap-3 mb-4'>
-            <div className='w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg flex items-center justify-center text-white text-xl'>
-              💳
-            </div>
-            <div>
-              <h2 className='text-lg font-bold text-gray-800'>Subscription</h2>
-              <p className='text-xs text-gray-500'>Your subscription plan and status</p>
-            </div>
-          </div>
-          {user?.planType === 'lifetime' ? (
-            <div className='p-4 bg-violet-50 border border-violet-200 rounded-lg'>
-              <p className='text-xs text-violet-500 font-semibold uppercase tracking-wide'>Plan Type</p>
-              <p className='text-lg font-bold text-violet-700 mt-1'>♾️ Lifetime Plan</p>
-              <p className='text-xs text-violet-600 mt-1'>This is a lifetime plan — it never expires.</p>
-            </div>
-          ) : (
-          <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-            <div className='p-4 bg-gray-50 rounded-lg'>
-              <p className='text-xs text-gray-500 font-semibold uppercase tracking-wide'>Plan Type</p>
-              <p className='text-lg font-bold text-gray-800 mt-1'>Yearly Plan</p>
-            </div>
-            <div className='p-4 bg-gray-50 rounded-lg'>
-              <p className='text-xs text-gray-500 font-semibold uppercase tracking-wide'>Expires On</p>
-              <p className='text-lg font-bold text-gray-800 mt-1'>
-                {user?.subscriptionExpiresAt
-                  ? new Date(user.subscriptionExpiresAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                  : 'Not set'}
-              </p>
-            </div>
-            <div className='p-4 bg-gray-50 rounded-lg'>
-              <p className='text-xs text-gray-500 font-semibold uppercase tracking-wide'>Days Remaining</p>
-              <p className={`text-lg font-bold mt-1 ${(() => {
-                if (!user?.subscriptionExpiresAt) return 'text-gray-400'
-                const days = Math.ceil((new Date(user.subscriptionExpiresAt) - new Date()) / (1000 * 60 * 60 * 24))
-                if (days <= 0) return 'text-red-600'
-                if (days <= 7) return 'text-orange-500'
-                return 'text-emerald-600'
-              })()}`}>
-                {(() => {
-                  if (!user?.subscriptionExpiresAt) return 'N/A'
-                  const days = Math.ceil((new Date(user.subscriptionExpiresAt) - new Date()) / (1000 * 60 * 60 * 24))
-                  if (days <= 0) return 'Expired'
-                  if (days === 1) return '1 day'
-                  return `${days} days`
-                })()}
-              </p>
-            </div>
-          </div>
-          )}
-        </div>
-
-        {/* Theme Settings */}
-        <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200'>
-          <div className='flex items-center gap-3 mb-4'>
-            <div className='w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg flex items-center justify-center text-white text-xl'>
-              🎨
-            </div>
-            <div>
-              <h2 className='text-lg font-bold text-gray-800'>Theme Settings</h2>
-              <p className='text-xs text-gray-500'>Customize the appearance of your application</p>
-            </div>
-          </div>
-
-          <div className='space-y-3'>
-            <label className='text-sm font-semibold text-gray-700'>Select Theme</label>
-            <div className='grid grid-cols-2 sm:flex sm:flex-wrap gap-3'>
-              {Object.keys(themes).map((themeName) => {
-                const themeData = themes[themeName]
-                const isSelected = currentTheme === themeName
-                return (
-                  <button
-                    key={themeName}
-                    onClick={() => handleThemeChange(themeName)}
-                    className={`px-3 py-2 rounded-lg border-2 transition-all flex items-center gap-2 ${
-                      isSelected
-                        ? 'border-indigo-600 bg-indigo-50 shadow-md'
-                        : 'border-gray-200 bg-white hover:border-indigo-300 hover:shadow-sm'
-                    }`}
-                  >
-                    <span className='font-semibold text-gray-800 text-xs capitalize'>
-                      {themeName.replace('theme', 'Theme ')}
-                    </span>
-                    <div className={`w-16 h-5 rounded ${themeData.navbar}`}></div>
-                    {isSelected && (
-                      <div className='w-4 h-4 bg-indigo-600 rounded-full flex items-center justify-center text-white text-[10px]'>
-                        ✓
-                      </div>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Vehicle Number Design Settings */}
-        <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200'>
-          <div className='flex items-center gap-3 mb-4'>
-            <div className='w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-lg flex items-center justify-center text-white text-xl'>
-              🚗
-            </div>
-            <div>
-              <h2 className='text-lg font-bold text-gray-800'>Vehicle Number Design</h2>
-              <p className='text-xs text-gray-500'>Customize how vehicle numbers are displayed</p>
-            </div>
-          </div>
-
-          <div className='space-y-3'>
-            <label className='text-sm font-semibold text-gray-700'>Select Design</label>
-            <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3'>
-              {Object.keys(vehicleNumberDesigns).map((designName) => {
-                const design = vehicleNumberDesigns[designName]
-                const isSelected = currentVehicleDesign === designName
-                return (
-                  <button
-                    key={designName}
-                    onClick={() => handleVehicleDesignChange(designName)}
-                    className={`p-3 rounded-lg border-2 transition-all ${
-                      isSelected
-                        ? 'border-indigo-600 bg-indigo-50 shadow-md'
-                        : 'border-gray-200 bg-white hover:border-indigo-300 hover:shadow-sm'
-                    }`}
-                  >
-                    <div className='flex flex-col items-center mb-2'>
-                      <div className='text-center mb-1.5'>
-                        <div className='font-semibold text-gray-800 text-xs leading-tight'>{design.name}</div>
-                      </div>
-                      {isSelected && (
-                        <div className='w-4 h-4 bg-indigo-600 rounded-full flex items-center justify-center text-white text-[10px]'>
-                          ✓
-                        </div>
-                      )}
-                    </div>
-                    {/* Preview with larger text */}
-                    <div className='mt-2 p-2 bg-gray-50 rounded flex justify-center items-center min-h-[55px]'>
-                      <div className={design.container}>
-                        <span className={design.stateCode.replace('text-sm', 'text-xs')}>CG</span>
-                        <span className={design.districtCode.replace('text-sm', 'text-xs')}>04</span>
-                        <span className={design.series.replace('text-sm', 'text-xs')}>AA</span>
-                        <span className={design.last4Digits.replace('text-sm', 'text-xs')}>4793</span>
-                      </div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Default Form Settings */}
-        <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200'>
-          <div className='flex items-center gap-3 mb-4'>
-            <div className='w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center text-white text-xl'>
-              ⚙️
-            </div>
-            <div>
-              <h2 className='text-lg font-bold text-gray-800'>Default Form Settings</h2>
-              <p className='text-xs text-gray-500'>Configure default behavior for add forms</p>
-            </div>
-          </div>
-
-          <div className='space-y-3'>
-            <div className='flex items-center justify-between p-4 bg-gray-50 rounded-lg'>
-              <div>
-                <p className='text-sm font-semibold text-gray-800'>Expand Additional Details</p>
-                <p className='text-xs text-gray-500'>Auto-expand expense & payment sections when opening add forms</p>
-              </div>
-              <label className='relative inline-flex items-center cursor-pointer'>
-                <input
-                  type='checkbox'
-                  className='sr-only peer'
-                  checked={expandDetails}
-                  onChange={async (e) => {
-                    const next = e.target.checked
-                    setExpandDetails(next)
-                    try {
-                      await axios.patch(`${API_URL}/api/auth/settings`, {
-                        features: { expandAdditionalDetails: next }
-                      }, { withCredentials: true })
-                      toast.success(`Expand Details ${next ? 'enabled' : 'disabled'}`)
-                    } catch {
-                      setExpandDetails(!next)
-                      toast.error('Failed to update setting')
-                    }
-                  }}
-                />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
-              </label>
-            </div>
-
-            <div className='flex items-center justify-between p-4 bg-gray-50 rounded-lg'>
-              <div>
-                <p className='text-sm font-semibold text-gray-800'>Auto Create RC on Insurance</p>
-                <p className='text-xs text-gray-500'>Automatically create RC (Vehicle Registration) record when adding insurance</p>
-              </div>
-              <label className='relative inline-flex items-center cursor-pointer'>
-                <input
-                  type='checkbox'
-                  className='sr-only peer'
-                  checked={autoCreateRC}
-                  onChange={async (e) => {
-                    const next = e.target.checked
-                    setAutoCreateRC(next)
-                    try {
-                      await axios.patch(`${API_URL}/api/auth/settings`, {
-                        features: { autoCreateRC: next }
-                      }, { withCredentials: true })
-                      toast.success(`Auto Create RC ${next ? 'enabled' : 'disabled'}`)
-                    } catch {
-                      setAutoCreateRC(!next)
-                      toast.error('Failed to update setting')
-                    }
-                  }}
-                />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        {/* Two-Column Row: Employee Management & Change Password */}
-        <div className={`grid grid-cols-1 ${user?.type !== 'staff' ? 'lg:grid-cols-2' : ''} gap-4`}>
-          {/* Employee Management Section */}
-          {user?.type !== 'staff' && <EmployeeManagement />}
-
-          {/* Change Password */}
-          <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200 flex flex-col h-full'>
-            <div className='flex items-center gap-3 mb-4'>
-              <div className='w-10 h-10 bg-gradient-to-br from-red-500 to-pink-600 rounded-lg flex items-center justify-center text-white text-xl flex-shrink-0'>
-                🔒
-              </div>
-              <div>
-                <h2 className='text-lg font-bold text-gray-800'>Change Password</h2>
-                <p className='text-xs text-gray-500'>Update your account password</p>
-              </div>
-            </div>
-
-            <div className='space-y-4 flex-grow'>
-              <div className='grid grid-cols-1 gap-4'>
-                <div>
-                  <label className='text-sm font-semibold text-gray-700 block mb-2'>
-                    Current Password
-                  </label>
-                  <div className='relative'>
-                    <input
-                      type={showPasswords ? 'text' : 'password'}
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder='Enter current password'
-                      className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm pr-10'
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswords(!showPasswords)}
-                      className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none'
-                    >
-                      {showPasswords ? '🙈' : '👁️'}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className='text-sm font-semibold text-gray-700 block mb-2'>
-                    New Password
-                  </label>
-                  <div className='relative'>
-                    <input
-                      type={showPasswords ? 'text' : 'password'}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder='Enter new password'
-                      className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm pr-10'
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswords(!showPasswords)}
-                      className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none'
-                    >
-                      {showPasswords ? '🙈' : '👁️'}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className='text-sm font-semibold text-gray-700 block mb-2'>
-                    Confirm New Password
-                  </label>
-                  <div className='relative'>
-                    <input
-                      type={showPasswords ? 'text' : 'password'}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder='Confirm new password'
-                      className='w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm pr-10'
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswords(!showPasswords)}
-                      className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none'
-                    >
-                      {showPasswords ? '🙈' : '👁️'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className='flex gap-3 pt-4 mt-auto'>
-                <button 
-                  onClick={handleChangePassword}
-                  className='px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition text-sm flex-1'
-                >
-                  Update Password
-                </button>
-                <button 
-                  onClick={() => {
-                    setCurrentPassword('')
-                    setNewPassword('')
-                    setConfirmPassword('')
-                  }}
-                  className='px-6 py-2.5 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition text-sm flex-1'
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {user?.type !== 'staff' && <WhatsAppSettings />}
-
-
-
-        {/* Logout Section */}
-        <div className='bg-white rounded-xl p-6 shadow-lg border border-red-200'>
-          <div className='flex items-center gap-3 mb-4'>
-            <div className='w-10 h-10 bg-gradient-to-br from-red-500 to-red-700 rounded-lg flex items-center justify-center text-white text-xl'>
-              🚪
-            </div>
-            <div>
-              <h2 className='text-lg font-bold text-gray-800'>Logout</h2>
-              <p className='text-xs text-gray-500'>Sign out of your account</p>
-            </div>
-          </div>
-
-          <div className='space-y-3'>
-            <div className='p-4 bg-red-50 border border-red-200 rounded-lg'>
-              <p className='text-sm text-red-800 mb-4'>
-                You will be signed out of your account and redirected to the login page. Make sure you have saved any unsaved work before logging out.
-              </p>
+      {/* Settings tabs: scroll sideways on smaller screens */}
+      <nav aria-label='Settings sections' className='mb-6 border-b border-slate-200'>
+        <div className='-mb-px flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden'>
+          {tabs.map(tab => {
+            const Icon = tab.icon
+            const on = tab.key === active
+            return (
               <button
-                onClick={handleLogout}
-                className='w-full flex items-center justify-center gap-3 p-4 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-lg transition font-semibold text-sm shadow-lg hover:shadow-xl transform hover:scale-105'
+                key={tab.key}
+                ref={on ? activeTabRef : null}
+                type='button'
+                onClick={() => openSection(tab.key)}
+                aria-current={on ? 'page' : undefined}
+                className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-t-xl px-3.5 py-3 text-sm transition sm:px-4 ${
+                  on
+                    ? 'bg-[#eaf0fb] font-semibold text-[#102a5c]'
+                    : 'font-medium text-slate-500 hover:bg-slate-100/70 hover:text-ink'
+                }`}
               >
-                <span className='text-xl'>🚪</span>
-                <span>Logout</span>
+                <Icon className={`h-4 w-4 shrink-0 ${on ? 'text-[#102a5c]' : 'text-slate-400'}`} strokeWidth={1.9} />
+                {tab.label}
+                {on && <span aria-hidden='true' className='absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#102a5c]' />}
               </button>
-            </div>
-          </div>
+            )
+          })}
         </div>
-      </div>
+      </nav>
 
+      {/* Settings content */}
+      <div className='min-w-0'>
+          <div className='mb-4'>
+            <h2 className='text-lg font-semibold text-ink'>{info.title}</h2>
+            <p className='mt-0.5 text-[13px] text-slate-500'>{info.description}</p>
+          </div>
+
+          <div className='space-y-5'>
+            {/* Profile */}
+            {active === 'profile' && <Profile part='personal' />}
+
+            {/* Account & Security */}
+            {active === 'security' && (
+              <>
+                <SettingsCard
+                  icon={KeyRound}
+                  title='Password'
+                  description='Update the password you use to sign in.'
+                  action={<Badge tone='navy'>Min. 4 characters</Badge>}
+                >
+                  <div className='grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2'>
+                    {passwordFields.map((f, i) => (
+                      <div key={f.label} className={i === 0 ? 'md:col-span-2 md:max-w-[calc(50%-0.5rem)]' : ''}>
+                        <label className={labelCls}>{f.label}</label>
+                        <div className='relative'>
+                          <input
+                            type={showPasswords ? 'text' : 'password'}
+                            value={f.value}
+                            onChange={(e) => f.set(e.target.value)}
+                            placeholder={f.placeholder}
+                            autoComplete={f.auto}
+                            className={`${inputCls} pr-11`}
+                          />
+                          <button
+                            type='button'
+                            onClick={() => setShowPasswords(!showPasswords)}
+                            aria-label={showPasswords ? 'Hide passwords' : 'Show passwords'}
+                            className='absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none'
+                          >
+                            {showPasswords ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className='mt-6 flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end'>
+                    <button
+                      type='button'
+                      onClick={() => {
+                        setCurrentPassword('')
+                        setNewPassword('')
+                        setConfirmPassword('')
+                      }}
+                      className={secondaryBtnCls}
+                    >
+                      Cancel
+                    </button>
+                    <button type='button' onClick={handleChangePassword} className={primaryBtnCls}>
+                      Update Password
+                    </button>
+                  </div>
+                </SettingsCard>
+
+                <SettingsCard
+                  icon={LogOut}
+                  tone='danger'
+                  title='Sign out'
+                  description='Sign out of your account on this device.'
+                >
+                  <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+                    <p className='max-w-xl text-[13px] leading-5 text-slate-600'>
+                      You will be signed out of your account and redirected to the login page. Make sure you have saved any unsaved work before logging out.
+                    </p>
+                    <button
+                      type='button'
+                      onClick={handleLogout}
+                      className='inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-100'
+                    >
+                      <LogOut className='h-4 w-4' />
+                      Logout
+                    </button>
+                  </div>
+                </SettingsCard>
+              </>
+            )}
+
+            {/* Organization: business details and staff */}
+            {active === 'organization' && (
+              <>
+                <Profile part='business' />
+                {/* Bank & UPI details for quotations */}
+                <PaymentDetails />
+                <EmployeeManagement />
+              </>
+            )}
+
+            {/* Notifications (WhatsApp) */}
+            {active === 'notifications' && <WhatsAppSettings />}
+
+            {/* Application preferences */}
+            {active === 'general' && (
+              <SettingsCard
+                icon={SlidersHorizontal}
+                title='Default Form Settings'
+                description='Configure default behaviour for add forms. Changes are saved straight away.'
+              >
+                <div className='divide-y divide-slate-100'>
+                  <SettingRow title='Expand Additional Details' description='Auto-expand expense & payment sections when opening add forms'>
+                    <Toggle
+                      label='Expand Additional Details'
+                      checked={expandDetails}
+                      onChange={(e) => saveFeature('expandAdditionalDetails', e.target.checked, setExpandDetails, 'Expand Details')}
+                    />
+                  </SettingRow>
+                  <SettingRow title='Auto Create RC on Insurance' description='Automatically create RC (Vehicle Registration) record when adding insurance'>
+                    <Toggle
+                      label='Auto Create RC on Insurance'
+                      checked={autoCreateRC}
+                      onChange={(e) => saveFeature('autoCreateRC', e.target.checked, setAutoCreateRC, 'Auto Create RC')}
+                    />
+                  </SettingRow>
+                </div>
+              </SettingsCard>
+            )}
+
+            {/* Appearance */}
+            {active === 'appearance' && (
+              <>
+                <SettingsCard icon={Palette} title='Theme' description='Customize the appearance of your application. The page reloads to apply it.'>
+                  <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5'>
+                    {Object.keys(themes).map((themeName) => {
+                      const themeData = themes[themeName]
+                      const isSelected = currentTheme === themeName
+                      return (
+                        <button
+                          key={themeName}
+                          type='button'
+                          onClick={() => handleThemeChange(themeName)}
+                          aria-pressed={isSelected}
+                          className={`group relative rounded-xl border p-3 text-left transition ${
+                            isSelected
+                              ? 'border-[#102a5c] bg-[#f5f8fe] ring-1 ring-[#102a5c]'
+                              : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
+                          }`}
+                        >
+                          <div className={`h-9 w-full rounded-lg ${themeData.navbar}`}></div>
+                          <div className='mt-2.5 flex items-center justify-between'>
+                            <span className='text-[13px] font-medium capitalize text-ink'>{themeName.replace('theme', 'Theme ')}</span>
+                            {isSelected && (
+                              <span className='flex h-5 w-5 items-center justify-center rounded-full bg-[#102a5c] text-white'>
+                                <Check className='h-3 w-3' strokeWidth={3} />
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </SettingsCard>
+
+                <SettingsCard icon={CarFront} title='Vehicle Number Design' description='Customize how vehicle numbers are displayed. The page reloads to apply it.'>
+                  <div className='grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6'>
+                    {Object.keys(vehicleNumberDesigns).map((designName) => {
+                      const design = vehicleNumberDesigns[designName]
+                      const isSelected = currentVehicleDesign === designName
+                      return (
+                        <button
+                          key={designName}
+                          type='button'
+                          onClick={() => handleVehicleDesignChange(designName)}
+                          aria-pressed={isSelected}
+                          className={`rounded-xl border p-3 text-left transition ${
+                            isSelected
+                              ? 'border-[#102a5c] bg-[#f5f8fe] ring-1 ring-[#102a5c]'
+                              : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
+                          }`}
+                        >
+                          <div className='flex min-h-[55px] items-center justify-center rounded-lg bg-slate-50 p-2'>
+                            <div className={design.container}>
+                              <span className={design.stateCode.replace('text-sm', 'text-xs')}>CG</span>
+                              <span className={design.districtCode.replace('text-sm', 'text-xs')}>04</span>
+                              <span className={design.series.replace('text-sm', 'text-xs')}>AA</span>
+                              <span className={design.last4Digits.replace('text-sm', 'text-xs')}>4793</span>
+                            </div>
+                          </div>
+                          <div className='mt-2.5 flex items-center justify-between gap-2'>
+                            <span className='text-[13px] font-medium leading-tight text-ink'>{design.name}</span>
+                            {isSelected && (
+                              <span className='flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#102a5c] text-white'>
+                                <Check className='h-3 w-3' strokeWidth={3} />
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </SettingsCard>
+              </>
+            )}
+
+            {/* API configuration: there are no API settings for accounts yet, so say so plainly */}
+            {active === 'api' && (
+              <SettingsCard icon={Code2} title='API Configuration' description='Keys and connections to outside services'>
+                <div className='flex flex-col items-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-10 text-center'>
+                  <span className='flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-400 ring-1 ring-slate-200'>
+                    <Code2 className='h-5 w-5' />
+                  </span>
+                  <p className='mt-3 text-sm font-semibold text-ink'>No API settings for your account</p>
+                  <p className='mt-1 max-w-md text-[13px] leading-5 text-slate-500'>RTO Sarthi manages its outside connections for you, so there is nothing to set up here.</p>
+                </div>
+              </SettingsCard>
+            )}
+
+            {/* Billing & Subscription */}
+            {active === 'billing' && (
+              <SettingsCard
+                icon={CreditCard}
+                title='Subscription'
+                description='Your subscription plan and status'
+                action={<Badge tone={planStatus.tone}>{planStatus.label}</Badge>}
+              >
+                {isLifetime ? (
+                  <div className='flex items-center gap-4 rounded-xl border border-[#dbe5f7] bg-gradient-to-br from-[#f3f7ff] to-white p-5'>
+                    <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#102a5c] text-white'>
+                      <InfinityIcon className='h-5 w-5' />
+                    </span>
+                    <div>
+                      <p className='text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500'>Plan Type</p>
+                      <p className='mt-0.5 text-lg font-semibold text-ink'>Lifetime Plan</p>
+                      <p className='text-[13px] text-slate-500'>This is a lifetime plan — it never expires.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
+                    <div className='rounded-xl border border-[#dbe5f7] bg-gradient-to-br from-[#f3f7ff] to-white p-4'>
+                      <p className='text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500'>Plan Type</p>
+                      <p className='mt-1.5 text-lg font-semibold text-ink'>Yearly Plan</p>
+                    </div>
+                    <div className='rounded-xl border border-slate-200 bg-white p-4'>
+                      <p className='flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500'>
+                        <CalendarClock className='h-3.5 w-3.5' /> Expires On
+                      </p>
+                      <p className='mt-1.5 text-lg font-semibold text-ink'>
+                        {user?.subscriptionExpiresAt
+                          ? new Date(user.subscriptionExpiresAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                          : 'Not set'}
+                      </p>
+                    </div>
+                    <div className='rounded-xl border border-slate-200 bg-white p-4'>
+                      <p className='text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500'>Days Remaining</p>
+                      <p className={`mt-1.5 text-lg font-semibold ${
+                        daysLeft === null ? 'text-slate-400' : daysLeft <= 0 ? 'text-red-600' : daysLeft <= 7 ? 'text-amber-600' : 'text-emerald-600'
+                      }`}>
+                        {daysLeft === null ? 'N/A' : daysLeft <= 0 ? 'Expired' : daysLeft === 1 ? '1 day' : `${daysLeft} days`}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </SettingsCard>
+            )}
+          </div>
+      </div>
 
       {/* Developed by Footer */}
-      <div className="mt-12 pt-8 border-t border-gray-100 text-center pb-8">
-        <a 
-          href="https://softwarebytes.in" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-3 group hover:opacity-80 transition-opacity bg-white px-6 py-3 rounded-2xl shadow-sm border border-gray-100"
+      <div className='mt-12 border-t border-slate-200/70 pb-6 pt-8 text-center'>
+        <a
+          href='https://softwarebytes.in'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='group inline-flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-6 py-3 shadow-sm transition-opacity hover:opacity-80'
         >
-          <span className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em]">Developed by</span>
-          <img src="/softwarebytes logo.webp" alt="Softwarebytes Logo" className="h-12 grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300" />
+          <span className='text-xs font-semibold uppercase tracking-[0.2em] text-slate-400'>Developed by</span>
+          <img src='/softwarebytes logo.webp' alt='Softwarebytes Logo' className='h-12 opacity-70 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0' />
         </a>
       </div>
     </div>

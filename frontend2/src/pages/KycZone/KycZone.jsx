@@ -1,17 +1,22 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { 
-  Search, Plus, ShieldCheck, FileText, 
-  Trash2, Edit3, Eye, ArrowLeft, Upload, 
-  CheckCircle, FileCheck, Layers, FileDown
+  Plus, ShieldCheck, FileText,
+  Trash2, Edit3, Eye, Upload,
+  FileCheck, Layers, FileDown, ChevronDown, X
 } from 'lucide-react'
+import { PageWaves, NavbarBand } from '../../components/Waves'
+import PageTopBar from '../../layout/PageTopBar'
+import RowActionsMenu from '../../components/RowActionsMenu'
+import { navSections } from '../../layout/navConfig'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
+// The sidebar's own KYC Zone icon, used in the heading
+const KycIcon = navSections.flatMap((s) => s.items).find((i) => i.path === '/kyc').icon
+
 const KycZone = () => {
-  const navigate = useNavigate()
   const [kycRecords, setKycRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -204,266 +209,275 @@ const KycZone = () => {
     setCurrentRecordId(null)
   }
 
+  // KYC document type (dropdown next to the heading and the clickable cards)
+  const DOC_TYPES = [
+    { value: 'All', label: 'All Documents' },
+    { value: 'Aadhar', label: 'Aadhar Card' },
+    { value: 'PAN', label: 'PAN Card' },
+    { value: 'GST', label: 'GST Document' },
+    { value: 'Other', label: 'Other Docs' },
+  ]
+  // National Permit card colours: soft tint, matching icon box and wave
+  const statCards = [
+    { type: 'All', label: 'Total KYC Records', value: stats.total, icon: Layers,
+      card: 'bg-[#f2f6ff] border-blue-100', box: 'bg-blue-100 text-brand', wave: 'text-blue-300' },
+    { type: 'Aadhar', label: 'Aadhar Card', value: stats.aadhar, icon: FileCheck,
+      card: 'bg-[#effbf5] border-emerald-100', box: 'bg-emerald-100 text-emerald-600', wave: 'text-emerald-300' },
+    { type: 'PAN', label: 'PAN Card', value: stats.pan, icon: FileText,
+      card: 'bg-[#fff7f0] border-orange-100', box: 'bg-orange-100 text-orange-600', wave: 'text-orange-300' },
+    { type: 'GST', label: 'GST Document', value: stats.gst, icon: ShieldCheck,
+      card: 'bg-[#f7f3ff] border-violet-100', box: 'bg-gradient-to-br from-violet-500 to-violet-600 text-white shadow-md shadow-violet-500/25', wave: 'text-violet-300' },
+    { type: 'Other', label: 'Other Docs', value: stats.other, icon: FileText,
+      card: 'bg-slate-50 border-slate-200', box: 'bg-slate-100 text-slate-600', wave: 'text-slate-300' },
+  ]
+  const openAdd = () => { setModalMode('add'); resetForm(); setIsModalOpen(true) }
+  const firstFile = (r) => (r.documentType === 'Aadhar' ? r.aadharFront || r.aadharBack : r.documentFile)
+  const typeTag = (t) => (t === 'Aadhar' ? 'bg-teal-50 text-teal-700 ring-teal-100' : t === 'PAN' ? 'bg-orange-50 text-orange-700 ring-orange-100' : t === 'GST' ? 'bg-pink-50 text-pink-700 ring-pink-100' : 'bg-slate-100 text-slate-600 ring-slate-200')
+  const fileBtn = 'inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#e3f5ef] px-2.5 py-1 text-xs font-semibold text-[#0f5559] transition hover:bg-[#c9ede1]'
+
+  // The file buttons for a record: Aadhar front/back, or the single document
+  const FileButtons = ({ record }) => (
+    record.documentType === 'Aadhar' ? (
+      <>
+        {record.aadharFront ? (
+          <button type="button" onClick={() => setPreviewUrl(record.aadharFront)} className={fileBtn} title="View Front"><Eye size={13} /> Front</button>
+        ) : <span className="text-xs italic text-slate-400">No Front</span>}
+        {record.aadharBack ? (
+          <button type="button" onClick={() => setPreviewUrl(record.aadharBack)} className={fileBtn} title="View Back"><Eye size={13} /> Back</button>
+        ) : <span className="text-xs italic text-slate-400">No Back</span>}
+      </>
+    ) : record.documentFile ? (
+      <button type="button" onClick={() => setPreviewUrl(record.documentFile)} className={fileBtn} title="View Document"><Eye size={13} /> View File</button>
+    ) : <span className="text-xs italic text-slate-400">No file</span>
+  )
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-12">
+    <>
+    <div className="relative isolate min-h-screen bg-canvas">
+      {/* Waves and navbar band: same teal as the Leads page */}
+      <PageWaves palette="teal" />
+      <NavbarBand palette="teal" compact />
+      <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
+        <PageTopBar
+          current="KYC Zone"
+          scope="kyc"
+          boxedMenu
+          badge="count"
+          divider
+          className="mb-5"
+          search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by client name or document number...' }}
+        />
 
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        {/* Statistics Cards - Light Mode */}
-        <div className="flex items-center gap-3 mb-4 md:mb-8">
-          <button
-            onClick={() => navigate('/')}
-            className='flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex-shrink-0'
-            title='Back to Home'
-          >
-            <svg className='w-5 h-5 text-gray-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10 19l-7-7m0 0l7-7m-7 7h18' />
-            </svg>
-          </button>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 md:gap-4 flex-1">
-          {[
-            { label: 'Total KYC Records', val: stats.total, color: 'border-slate-200 bg-white hover:border-indigo-300', icon: <Layers className="text-indigo-600" size={12} />, iconBg: 'bg-indigo-50' },
-            { label: 'Aadhar Card', val: stats.aadhar, color: 'border-slate-200 bg-white hover:border-emerald-300', icon: <FileCheck className="text-emerald-600" size={12} />, iconBg: 'bg-emerald-50' },
-            { label: 'PAN Card', val: stats.pan, color: 'border-slate-200 bg-white hover:border-amber-300', icon: <FileText className="text-amber-600" size={12} />, iconBg: 'bg-amber-50' },
-            { label: 'GST Document', val: stats.gst, color: 'border-slate-200 bg-white hover:border-pink-300', icon: <ShieldCheck className="text-pink-600" size={12} />, iconBg: 'bg-pink-50' },
-            { label: 'Other Docs', val: stats.other, color: 'border-slate-200 bg-white hover:border-slate-350', icon: <FileText className="text-slate-600" size={12} />, iconBg: 'bg-slate-100' },
-          ].map((card, i) => (
-            <div key={i} className={`${i >= 2 ? 'hidden lg:block' : ''} bg-white border ${card.color} rounded-2xl p-2.5 md:p-3.5 shadow-sm transition-all duration-300 hover:shadow-md hover:translate-y-[-2px]`}>
-              <div className="flex items-center justify-between mb-1 md:mb-1.5">
-                <span className="text-slate-400 text-[9px] sm:text-xs font-bold uppercase tracking-wider">{card.label}</span>
-                <div className={`p-1 md:p-1.5 ${card.iconBg} rounded-lg flex items-center justify-center`}>{card.icon}</div>
-              </div>
-              <span className="text-[15px] sm:text-2xl font-black text-slate-800 leading-none">{card.val}</span>
+        {/* Page heading, with the document type on the right */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center sm:h-16 sm:w-16">
+              <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(20,102,107,0.3)]">
+                <defs>
+                  <linearGradient id="kycHex" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#14666b" />
+                    <stop offset="1" stopColor="#0f5559" />
+                  </linearGradient>
+                </defs>
+                <path d="M27 3.6a10 10 0 0 1 10 0l17.7 10.2a10 10 0 0 1 5 8.7v19a10 10 0 0 1-5 8.7L37 60.4a10 10 0 0 1-10 0L9.3 50.2a10 10 0 0 1-5-8.7v-19a10 10 0 0 1 5-8.7z" fill="url(#kycHex)" />
+              </svg>
+              <KycIcon className="relative h-7 w-7 text-white sm:h-8 sm:w-8" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]">KYC Zone</h1>
+              <p className="mt-0.5 text-sm text-slate-600 sm:text-[17px]">Store and find your clients' KYC documents</p>
             </div>
-          ))}
-        </div>
-        </div>
-
-        {/* Search & Filtering Area - Light Mode */}
-        <div className="bg-white border border-slate-200 rounded-[2rem] p-4 sm:p-5 mb-8 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
-          {/* Search */}
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search by client name or document number..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/10 transition-all text-xs sm:text-sm font-semibold"
-            />
           </div>
-
-          {/* Dropdown Filter */}
-          <select
-            value={selectedDocType}
-            onChange={(e) => setSelectedDocType(e.target.value)}
-            className="px-4 py-3 bg-slate-50 border border-slate-200 text-slate-700 rounded-2xl focus:outline-none focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/10 font-bold text-sm shadow-sm transition-all cursor-pointer w-full sm:w-auto"
-          >
-            <option value="All">All Documents</option>
-            <option value="Aadhar">Aadhar Card</option>
-            <option value="PAN">PAN Card</option>
-            <option value="GST">GST Document</option>
-            <option value="Other">Other Docs</option>
-          </select>
-
-          {/* Add Button — same row */}
-          <button 
-            onClick={() => { setModalMode('add'); resetForm(); setIsModalOpen(true) }}
-            className="flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl font-bold text-sm shadow-md transition-all duration-300 hover:scale-[1.02] active:scale-95 whitespace-nowrap w-full sm:w-auto"
-          >
-            <Plus size={16} />
-            Add KYC
-          </button>
-        </div>
-
-        {/* Documents Grid - Light Mode */}
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-12 h-12 border-4 border-purple-500/20 border-t-purple-600 rounded-full animate-spin mb-4" />
-            <span className="text-slate-500 text-xs font-black uppercase tracking-wider animate-pulse">Scanning KYC Registry...</span>
-          </div>
-        ) : kycRecords.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-[2.5rem] p-12 text-center shadow-sm">
-            <ShieldCheck className="mx-auto text-slate-350 mb-4 animate-bounce" size={60} />
-            <h3 className="text-xl font-bold text-slate-700 mb-2">No KYC Records Found</h3>
-            <p className="text-slate-450 text-sm max-w-md mx-auto mb-6">
-              Establish a secure records repository by uploading document credentials for your clients.
-            </p>
-            <button 
-              onClick={() => { setModalMode('add'); resetForm(); setIsModalOpen(true) }}
-              className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-2xl font-bold text-xs uppercase tracking-wider transition-all"
+          <label className="relative flex h-11 shrink-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white/90 pl-3.5 pr-3 text-[15px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-10px_rgba(30,64,175,0.3)] transition hover:border-blue-200">
+            <FileText aria-hidden="true" className="h-[18px] w-[18px] text-slate-700" />
+            <span>{(DOC_TYPES.find((d) => d.value === selectedDocType) || DOC_TYPES[0]).label}</span>
+            <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-600" />
+            <select
+              aria-label="Document type"
+              value={selectedDocType}
+              onChange={(e) => setSelectedDocType(e.target.value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
             >
-              Add Your First Record
-            </button>
-          </div>
-        ) : (
-          <>
-          {/* ── Desktop Table View ── */}
-          <div className="hidden lg:block bg-white border border-slate-200 rounded-[2rem] shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200">
-                    <th className="text-left px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-500">Client Name</th>
-                    <th className="text-left px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-500">Document Type</th>
-                    <th className="text-left px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-500">Document Number</th>
-                    <th className="text-left px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-500">Preview</th>
-                    <th className="text-left px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-500">Remarks</th>
-                    <th className="text-center px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-500">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {kycRecords.map((record) => (
-                    <tr key={record._id} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-4 py-3.5">
-                        <span className="font-bold text-slate-800">{record.clientName}</span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className={`inline-block px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
-                          record.documentType === 'Aadhar' ? 'bg-teal-50 text-teal-700' :
-                          record.documentType === 'PAN' ? 'bg-orange-50 text-orange-700' :
-                          record.documentType === 'GST' ? 'bg-pink-50 text-pink-700' :
-                          'bg-slate-50 text-slate-600'
-                        }`}>
-                          {record.documentType}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="font-mono text-xs font-semibold text-slate-600">
-                          {record.documentNumber || '—'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-1.5">
-                          {record.documentType === 'Aadhar' ? (
-                            <>
-                              {record.aadharFront ? (
-                                <button onClick={() => setPreviewUrl(record.aadharFront)} className="flex items-center gap-1 px-2 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-[10px] font-bold transition-all" title="View Front">
-                                  <Eye size={10} /> Front
-                                </button>
-                              ) : (
-                                <span className="text-[10px] text-slate-400 italic">No Front</span>
-                              )}
-                              {record.aadharBack ? (
-                                <button onClick={() => setPreviewUrl(record.aadharBack)} className="flex items-center gap-1 px-2 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-[10px] font-bold transition-all" title="View Back">
-                                  <Eye size={10} /> Back
-                                </button>
-                              ) : (
-                                <span className="text-[10px] text-slate-400 italic">No Back</span>
-                              )}
-                            </>
-                          ) : record.documentFile ? (
-                            <button onClick={() => setPreviewUrl(record.documentFile)} className="flex items-center gap-1 px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-[10px] font-bold transition-all" title="View Document">
-                              <Eye size={10} /> View File
-                            </button>
-                          ) : (
-                            <span className="text-[10px] text-slate-400 italic">No file</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 max-w-[200px]">
-                        {record.remarks ? (
-                          <span className="text-xs text-slate-500 line-clamp-1">{record.remarks}</span>
-                        ) : (
-                          <span className="text-xs text-slate-300">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => handleEdit(record)} className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg transition-all" title="Edit">
-                            <Edit3 size={13} className="text-slate-600" />
-                          </button>
-                          <button onClick={() => handleDelete(record._id)} className="p-1.5 bg-rose-50 hover:bg-rose-100 rounded-lg transition-all" title="Delete">
-                            <Trash2 size={13} className="text-rose-600" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {DOC_TYPES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {/* Summary cards (National Permit card design). Click one to show only that type, again for all */}
+        <div className="mb-5 grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1340px]:grid-cols-5">
+          {statCards.map((c) => {
+            const CardIcon = c.icon
+            const active = c.type !== 'All' && selectedDocType === c.type
+            return (
+              <button
+                key={c.type}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedDocType(active ? 'All' : c.type)}
+                className={`group relative flex h-full min-h-[86px] cursor-pointer items-center gap-3 overflow-hidden rounded-2xl border px-3.5 py-3 text-left min-[1340px]:gap-2.5 min-[1340px]:px-3 2xl:gap-3 2xl:px-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)] transition duration-200 ${c.card} ${active ? 'ring-2 ring-brand ring-offset-2 ring-offset-canvas' : 'hover:-translate-y-px hover:shadow-[0_10px_24px_-14px_rgba(15,23,42,0.35)]'}`}
+              >
+                {/* soft wave in the bottom-right corner */}
+                <svg aria-hidden="true" viewBox="0 0 160 70" preserveAspectRatio="none" className={`pointer-events-none absolute bottom-0 right-0 h-[62%] w-[58%] ${c.wave}`}>
+                  <path d="M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z" fill="currentColor" fillOpacity="0.25" />
+                  <path d="M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z" fill="currentColor" fillOpacity="0.35" />
+                </svg>
+                <span className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl min-[1340px]:h-9 min-[1340px]:w-9 2xl:h-11 2xl:w-11 ${c.box}`}>
+                  <CardIcon className="h-[22px] w-[22px] min-[1340px]:h-5 min-[1340px]:w-5 2xl:h-[22px] 2xl:w-[22px]" strokeWidth={2.2} />
+                </span>
+                <span className="relative min-w-0">
+                  <span className="block text-[13px] font-semibold leading-snug text-ink">{c.label}</span>
+                  <span className="mt-1 block whitespace-nowrap text-[22px] font-bold leading-none tracking-tight text-ink">{c.value}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* KYC records: same card and toolbar as Leads */}
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+          <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={openAdd}
+                className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[11px] bg-[#14666b] px-4 text-[13px] font-medium text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition duration-150 hover:bg-[#0f5559] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.4} />
+                Add KYC
+              </button>
+              <p className="text-sm text-slate-600 lg:ml-auto">
+                <b className="text-ink">{kycRecords.length}</b> {kycRecords.length === 1 ? 'record' : 'records'}
+                {selectedDocType !== 'All' && <> · {(DOC_TYPES.find((d) => d.value === selectedDocType) || {}).label}</>}
+              </p>
             </div>
           </div>
 
-          {/* ── Mobile Card View ── */}
-          <div className="lg:hidden grid grid-cols-1 gap-2">
-            {kycRecords.map((record) => (
-              <div key={record._id} className="bg-white border border-slate-200 rounded-2xl p-2.5 shadow-sm">
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider ${
-                      record.documentType === 'Aadhar' ? 'bg-teal-50 text-teal-700 border border-teal-100' :
-                      record.documentType === 'PAN' ? 'bg-orange-50 text-orange-700 border border-orange-100' :
-                      record.documentType === 'GST' ? 'bg-pink-50 text-pink-700 border border-pink-100' :
-                      'bg-slate-50 text-slate-600 border border-slate-150'
-                    }`}>
-                      {record.documentType}
-                    </span>
-                    {record.documentNumber && (
-                      <span className="text-[9px] text-slate-500 font-mono font-bold">{record.documentNumber}</span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-0.5">
-                    <button onClick={() => handleEdit(record)} className="p-1 bg-slate-100 hover:bg-slate-200 rounded-lg transition-all" title="Edit">
-                      <Edit3 size={11} className="text-slate-600" />
-                    </button>
-                    <button onClick={() => handleDelete(record._id)} className="p-1 bg-rose-50 hover:bg-rose-100 rounded-lg transition-all" title="Delete">
-                      <Trash2 size={11} className="text-rose-600" />
-                    </button>
-                  </div>
-                </div>
-
-                {record.remarks && (
-                  <p className="text-[10px] text-slate-500 mb-1.5 bg-slate-50 p-1.5 rounded-lg border border-slate-100">{record.remarks}</p>
-                )}
-
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                  <h3 className="text-sm font-bold text-slate-800 truncate">{record.clientName}</h3>
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    {record.documentType === 'Aadhar' ? (
-                      <>
-                        {record.aadharFront ? (
-                          <button onClick={() => setPreviewUrl(record.aadharFront)} className="flex items-center gap-1 px-2 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-[9px] font-bold transition-all">
-                            <Eye size={10} /> Front
-                          </button>
-                        ) : (
-                          <span className="text-[9px] text-slate-400 italic">No Front</span>
-                        )}
-                        {record.aadharBack ? (
-                          <button onClick={() => setPreviewUrl(record.aadharBack)} className="flex items-center gap-1 px-2 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-[9px] font-bold transition-all">
-                            <Eye size={10} /> Back
-                          </button>
-                        ) : (
-                          <span className="text-[9px] text-slate-400 italic">No Back</span>
-                        )}
-                      </>
-                    ) : record.documentFile ? (
-                      <button onClick={() => setPreviewUrl(record.documentFile)} className="flex items-center gap-1 px-2 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg text-[9px] font-bold transition-all">
-                        <Eye size={10} /> View File
-                      </button>
-                    ) : (
-                      <span className="text-[9px] text-slate-400 italic">No file</span>
-                    )}
-                  </div>
-                </div>
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20">
+              <div className="mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#14666b] border-r-transparent" />
+              <span className="text-sm text-slate-400">Loading KYC records…</span>
+            </div>
+          ) : kycRecords.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-6 py-20 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#e3f5ef] text-[#14666b]">
+                <ShieldCheck className="h-7 w-7" />
+              </span>
+              <p className="font-semibold text-ink">No KYC Records Found</p>
+              <p className="max-w-md text-sm text-slate-500">Establish a secure records repository by uploading document credentials for your clients.</p>
+              <button
+                type="button"
+                onClick={openAdd}
+                className="mt-2 h-10 cursor-pointer rounded-[11px] bg-[#14666b] px-5 text-[13px] font-medium text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] hover:bg-[#0f5559]"
+              >
+                Add Your First Record
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto lg:block">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="bg-[#eef2f8] text-xs font-bold uppercase tracking-wide text-ink 2xl:text-[13px]">
+                      <th className="whitespace-nowrap py-4 pl-6 pr-3">Client Name</th>
+                      <th className="whitespace-nowrap px-3 py-4">Document Type</th>
+                      <th className="whitespace-nowrap px-3 py-4">Document Number</th>
+                      <th className="whitespace-nowrap px-3 py-4">Preview</th>
+                      <th className="whitespace-nowrap px-3 py-4">Remarks</th>
+                      <th className="whitespace-nowrap px-3 py-4 pr-6 text-center">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {kycRecords.map((record) => (
+                      <tr key={record._id} className="transition-colors hover:bg-[#f6f9fd]">
+                        <td className="py-4 pl-6 pr-3">
+                          <span className="text-sm font-bold text-ink">{record.clientName}</span>
+                        </td>
+                        <td className="px-3 py-4">
+                          <span className={`inline-block rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ${typeTag(record.documentType)}`}>{record.documentType}</span>
+                        </td>
+                        <td className="px-3 py-4">
+                          <span className="font-mono text-sm font-semibold text-slate-700">{record.documentNumber || '—'}</span>
+                        </td>
+                        <td className="px-3 py-4">
+                          <div className="flex items-center gap-1.5"><FileButtons record={record} /></div>
+                        </td>
+                        <td className="max-w-[220px] px-3 py-4">
+                          {record.remarks ? <span className="line-clamp-1 text-sm text-slate-600">{record.remarks}</span> : <span className="text-sm text-slate-300">—</span>}
+                        </td>
+                        <td className="whitespace-nowrap py-4 pl-3 pr-6">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewUrl(firstFile(record))}
+                              disabled={!firstFile(record)}
+                              title="View document"
+                              aria-label="View document"
+                              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.18)] transition hover:border-blue-200 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <Eye className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                            </button>
+                            <RowActionsMenu
+                              size="h-9 w-9"
+                              actions={[
+                                { key: 'edit', label: 'Edit', icon: Edit3, onClick: () => handleEdit(record) },
+                                { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => handleDelete(record._id), danger: true },
+                              ]}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
-          </>
-        )}
-      </div>
 
+              {/* Mobile cards */}
+              <ul className="space-y-3 p-3 lg:hidden">
+                {kycRecords.map((record) => (
+                  <li key={record._id} className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_26px_-18px_rgba(30,41,90,0.3)]">
+                    <div className="p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-[15px] font-semibold text-ink">{record.clientName}</h3>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${typeTag(record.documentType)}`}>{record.documentType}</span>
+                            {record.documentNumber && <span className="font-mono text-xs font-semibold text-slate-500">{record.documentNumber}</span>}
+                          </div>
+                        </div>
+                        <RowActionsMenu
+                          size="h-9 w-9"
+                          actions={[
+                            { key: 'edit', label: 'Edit', icon: Edit3, onClick: () => handleEdit(record) },
+                            { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => handleDelete(record._id), danger: true },
+                          ]}
+                        />
+                      </div>
+                      {record.remarks && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{record.remarks}</p>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-b-xl border-t border-slate-100 bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] px-3.5 py-2">
+                      <FileButtons record={record} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+      {/* Popups sit outside the page layer so the sidebar can't cover them */}
       {/* View Document Dialog Overlay - Light Mode Lightbox */}
       {previewUrl && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden relative flex flex-col max-h-[90vh]">
-            <div className="p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-              <span className="text-sm font-black uppercase tracking-widest text-slate-500">Document Preview</span>
+          <div className="popup-surface w-full max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden relative flex flex-col max-h-[90vh]">
+            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center gap-3 bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef]">
+              <span className="text-base font-bold text-ink">Document Preview</span>
               <div className="flex items-center gap-2">
                 <a 
                   href={`${API_URL}${previewUrl}`} 
                   download
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded-lg text-xs font-bold transition-all"
+                  className="flex h-9 items-center gap-1.5 px-3 bg-[#14666b] hover:bg-[#0f5559] text-white rounded-[10px] text-xs font-semibold shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition"
                 >
                   <FileDown size={14} />
                   Download
@@ -472,20 +486,21 @@ const KycZone = () => {
                   href={`${API_URL}${previewUrl}`} 
                   target="_blank" 
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-all"
+                  className="flex h-9 items-center gap-1.5 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-ink rounded-[10px] text-xs font-semibold transition"
                 >
                   Open in New Tab
                 </a>
                 <button 
                   onClick={() => setPreviewUrl(null)} 
-                  className="text-slate-400 hover:text-slate-600 p-2 hover:bg-slate-200 rounded-xl transition-all text-lg font-bold"
+                  aria-label="Close preview"
+                  className="flex h-9 w-9 items-center justify-center text-slate-500 hover:text-ink hover:bg-white rounded-full transition cursor-pointer"
                 >
-                  ✕
+                  <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
             
-            <div className="flex-1 bg-slate-100 flex items-center justify-center p-6 overflow-auto">
+            <div className="flex-1 bg-[#f6f9fd] flex items-center justify-center p-6 overflow-auto">
               {previewUrl.toLowerCase().endsWith('.pdf') ? (
                 <iframe 
                   src={`${API_URL}${previewUrl}`} 
@@ -498,7 +513,8 @@ const KycZone = () => {
                   alt="KYC Document Preview" 
                   className="max-w-full max-h-[60vh] object-contain rounded-xl shadow-lg border border-slate-200"
                 />
-              )}\n            </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -506,16 +522,16 @@ const KycZone = () => {
       {/* ── Add / Edit KYC Modal ── */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-2 md:p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[95vh] overflow-hidden flex flex-col">
+          <div className="popup-surface bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[95vh] overflow-hidden flex flex-col">
 
             {/* Gradient Header */}
-            <div className="bg-gradient-to-r from-purple-600 to-indigo-600 p-3 md:p-4 text-white flex-shrink-0">
+            <div className="bg-gradient-to-r from-[#14666b] to-[#0f5559] p-3 md:p-4 text-white flex-shrink-0">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg md:text-xl font-bold">
                     {modalMode === 'add' ? 'Store Client KYC' : 'Edit KYC Record'}
                   </h2>
-                  <p className="text-purple-200 text-xs mt-0.5">
+                  <p className="text-teal-50/90 text-xs mt-0.5">
                     {modalMode === 'add'
                       ? 'Add a new verified document record for your client.'
                       : 'Update the details of the existing KYC record.'}
@@ -537,9 +553,9 @@ const KycZone = () => {
               <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-5">
 
                 {/* Section 1 — Client Information */}
-                <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-indigo-200 rounded-xl p-4 md:p-5">
-                  <h3 className="text-sm md:text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                    <span className="bg-indigo-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">1</span>
+                <div className="bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] border border-slate-200 rounded-xl p-4 md:p-5">
+                  <h3 className="text-sm md:text-base font-bold text-ink mb-4 flex items-center gap-2">
+                    <span className="bg-[#14666b] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">1</span>
                     Client Information
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -553,7 +569,7 @@ const KycZone = () => {
                         placeholder="Enter client's full name"
                         value={clientName}
                         onChange={(e) => setClientName(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium transition"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium transition"
                       />
                     </div>
                     <div>
@@ -561,7 +577,7 @@ const KycZone = () => {
                       <select
                         value={documentType}
                         onChange={(e) => { setDocumentType(e.target.value); resetFormFiles() }}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white text-gray-800 font-medium transition cursor-pointer"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 font-medium transition cursor-pointer"
                       >
                         <option value="Aadhar">Aadhar Card</option>
                         <option value="PAN">PAN Card</option>
@@ -576,16 +592,16 @@ const KycZone = () => {
                         placeholder="e.g. 1234 5678 9012"
                         value={documentNumber}
                         onChange={(e) => setDocumentNumber(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium font-mono transition"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium font-mono transition"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Section 2 — Document Upload */}
-                <div className="bg-gradient-to-r from-slate-50 to-gray-50 border-2 border-gray-200 rounded-xl p-4 md:p-5">
-                  <h3 className="text-sm md:text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
-                    <span className="bg-indigo-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">2</span>
+                <div className="bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] border border-slate-200 rounded-xl p-4 md:p-5">
+                  <h3 className="text-sm md:text-base font-bold text-ink mb-4 flex items-center gap-2">
+                    <span className="bg-[#14666b] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">2</span>
                     Document Upload
                   </h3>
 
@@ -594,9 +610,9 @@ const KycZone = () => {
                       {/* Front */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-700 mb-2">Aadhar — Front Side</label>
-                        <label className={`flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-4 cursor-pointer transition-all ${aadharFront ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-indigo-400 hover:bg-indigo-50'}`}>
+                        <label className={`flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-4 cursor-pointer transition-all ${aadharFront ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-teal-400 hover:bg-[#e3f5ef]'}`}>
                           {uploadingFront ? (
-                            <div className="w-5 h-5 border-2 border-indigo-500/30 border-t-indigo-600 rounded-full animate-spin" />
+                            <div className="w-5 h-5 border-2 border-teal-600/30 border-t-[#14666b] rounded-full animate-spin" />
                           ) : aadharFront ? (
                             <>
                               <svg className="w-7 h-7 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -617,9 +633,9 @@ const KycZone = () => {
                       {/* Back */}
                       <div>
                         <label className="block text-xs font-semibold text-gray-700 mb-2">Aadhar — Back Side</label>
-                        <label className={`flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-4 cursor-pointer transition-all ${aadharBack ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-indigo-400 hover:bg-indigo-50'}`}>
+                        <label className={`flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-4 cursor-pointer transition-all ${aadharBack ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-teal-400 hover:bg-[#e3f5ef]'}`}>
                           {uploadingBack ? (
-                            <div className="w-5 h-5 border-2 border-indigo-500/30 border-t-indigo-600 rounded-full animate-spin" />
+                            <div className="w-5 h-5 border-2 border-teal-600/30 border-t-[#14666b] rounded-full animate-spin" />
                           ) : aadharBack ? (
                             <>
                               <svg className="w-7 h-7 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -643,9 +659,9 @@ const KycZone = () => {
                       <label className="block text-xs font-semibold text-gray-700 mb-2">
                         {documentType} Document <span className="text-gray-400">(Image or PDF)</span>
                       </label>
-                      <label className={`flex flex-col items-center justify-center gap-3 w-full border-2 border-dashed rounded-xl p-6 cursor-pointer transition-all ${documentFile ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-indigo-400 hover:bg-indigo-50'}`}>
+                      <label className={`flex flex-col items-center justify-center gap-3 w-full border-2 border-dashed rounded-xl p-6 cursor-pointer transition-all ${documentFile ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-teal-400 hover:bg-[#e3f5ef]'}`}>
                         {uploadingFile ? (
-                          <div className="w-6 h-6 border-2 border-indigo-500/30 border-t-indigo-600 rounded-full animate-spin" />
+                          <div className="w-6 h-6 border-2 border-teal-600/30 border-t-[#14666b] rounded-full animate-spin" />
                         ) : documentFile ? (
                           <>
                             <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -674,7 +690,7 @@ const KycZone = () => {
                     placeholder="Additional information about this client's document..."
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium text-sm transition resize-none"
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium text-sm transition resize-none"
                   />
                 </div>
               </div>
@@ -690,7 +706,7 @@ const KycZone = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl font-bold text-sm shadow-md transition-all hover:scale-[1.02] active:scale-95"
+                  className="flex-1 py-3 bg-[#14666b] hover:bg-[#0f5559] text-white rounded-xl font-bold text-sm shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition-all active:scale-95 cursor-pointer"
                 >
                   {modalMode === 'add' ? '✓ Save KYC Record' : '✓ Update Record'}
                 </button>
@@ -699,7 +715,7 @@ const KycZone = () => {
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 
   function resetFormFiles() {

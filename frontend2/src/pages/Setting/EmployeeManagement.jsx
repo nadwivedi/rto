@@ -3,6 +3,8 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import sectionGroups from '../../utils/sectionConfig'
 import { useAuth } from '../../context/AuthContext'
+import { Users, Plus, Pencil, Trash2, X } from 'lucide-react'
+import { SettingsCard, Badge, primaryBtnCls, secondaryBtnCls, inputCls, labelCls } from './SettingsUI'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -175,62 +177,61 @@ const EmployeeManagement = () => {
   }
 
   return (
-    <div className='bg-white rounded-xl p-6 shadow-lg border border-gray-200'>
-      <div className='flex items-center justify-between mb-4'>
-        <div className='flex items-center gap-3'>
-          <div className='w-10 h-10 bg-gradient-to-br from-teal-500 to-green-600 rounded-lg flex items-center justify-center text-white text-xl'>
-            👥
-          </div>
-          <div>
-            <h2 className='text-lg font-bold text-gray-800'>Employee Management</h2>
-            <p className='text-xs text-gray-500'>Create and manage staff accounts and permissions</p>
-          </div>
-        </div>
+    <SettingsCard
+      icon={Users}
+      title='Employee Management'
+      description='Create and manage staff accounts and permissions'
+      bodyClassName='p-0'
+      action={
         <button
+          type='button'
           onClick={() => { resetForm(); setShowModal(true); }}
-          className='bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-teal-700 transition'
+          className={primaryBtnCls}
         >
-          + Add Employee
+          <Plus className='h-4 w-4' strokeWidth={2.4} /> Add Employee
         </button>
-      </div>
-
+      }
+    >
       {loading ? (
-        <div className='text-center py-4'>Loading employees...</div>
+        <div className='px-6 py-10 text-center text-sm text-slate-500'>Loading employees...</div>
       ) : (
-        <div className='mt-4'>
+        <div>
           {/* Table for Desktop */}
           <div className='hidden md:block overflow-x-auto'>
-            <table className='w-full text-sm text-left border'>
-              <thead className='bg-gray-50 text-gray-600 font-semibold border-b'>
+            <table className='w-full text-left text-sm'>
+              <thead className='border-b border-slate-100 bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-500'>
                 <tr>
-                  <th className='px-4 py-3'>Name</th>
+                  <th className='px-6 py-3'>Name</th>
                   <th className='px-4 py-3'>Mobile</th>
                   <th className='px-4 py-3'>Status</th>
                   <th className='px-4 py-3'>Permissions</th>
                   <th className='px-4 py-3'>Sections</th>
-                  <th className='px-4 py-3 text-right'>Actions</th>
+                  <th className='px-6 py-3 text-right'>Actions</th>
                 </tr>
               </thead>
               <tbody>
                   {employees.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className='text-center py-4 text-gray-500'>No employees found.</td>
+                      <td colSpan="6" className='px-6 py-10 text-center text-sm text-slate-500'>No employees found.</td>
                     </tr>
                   ) : (
                     employees.map(emp => (
-                      <tr key={emp._id} className='border-b hover:bg-gray-50 transition-colors'>
-                        <td className='px-4 py-3 font-medium text-gray-900'>{emp.name}</td>
-                        <td className='px-4 py-3'>{emp.mobile}</td>
+                      <tr key={emp._id} className='border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50/60'>
+                        <td className='px-6 py-3.5'>
+                          <div className='flex items-center gap-3'>
+                            <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#eaf0fb] text-xs font-semibold text-[#102a5c]'>{emp.name.charAt(0).toUpperCase()}</span>
+                            <span className='font-medium text-ink'>{emp.name}</span>
+                          </div>
+                        </td>
+                        <td className='px-4 py-3.5 text-slate-600'>{emp.mobile}</td>
                         <td className='px-4 py-3'>
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${emp.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                            {emp.isActive ? 'Active' : 'Inactive'}
-                          </span>
+                          <Badge tone={emp.isActive ? 'green' : 'red'}>{emp.isActive ? 'Active' : 'Inactive'}</Badge>
                         </td>
                         <td className='px-4 py-3'>
                           <div className='flex gap-1 text-xs'>
-                            <span className={`px-1.5 py-0.5 rounded ${emp.permissions?.view ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-400'}`}>View</span>
-                            <span className={`px-1.5 py-0.5 rounded ${emp.permissions?.add ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>Add</span>
-                            <span className={`px-1.5 py-0.5 rounded ${emp.permissions?.edit ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-400'}`}>Edit</span>
+                            <span className={`px-1.5 py-0.5 rounded-md font-medium ${emp.permissions?.view ? 'bg-[#eaf0fb] text-[#102a5c]' : 'bg-slate-100 text-slate-400 line-through'}`}>View</span>
+                            <span className={`px-1.5 py-0.5 rounded-md font-medium ${emp.permissions?.add ? 'bg-[#eaf0fb] text-[#102a5c]' : 'bg-slate-100 text-slate-400 line-through'}`}>Add</span>
+                            <span className={`px-1.5 py-0.5 rounded-md font-medium ${emp.permissions?.edit ? 'bg-[#eaf0fb] text-[#102a5c]' : 'bg-slate-100 text-slate-400 line-through'}`}>Edit</span>
                           </div>
                         </td>
                         <td className='px-4 py-3'>
@@ -238,9 +239,9 @@ const EmployeeManagement = () => {
                             {enabledSectionCount(emp.sections)}/{visibleSectionKeys.length}
                           </span>
                         </td>
-                        <td className='px-4 py-3 text-right'>
-                          <button onClick={() => handleEdit(emp)} className='text-blue-600 hover:text-blue-800 mr-3 font-semibold transition-colors'>Edit</button>
-                          <button onClick={() => handleDelete(emp._id)} className='text-red-500 hover:text-red-700 font-semibold transition-colors'>Delete</button>
+                        <td className='px-6 py-3.5 text-right'>
+                          <button onClick={() => handleEdit(emp)} className='mr-1 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-[#102a5c] transition hover:bg-[#eaf0fb]'><Pencil className='h-3.5 w-3.5' />Edit</button>
+                          <button onClick={() => handleDelete(emp._id)} className='inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-red-600 transition hover:bg-red-50'><Trash2 className='h-3.5 w-3.5' />Delete</button>
                         </td>
                       </tr>
                     ))
@@ -250,17 +251,17 @@ const EmployeeManagement = () => {
           </div>
 
           {/* Cards for Mobile */}
-          <div className='md:hidden space-y-3'>
+          <div className='space-y-3 p-4 md:hidden'>
             {employees.length === 0 ? (
               <div className='text-center py-8 bg-gray-50 rounded-xl border border-dashed border-gray-300 text-gray-500 text-sm font-medium'>
                 No employees found
               </div>
             ) : (
               employees.map(emp => (
-                <div key={emp._id} className='bg-slate-50/50 rounded-xl p-4 border border-slate-200 shadow-sm'>
+                <div key={emp._id} className='rounded-xl border border-slate-200 bg-white p-4 shadow-sm'>
                   <div className='flex justify-between items-start mb-3'>
                     <div className='flex items-center gap-3'>
-                      <div className='w-10 h-10 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center font-bold text-sm'>
+                      <div className='w-10 h-10 rounded-full bg-[#eaf0fb] text-[#102a5c] flex items-center justify-center font-semibold text-sm'>
                         {emp.name.charAt(0).toUpperCase()}
                       </div>
                       <div>
@@ -268,16 +269,16 @@ const EmployeeManagement = () => {
                         <p className='text-xs text-slate-500 font-medium mt-0.5'>{emp.mobile}</p>
                       </div>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${emp.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${emp.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                       {emp.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </div>
                   
                   <div className='flex items-center justify-between mt-4 pt-3 border-t border-slate-200'>
                     <div className='flex gap-1.5'>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-tight ${emp.permissions?.view ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-400'}`}>View</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-tight ${emp.permissions?.add ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>Add</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-tight ${emp.permissions?.edit ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-400'}`}>Edit</span>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-tight ${emp.permissions?.view ? 'bg-[#eaf0fb] text-[#102a5c]' : 'bg-slate-100 text-slate-400'}`}>View</span>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-tight ${emp.permissions?.add ? 'bg-[#eaf0fb] text-[#102a5c]' : 'bg-slate-100 text-slate-400'}`}>Add</span>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-tight ${emp.permissions?.edit ? 'bg-[#eaf0fb] text-[#102a5c]' : 'bg-slate-100 text-slate-400'}`}>Edit</span>
                     </div>
                   </div>
                   <div className='flex items-center justify-between mt-2'>
@@ -285,8 +286,8 @@ const EmployeeManagement = () => {
                       Sections: {enabledSectionCount(emp.sections)}/{visibleSectionKeys.length}
                     </span>
                     <div className='flex gap-4'>
-                      <button onClick={() => handleEdit(emp)} className='text-xs font-bold text-blue-600 active:scale-95 transition-transform'>Edit</button>
-                      <button onClick={() => handleDelete(emp._id)} className='text-xs font-bold text-rose-500 active:scale-95 transition-transform'>Delete</button>
+                      <button onClick={() => handleEdit(emp)} className='text-xs font-semibold text-[#102a5c] active:scale-95 transition-transform'>Edit</button>
+                      <button onClick={() => handleDelete(emp._id)} className='text-xs font-semibold text-red-600 active:scale-95 transition-transform'>Delete</button>
                     </div>
                   </div>
                 </div>
@@ -299,39 +300,42 @@ const EmployeeManagement = () => {
       {/* Modal for Add/Edit */}
       {showModal && (
         <div className='fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-sm'>
-          <div className='bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]'>
-            <div className='bg-gradient-to-r from-teal-600 to-green-600 p-4 text-white flex justify-between items-center shrink-0'>
-              <h3 className='font-bold text-lg'>{editingId ? 'Edit Employee' : 'Add New Employee'}</h3>
-              <button onClick={() => setShowModal(false)} className='text-white/80 hover:text-white'>✕</button>
+          <div className='popup-surface bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh]'>
+            <div className='flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-5 py-4'>
+              <div className='flex items-center gap-3'>
+                <span className='flex h-9 w-9 items-center justify-center rounded-xl bg-[#eaf0fb] text-[#102a5c]'><Users className='h-[18px] w-[18px]' /></span>
+                <h3 className='text-base font-semibold text-ink'>{editingId ? 'Edit Employee' : 'Add New Employee'}</h3>
+              </div>
+              <button type='button' onClick={() => setShowModal(false)} aria-label='Close' className='flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-ink'><X className='h-5 w-5' /></button>
             </div>
             <div className='p-6 overflow-y-auto flex-1'>
               <form id='employee-form' onSubmit={handleSubmit} className='space-y-4'>
                 <div>
-                  <label className='block text-sm font-semibold text-gray-700 mb-1'>Name *</label>
-                  <input type='text' name='name' value={formData.name} onChange={handleInputChange} required className='w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 text-sm' />
+                  <label className={labelCls}>Name *</label>
+                  <input type='text' name='name' value={formData.name} onChange={handleInputChange} required className={inputCls} />
                 </div>
                 <div>
-                  <label className='block text-sm font-semibold text-gray-700 mb-1'>Mobile Number *</label>
-                  <input type='text' name='mobile' value={formData.mobile} onChange={handleInputChange} maxLength={10} required className='w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 text-sm' />
+                  <label className={labelCls}>Mobile Number *</label>
+                  <input type='text' name='mobile' value={formData.mobile} onChange={handleInputChange} maxLength={10} required className={inputCls} />
                 </div>
                 <div>
-                  <label className='block text-sm font-semibold text-gray-700 mb-1'>Password {editingId && '(Leave blank to keep current)'}</label>
-                  <input type='password' name='password' value={formData.password} onChange={handleInputChange} required={!editingId} className='w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 text-sm' />
+                  <label className={labelCls}>Password {editingId && '(Leave blank to keep current)'}</label>
+                  <input type='password' name='password' value={formData.password} onChange={handleInputChange} required={!editingId} className={inputCls} />
                 </div>
                 
                 <div className='pt-2'>
-                  <label className='block text-sm font-semibold text-gray-700 mb-2'>Permissions</label>
-                  <div className='flex gap-4'>
+                  <label className={labelCls}>Permissions</label>
+                  <div className='flex flex-wrap gap-x-5 gap-y-2 text-slate-700'>
                     <label className='flex items-center gap-2 text-sm'>
-                      <input type='checkbox' name='perm_view' checked={formData.permissions.view} onChange={handleInputChange} className='rounded text-teal-600 focus:ring-teal-500' />
+                      <input type='checkbox' name='perm_view' checked={formData.permissions.view} onChange={handleInputChange} className='h-4 w-4 rounded accent-[#102a5c]' />
                       View Data
                     </label>
                     <label className='flex items-center gap-2 text-sm'>
-                      <input type='checkbox' name='perm_add' checked={formData.permissions.add} onChange={handleInputChange} className='rounded text-teal-600 focus:ring-teal-500' />
+                      <input type='checkbox' name='perm_add' checked={formData.permissions.add} onChange={handleInputChange} className='h-4 w-4 rounded accent-[#102a5c]' />
                       Add New
                     </label>
                     <label className='flex items-center gap-2 text-sm'>
-                      <input type='checkbox' name='perm_edit' checked={formData.permissions.edit} onChange={handleInputChange} className='rounded text-teal-600 focus:ring-teal-500' />
+                      <input type='checkbox' name='perm_edit' checked={formData.permissions.edit} onChange={handleInputChange} className='h-4 w-4 rounded accent-[#102a5c]' />
                       Edit Existing
                     </label>
                   </div>
@@ -339,14 +343,14 @@ const EmployeeManagement = () => {
 
                 <div className='pt-2'>
                   <label className='flex items-center gap-2 text-sm font-semibold text-gray-700'>
-                    <input type='checkbox' name='isActive' checked={formData.isActive} onChange={handleInputChange} className='rounded text-teal-600 focus:ring-teal-500' />
+                    <input type='checkbox' name='isActive' checked={formData.isActive} onChange={handleInputChange} className='h-4 w-4 rounded accent-[#102a5c]' />
                     Account is Active
                   </label>
                 </div>
 
-                <div className='pt-2 border-t mt-4'>
+                <div className='mt-4 border-t border-slate-100 pt-4'>
                   <div className='flex items-center justify-between mb-3'>
-                    <label className='text-sm font-semibold text-gray-700'>Accessible Sections</label>
+                    <label className='text-[13px] font-medium text-slate-700'>Accessible Sections</label>
                     <span className='text-xs text-gray-400'>
                       {visibleSectionKeys.filter(k => formData.sections[k] !== false).length}/{visibleSectionKeys.length} enabled
                     </span>
@@ -356,14 +360,14 @@ const EmployeeManagement = () => {
                       const allChecked = group.sections.every(s => formData.sections[s.key] !== false)
                       const someChecked = group.sections.some(s => formData.sections[s.key] !== false)
                       return (
-                        <div key={group.id} className='bg-gray-50 rounded-lg p-3'>
-                          <label className='flex items-center gap-2 text-xs font-bold text-gray-600 uppercase tracking-wider mb-2 cursor-pointer'>
+                        <div key={group.id} className='rounded-xl border border-slate-200 bg-slate-50/60 p-3'>
+                          <label className='flex items-center gap-2 text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-2 cursor-pointer'>
                             <input
                               type='checkbox'
                               checked={allChecked}
                               ref={el => { if (el) el.indeterminate = someChecked && !allChecked }}
                               onChange={(e) => handleGroupToggle(group.id, e.target.checked)}
-                              className='rounded text-teal-600 focus:ring-teal-500'
+                              className='h-4 w-4 rounded accent-[#102a5c]'
                             />
                             {group.label}
                           </label>
@@ -375,7 +379,7 @@ const EmployeeManagement = () => {
                                   name={`sec_${s.key}`}
                                   checked={formData.sections[s.key] !== false}
                                   onChange={handleInputChange}
-                                  className='rounded text-teal-500 focus:ring-teal-500'
+                                  className='h-3.5 w-3.5 rounded accent-[#102a5c]'
                                 />
                                 <span>{s.icon}</span>
                                 <span>{s.label}</span>
@@ -389,14 +393,14 @@ const EmployeeManagement = () => {
                 </div>
               </form>
             </div>
-            <div className='flex gap-3 shrink-0 border-t p-4 bg-white'>
-              <button type='button' onClick={() => setShowModal(false)} className='flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-semibold text-sm'>Cancel</button>
-              <button type='submit' form='employee-form' className='flex-1 px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition font-semibold text-sm'>Save Employee</button>
+            <div className='flex shrink-0 justify-end gap-2.5 border-t border-slate-200/80 bg-white px-5 py-4'>
+              <button type='button' onClick={() => setShowModal(false)} className={secondaryBtnCls}>Cancel</button>
+              <button type='submit' form='employee-form' className={primaryBtnCls}>Save Employee</button>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </SettingsCard>
   )
 }
 

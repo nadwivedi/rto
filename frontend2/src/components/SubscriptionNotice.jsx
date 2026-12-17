@@ -83,7 +83,7 @@ export default function SubscriptionNotice() {
     }
     return (
       <div className='fixed inset-0 z-[190] flex items-center justify-center bg-black/50 px-4' role='dialog' aria-modal='true'>
-        <div className='w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl sm:p-8'>
+        <div className='popup-surface w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl sm:p-8'>
           <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100'>
             <svg className='h-8 w-8 text-red-500' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
               <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 8v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z' />

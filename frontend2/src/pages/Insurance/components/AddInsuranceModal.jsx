@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { matchProductType } from '../productTypes'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { useAuth } from '../../../context/AuthContext'
@@ -734,31 +736,6 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
     return upper
   }
 
-  const matchProductType = (extractedText) => {
-    if (!extractedText) return ''
-    // Normalize: uppercase and replace hyphens with spaces so TWO-WHEELER and TWO WHEELER both match
-    const t = extractedText.toUpperCase().replace(/-/g, ' ')
-
-    if (/PRIVATE\s*CAR|PRIVATE\s*VEHICLE|PRIVATE\s*MOTORCAR|PKG\s*OD/.test(t)) return 'Pvt. Car'
-    if (/TWO\s*WHEEL|2\s*WHEEL|MOTOR\s*CYCLE|BIKE|SCOOTER|MOTORCYCLE/.test(t)) return 'Two Wheeler'
-    if (/GCV\s*3W|GOODS.*THREE\s*WHEEL|THREE\s*WHEEL.*GOODS|3\s*WHEEL.*GOODS|GOODS.*3\s*WHEEL/.test(t)) return 'GCV-3W'
-    if (/GCV|GOODS\s*CARR|GOODS\s*VEHICLE|LIGHT\s*GOODS|HEAVY\s*GOODS|COMMERCIAL\s*GOODS|HGV|LGV/.test(t)) return 'GCV'
-    if (/PCV\s*3W|PASS.*THREE\s*WHEEL|THREE\s*WHEEL.*PASS|AUTO\s*RICKSHAW|E\s*RICKSHAW/.test(t)) return 'PCV-3W'
-    if (/TAXI|CAB|HACKNEY/.test(t)) return 'Taxi'
-    if (/PCV|PASS.*CAR|PASSENGER\s*CAR|PASSENGER\s*VEHICLE|BUS|PASSENGER\s*CARR/.test(t)) return 'PCV'
-    if (/MIS\s*D|MISC.*DOMESTIC|MISCELLANEOUS/.test(t)) return 'Mis-D'
-    if (/HEALTH/.test(t)) return 'Health'
-    if (/LIFE/.test(t)) return 'Life'
-    if (/FIRE/.test(t)) return 'Fire'
-    if (/BURGLARY/.test(t)) return 'Burglary'
-    if (/MARINE/.test(t)) return 'Marine'
-    if (/TRAVEL/.test(t)) return 'Travel'
-    if (/GPA|PERSONAL\s*ACCIDENT/.test(t)) return 'GPA'
-    if (/GMC|GROUP\s*MED/.test(t)) return 'GMC'
-    if (/CPM|CONTRACTOR/.test(t)) return 'CPM'
-    if (/WC|WORKER.*COMP|WORKMEN/.test(t)) return 'WC'
-    return ''
-  }
 
   const normalizeAIExtractedDate = (dateStr) => {
     if (!dateStr) return '';
@@ -1259,33 +1236,45 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
   if (!isOpen) return null
 
-  return (
-    <div className='fixed inset-0 bg-black/60  z-[70] flex items-center justify-center p-2 md:p-4'>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
+  // Rendered on the page body so the app's top bar and bottom menu can't cover it on phones
+  return createPortal(
+    <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-3 md:p-6'>
+      <div className='bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 w-[720px] max-w-[90vw] max-h-[94vh] overflow-hidden flex flex-col'>
         {/* Header */}
-        <div className='bg-gradient-to-r from-blue-600 to-indigo-600 p-2 md:p-3 text-white flex-shrink-0'>
-          <div className='flex justify-between items-center gap-2'>
-            <div>
-              <h2 className='text-lg md:text-2xl font-bold'>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0f5559] via-[#14666b] to-[#1d8a84] px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgba(15,85,89,0.7)] md:px-5 md:py-4'>
+          <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-full w-1/2 text-white'>
+            <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill='currentColor' fillOpacity='0.06' />
+            <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill='currentColor' fillOpacity='0.08' />
+          </svg>
+          <div className='relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+            <div className='flex min-w-[200px] flex-1 items-center gap-2.5 md:gap-3.5'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 md:h-11 md:w-11'>
+                <svg className='h-[18px] w-[18px] md:h-6 md:w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' />
+                </svg>
+              </div>
+            <div className='min-w-0'>
+              <h2 className='truncate text-[15px] font-bold tracking-tight md:text-xl'>
                 {isEditMode ? 'Edit Insurance' : 'Add New Insurance'}
               </h2>
-              <p className='text-blue-100 text-xs md:text-sm mt-1'>
+              <p className='mt-0.5 hidden text-xs text-white/75 sm:block md:text-[13px]'>
                 {isEditMode ? 'Update vehicle insurance record' : 'Vehicle insurance record (1 year validity)'}
               </p>
             </div>
-            
-            <div className='flex items-center gap-2 shrink-0'>
+            </div>
+
+            <div className='ml-auto flex shrink-0 items-center gap-1.5 md:gap-2'>
               {/* AI Upload Quick Button */}
               {!isEditMode && (
-                <div className='relative overflow-hidden rounded-lg'>
+                <div className='relative overflow-hidden rounded-xl'>
                   <button
                     type='button'
                     disabled={isExtractingInsurance || uploadingInsuranceDoc}
-                    className='flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60 md:px-4 md:py-2 md:text-sm'
+                    className='flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14666b] shadow-sm transition hover:bg-[#e3f5ef] disabled:opacity-60 md:h-10 md:px-4 md:text-sm'
                   >
                     {isExtractingInsurance ? (
                       <>
-                        <svg className='h-4 w-4 animate-spin text-white' fill='none' viewBox='0 0 24 24'>
+                        <svg className='h-4 w-4 animate-spin' fill='none' viewBox='0 0 24 24'>
                           <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
                           <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
                         </svg>
@@ -1311,10 +1300,12 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
               )}
               
               <button
+                type='button'
                 onClick={onClose}
-                className='text-white hover:bg-white/20 rounded-lg p-1.5 md:p-2 transition cursor-pointer'
+                aria-label='Close'
+                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-white/90 ring-1 ring-white/25 transition-all duration-200 hover:bg-white/20 hover:text-white md:h-10 md:w-10'
               >
-                <svg className='w-5 h-5 md:w-6 md:h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                <svg className='h-4 w-4 md:h-5 md:w-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
                 </svg>
               </button>
@@ -1324,18 +1315,18 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
         {/* Form Content */}
         <form onSubmit={handleSubmit} className='flex flex-col flex-1 overflow-hidden'>
-          <div className='flex-1 overflow-y-auto p-3 md:p-6'>
+          <div className='min-h-0 flex-1 overflow-y-auto p-4 md:p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#9fd8cb] hover:[&::-webkit-scrollbar-thumb]:bg-[#5fa9a6]'>
             {/* Section 1: Vehicle & Policy Details */}
-            <div className='bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-indigo-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-indigo-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>1</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>1</span>
                 Vehicle & Policy Details
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* Issue Date */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Issue Date
                   </label>
                   <input
@@ -1349,14 +1340,14 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     })()}
                     onChange={handleChange}
                     tabIndex="1"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                   <p className='text-[10px] text-gray-400 mt-1'>When document was issued</p>
                 </div>
 
                 {/* Vehicle Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Vehicle Number
                   </label>
                   <div className='relative'>
@@ -1373,15 +1364,15 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                         formData.vehicleNumber && !vehicleValidation.isValid
                           ? 'border-red-500 focus:ring-red-500'
                           : formData.vehicleNumber && vehicleValidation.isValid
-                          ? 'border-green-500 focus:ring-green-500'
-                          : 'border-gray-300 focus:ring-indigo-500'
+                          ? 'border-green-500 focus:ring-[#14666b]/15'
+                          : 'border-gray-300 focus:ring-[#14666b]/15'
                       }`}
                       autoFocus
                     />
                     {/* Loading spinner */}
                     {fetchingVehicle && (
                       <div className='absolute right-3 top-2.5'>
-                        <svg className='animate-spin h-5 w-5 text-indigo-600' fill='none' viewBox='0 0 24 24'>
+                        <svg className='animate-spin h-5 w-5 text-[#14666b]' fill='none' viewBox='0 0 24 24'>
                           <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
                           <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
                         </svg>
@@ -1398,8 +1389,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
                     {/* Dropdown for multiple matches */}
                     {showVehicleDropdown && vehicleMatches.length > 0 && (
-                      <div className='absolute z-50 w-full mt-1 bg-white border border-indigo-300 rounded-lg shadow-xl max-h-60 overflow-y-auto'>
-                        <div className='p-2 bg-indigo-50 border-b border-indigo-200 text-xs font-semibold text-indigo-800 flex items-center gap-2'>
+                      <div className='absolute z-50 w-full mt-1 bg-white border border-[#9fd8cb] rounded-lg shadow-xl max-h-60 overflow-y-auto'>
+                        <div className='p-2 bg-[#eef8f5] border-b border-[#c9ede1] text-xs font-semibold text-[#0f5559] flex items-center gap-2'>
                           <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                             <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
                           </svg>
@@ -1410,11 +1401,11 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                             key={vehicle._id}
                             ref={(el) => (dropdownItemRefs.current[index] = el)}
                             onClick={() => handleVehicleSelect(vehicle)}
-                            className={`p-3 cursor-pointer border-b border-gray-100 hover:bg-indigo-50 transition ${
-                              index === selectedDropdownIndex ? 'bg-indigo-100 border-l-4 border-l-indigo-600' : ''
+                            className={`p-3 cursor-pointer border-b border-gray-100 hover:bg-[#eef8f5] transition ${
+                              index === selectedDropdownIndex ? 'bg-[#e3f5ef] border-l-4 border-l-[#14666b]' : ''
                             }`}
                           >
-                            <div className='font-mono font-bold text-indigo-700'>{vehicle.registrationNumber}</div>
+                            <div className='font-mono font-bold text-[#14666b]'>{vehicle.registrationNumber}</div>
                             <div className='text-xs text-gray-600 mt-1'>
                               Owner: {vehicle.ownerName || 'N/A'}
                             </div>
@@ -1468,7 +1459,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
                 {/* Policy Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Policy Number
                   </label>
                   <input
@@ -1482,7 +1473,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:border-transparent font-mono bg-white ${
                       policyNumberCheck?.exists
                         ? 'border-red-500 focus:ring-red-500'
-                        : 'border-gray-300 focus:ring-indigo-500'
+                        : 'border-gray-300 focus:ring-[#14666b]/15'
                     }`}
                   />
 
@@ -1528,7 +1519,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
                 {/* Policy Holder Name */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Policy Holder Name
                   </label>
                   <input
@@ -1539,13 +1530,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder='Enter policy holder name'
                     tabIndex="3"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
 
                 {/* Mobile Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Mobile Number
                   </label>
                   <input
@@ -1557,13 +1548,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     placeholder='10-digit number'
                     maxLength='10'
                     tabIndex="5"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
 
                 {/* Product Type */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Product Type
                   </label>
                   <select
@@ -1572,7 +1563,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onChange={handleChange}
                     onKeyDown={handleInputKeyDown}
                     tabIndex="6"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   >
                     <option value=''>-- Select Product --</option>
                     <option value='GCV'>GCV</option>
@@ -1603,14 +1594,14 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       value={formData.customProductType || ''}
                       onChange={handleChange}
                       placeholder='Type custom product'
-                      className='w-full mt-2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                      className='w-full mt-2 px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                     />
                   )}
                 </div>
 
                 {/* Insurance Company */}
-                <div className='md:col-span-2'>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                <div className='sm:col-span-2'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Insurance Company
                   </label>
                   <select
@@ -1619,7 +1610,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onChange={handleChange}
                     onKeyDown={handleInputKeyDown}
                     tabIndex="7"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   >
                     <option value=''>-- Select Insurance Company --</option>
                     <option value='ACKO'>Acko</option>
@@ -1655,8 +1646,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                 </div>
 
                 {/* Owner's Address */}
-                <div className='md:col-span-4'>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                <div className='sm:col-span-2'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Owner's Address
                   </label>
                   <input
@@ -1667,23 +1658,23 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder="Enter owner's address (extracted automatically from PDF)"
                     tabIndex="8"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white uppercase'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white uppercase'
                   />
                 </div>
               </div>
             </div>
 
             {/* Section 2: Validity Period */}
-            <div className='bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-purple-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>2</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>2</span>
                 Validity Period
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* Valid From */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Valid From <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -1694,7 +1685,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder='DD-MM-YYYY'
                     tabIndex="9"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                     required
                   />
                   <p className='text-xs text-gray-500 mt-1'>Type 2-digit year (24) to auto-expand to 2024</p>
@@ -1702,8 +1693,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
                 {/* Valid To (Auto-calculated) */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
-                    Valid To <span className='text-xs text-blue-500'>(Auto-calculated)</span>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
+                    Valid To <span className='text-xs text-[#14666b]'>(Auto-calculated)</span>
                   </label>
                   <input
                     type='text'
@@ -1713,14 +1704,14 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder='DD-MM-YYYY'
                     tabIndex="10"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                   <p className='text-xs text-gray-500 mt-1'>Auto-calculated: 1 year from Valid From date minus 1 day</p>
                 </div>
 
                 {/* Third Party Valid From */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Third Party Valid From
                   </label>
                   <input
@@ -1731,13 +1722,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder='DD-MM-YYYY'
                     tabIndex="11"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
 
                 {/* Third Party Valid To */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Third Party Valid To
                   </label>
                   <input
@@ -1748,22 +1739,22 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder='DD-MM-YYYY'
                     tabIndex="12"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
               </div>
             </div>
 
             {/* Section 3: Premium Breakdown */}
-            <div className='bg-gradient-to-r from-emerald-50 to-lime-50 border-2 border-emerald-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-emerald-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>3</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>3</span>
                 Premium Breakdown
               </h3>
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* OD Premium */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>OD Premium (₹)</label>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>OD Premium (₹)</label>
                   <div className='relative'>
                     <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
                     <input
@@ -1776,13 +1767,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       min='0'
                       step='any'
                       tabIndex="13"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white font-semibold'
+                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
                     />
                   </div>
                 </div>
                 {/* TP Premium */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>TP Premium (₹)</label>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>TP Premium (₹)</label>
                   <div className='relative'>
                     <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
                     <input
@@ -1795,13 +1786,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       min='0'
                       step='any'
                       tabIndex="14"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white font-semibold'
+                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
                     />
                   </div>
                 </div>
                 {/* Net Premium */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>Net Premium (₹)</label>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>Net Premium (₹)</label>
                   <div className='relative'>
                     <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
                     <input
@@ -1814,15 +1805,15 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       min='0'
                       step='any'
                       tabIndex="15"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white font-semibold'
+                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
                     />
                   </div>
                 </div>
                 {/* Gross Premium */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Gross Premium (₹)
-                    <span className='ml-1 text-xs text-emerald-600 font-normal'>Total incl. GST</span>
+                    <span className='ml-1 text-xs text-[#14666b] font-normal'>Total incl. GST</span>
                   </label>
                   <div className='relative'>
                     <span className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm'>₹</span>
@@ -1836,7 +1827,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       min='0'
                       step='any'
                       tabIndex="16"
-                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white font-semibold'
+                      className='w-full pl-7 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white font-semibold'
                     />
                   </div>
                 </div>
@@ -1844,16 +1835,16 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
             </div>
 
             {/* Section 4: Payment Information */}
-            <div className='bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-emerald-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-emerald-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>4</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>4</span>
                 Payment Information
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* Total Fee */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Total Premium (₹) <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -1865,14 +1856,14 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder=''
                     tabIndex="17"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-semibold bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] font-semibold bg-white'
                     required
                   />
                 </div>
 
                 {/* Paid */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Paid (₹) <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -1887,7 +1878,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-semibold ${
                       paidExceedsTotal
                         ? 'border-red-500 focus:ring-red-500 bg-red-50'
-                        : 'border-gray-300 focus:ring-emerald-500 focus:border-transparent bg-white'
+                        : 'border-gray-300 focus:ring-[#14666b]/15 focus:border-transparent bg-white'
                     }`}
                     required
                   />
@@ -1900,7 +1891,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
                 {/* Balance (Auto-calculated) */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Balance (₹) <span className='text-xs text-gray-500'>(Auto)</span>
                   </label>
                   <input
@@ -1908,13 +1899,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     name='balance'
                     value={formData.balance}
                     readOnly
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-emerald-50 font-semibold text-gray-700'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] bg-[#eef8f5] font-semibold text-slate-700'
                   />
                 </div>
 
                 {/* Profit */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Profit (₹)
                   </label>
                   <input
@@ -1926,7 +1917,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     onKeyDown={handleInputKeyDown}
                     placeholder='0'
                     tabIndex="19"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-semibold bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] font-semibold bg-white'
                   />
                 </div>
               </div>
@@ -1955,16 +1946,16 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
             </div>
 
             {/* Section 4: Broker/Agent Details */}
-            <div className='bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-amber-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>4</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>5</span>
                 Broker/Agent Details (Optional)
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* Broker/Agent Select */}
-                <div className='md:col-span-2'>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                <div className='sm:col-span-2'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Broker/Agent
                   </label>
                   <div className='flex items-center gap-2'>
@@ -1972,7 +1963,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       name='agentId'
                       value={formData.agentId}
                       onChange={handleChange}
-                      className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-white'
+                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                     >
                       <option value=''>-- Select Broker/Agent --</option>
                       {agents.map((agent) => (
@@ -1985,7 +1976,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       type='button'
                       onClick={() => setShowAddAgentModal(true)}
                       title='Add new broker/agent'
-                      className='flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg bg-amber-600 text-white text-xl font-bold hover:bg-amber-700 transition cursor-pointer'
+                      className='flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-[11px] bg-[#14666b] text-white text-xl font-bold hover:bg-[#0f5559] transition cursor-pointer'
                     >
                       +
                     </button>
@@ -1994,7 +1985,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     <p className='text-xs mt-1 text-gray-400'>Loading agents...</p>
                   )}
                   {!agentsLoading && agents.length === 0 && (
-                    <p className='text-xs mt-1 text-amber-600'>No agents yet. Click + to add one.</p>
+                    <p className='text-xs mt-1 text-slate-500'>No agents yet. Click + to add one.</p>
                   )}
                 </div>
               </div>
@@ -2003,10 +1994,10 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                 <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-2'>
                   Agent Commission (Optional)
                 </label>
-                <div className='grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4'>
+                <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3'>
                   {/* Agent Commission Basis */}
                   <div>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Commission Basis
                     </label>
                     <select
@@ -2014,7 +2005,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       value={formData.commissionBasis}
                       onChange={handleChange}
                       tabIndex="20"
-                      className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-white'
+                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                     >
                       <option value=''>-- Basis --</option>
                       <option value='od'>OD Premium</option>
@@ -2026,7 +2017,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
                   {/* Agent Commission Percent */}
                   <div>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Commission (%)
                     </label>
                     <input
@@ -2038,13 +2029,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       onKeyDown={handleInputKeyDown}
                       placeholder='e.g. 10'
                       tabIndex="21"
-                      className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent font-semibold bg-white'
+                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] font-semibold bg-white'
                     />
                   </div>
 
                   {/* Agent Commission (Auto-calculated) */}
                   <div>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Agent Commission (₹) <span className='text-xs text-gray-500'>(Auto)</span>
                     </label>
                     <input
@@ -2053,7 +2044,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       value={formData.commission}
                       readOnly
                       tabIndex="22"
-                      className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-amber-50 font-semibold text-gray-700'
+                      className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] bg-[#eef8f5] font-semibold text-slate-700'
                     />
                   </div>
                 </div>
@@ -2070,9 +2061,9 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
             </div>
 
             {/* Section 5: Insurance Document Upload */}
-            <div className='bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-purple-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>5</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>6</span>
                 Insurance Document
               </h3>
 
@@ -2091,12 +2082,12 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     className={`flex flex-col items-center justify-center w-full h-32 md:h-40 border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ${
                       uploadingInsuranceDoc
                         ? 'border-gray-300 bg-gray-50 cursor-not-allowed'
-                        : 'border-purple-300 bg-white hover:bg-purple-50 hover:border-purple-400'
+                        : 'border-[#9fd8cb] bg-white hover:bg-[#eef8f5] hover:border-[#5fa9a6]'
                     }`}
                   >
                     {uploadingInsuranceDoc ? (
                       <div className='flex flex-col items-center'>
-                        <svg className='animate-spin h-8 w-8 text-purple-600 mb-2' fill='none' viewBox='0 0 24 24'>
+                        <svg className='animate-spin h-8 w-8 text-[#14666b] mb-2' fill='none' viewBox='0 0 24 24'>
                           <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
                           <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
                         </svg>
@@ -2104,12 +2095,12 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       </div>
                     ) : (
                       <>
-                        <svg className='w-10 h-10 md:w-12 md:h-12 text-purple-400 mb-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-10 h-10 md:w-12 md:h-12 text-[#5fa9a6] mb-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12' />
                         </svg>
                         <p className='text-xs md:text-sm text-gray-600 font-semibold mb-1'>Manual Upload</p>
                         <p className='text-[10px] md:text-xs text-gray-500'>Image or PDF — no auto-fill</p>
-                        <p className='text-[10px] text-purple-600 font-semibold mt-1'>Max 12MB</p>
+                        <p className='text-[10px] text-[#14666b] font-semibold mt-1'>Max 12MB</p>
                       </>
                     )}
                   </label>
@@ -2117,7 +2108,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
               ) : (
                 <div className='relative'>
                   {insuranceDocPreview.startsWith('data:application/pdf') || insuranceDocPreview.includes('.pdf') ? (
-                    <div className='w-full h-32 md:h-40 flex flex-col items-center justify-center bg-white rounded-lg border-2 border-purple-300'>
+                    <div className='w-full h-32 md:h-40 flex flex-col items-center justify-center bg-white rounded-lg border-2 border-[#9fd8cb]'>
                       <svg className='w-12 h-12 md:w-16 md:h-16 text-red-500 mb-2' fill='currentColor' viewBox='0 0 20 20'>
                         <path fillRule='evenodd' d='M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z' clipRule='evenodd' />
                       </svg>
@@ -2126,7 +2117,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                         href={insuranceDocPreview}
                         target='_blank'
                         rel='noopener noreferrer'
-                        className='text-xs text-blue-600 hover:underline mt-1'
+                        className='text-xs text-[#14666b] hover:underline mt-1'
                       >
                         View PDF
                       </a>
@@ -2135,7 +2126,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     <img
                       src={insuranceDocPreview}
                       alt='Insurance Document Preview'
-                      className='w-full h-32 md:h-40 object-contain bg-white rounded-lg border-2 border-purple-300'
+                      className='w-full h-32 md:h-40 object-contain bg-white rounded-lg border-2 border-[#9fd8cb]'
                     />
                   )}
                   <button
@@ -2160,7 +2151,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                       id='createRC'
                       checked={createRC}
                       onChange={(e) => setCreateRC(e.target.checked)}
-                      className='mt-0.5 w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer'
+                      className='mt-0.5 w-4 h-4 rounded border-gray-300 text-[#14666b] focus:ring-[#14666b]/15 cursor-pointer'
                     />
                     <label htmlFor='createRC' className='cursor-pointer'>
                       <p className='text-sm font-semibold text-gray-800'>Create RC (Vehicle Registration) record</p>
@@ -2168,16 +2159,16 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                     </label>
                   </div>
 
-                  <div className='flex items-start gap-3 p-3 bg-white rounded-lg border border-emerald-300 bg-emerald-50/30'>
+                  <div className='flex items-start gap-3 p-3 bg-white rounded-xl border border-[#c9ede1] bg-[#eef8f5]'>
                     <input
                       type='checkbox'
                       id='autoSendPolicyPdf'
                       checked={autoSendPolicyPdf}
                       onChange={(e) => setAutoSendPolicyPdf(e.target.checked)}
-                      className='mt-0.5 w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer'
+                      className='mt-0.5 w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-[#14666b]/15 cursor-pointer'
                     />
                     <label htmlFor='autoSendPolicyPdf' className='cursor-pointer'>
-                      <p className='text-sm font-semibold text-emerald-900 flex items-center gap-1.5'>
+                      <p className='text-sm font-semibold text-[#0f5559] flex items-center gap-1.5'>
                         <span>📱 Send WhatsApp Policy & PDF Document to Client</span>
                       </p>
                       <p className='text-xs text-gray-600'>Sends 1-time policy details and attached PDF to client's WhatsApp number. Keeps record in DB so repeat messages are blocked.</p>
@@ -2189,16 +2180,16 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
           </div>
 
           {/* Footer Actions */}
-          <div className='border-t border-gray-200 p-3 md:p-4 bg-gray-50 flex flex-col md:flex-row justify-between items-center gap-3 flex-shrink-0'>
-            <div className='text-xs md:text-sm text-gray-600'>
-              <kbd className='px-2 py-1 bg-gray-200 rounded text-xs font-mono'>Ctrl+Enter</kbd> to submit quickly
+          <div className='flex shrink-0 flex-col items-center justify-between gap-3 border-t border-slate-200/80 bg-white px-4 py-3 shadow-[0_-8px_20px_-16px_rgba(15,23,42,0.35)] md:flex-row md:px-5'>
+            <div className='hidden text-xs text-slate-500 sm:block'>
+              <kbd className='rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600'>Ctrl+Enter</kbd> to submit quickly
             </div>
 
-            <div className='flex gap-2 md:gap-3 w-full md:w-auto'>
+            <div className='flex w-full gap-2 md:w-auto md:gap-3'>
               <button
                 type='button'
                 onClick={onClose}
-                className='flex-1 md:flex-none px-4 md:px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-semibold transition cursor-pointer'
+                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 md:h-11 md:flex-none md:px-5 md:text-sm'
               >
                 Cancel
               </button>
@@ -2206,7 +2197,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
               <button
                 type='submit'
                 disabled={isSubmitting}
-                className='flex-1 md:flex-none px-6 md:px-8 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:shadow-lg font-semibold transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#14666b] px-5 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition hover:-translate-y-px hover:bg-[#0f5559] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14666b]/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 md:h-11 md:flex-none md:px-6 md:text-sm'
               >
                 {isSubmitting ? (
                   <>
@@ -2239,7 +2230,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
           }}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

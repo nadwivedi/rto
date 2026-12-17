@@ -591,29 +591,40 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
         title='PUC Document Preview'
       />
 
-      <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-2 md:p-4'>
-        <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
+      <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-3 md:p-6'>
+        <div className='bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 w-[720px] max-w-[90vw] max-h-[94vh] overflow-hidden flex flex-col'>
         {/* Header */}
-        <div className='bg-gradient-to-r from-green-600 to-emerald-600 p-2 md:p-3 text-white flex-shrink-0'>
-          <div className='flex items-center justify-between gap-3'>
-            <div>
-              <h2 className='text-lg md:text-2xl font-bold'>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0f5559] via-[#14666b] to-[#1d8a84] px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgba(15,85,89,0.7)] md:px-5 md:py-4'>
+          <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-full w-1/2 text-white'>
+            <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill='currentColor' fillOpacity='0.06' />
+            <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill='currentColor' fillOpacity='0.08' />
+          </svg>
+          <div className='relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+            <div className='flex min-w-[200px] flex-1 items-center gap-2.5 md:gap-3.5'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 md:h-11 md:w-11'>
+                <svg className='h-[18px] w-[18px] md:h-6 md:w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 19c7 0 14-5 14-14-9 0-14 6-14 14zm0 0l7-7' />
+                </svg>
+              </div>
+            <div className='min-w-0'>
+              <h2 className='truncate text-[15px] font-bold tracking-tight md:text-xl'>
                 Add New PUC Certificate
               </h2>
-              <p className='text-green-100 text-xs md:text-sm mt-1'>
+              <p className='mt-0.5 hidden text-xs text-white/75 sm:block md:text-[13px]'>
                 Add Pollution Under Control certificate record
               </p>
             </div>
-            <div className='flex shrink-0 items-center gap-2'>
-              <div className='relative overflow-hidden rounded-lg'>
+            </div>
+            <div className='ml-auto flex shrink-0 items-center gap-1.5 md:gap-2'>
+              <div className='relative overflow-hidden rounded-xl'>
                 <button
                   type='button'
                   disabled={isExtractingPuc}
-                  className='flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60 md:px-4 md:py-2 md:text-sm'
+                  className='flex max-w-full items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14666b] shadow-sm transition hover:bg-[#e3f5ef] disabled:opacity-60 md:h-10 md:px-4 md:text-sm'
                 >
                   {isExtractingPuc ? (
                     <>
-                      <svg className='h-4 w-4 animate-spin text-white' fill='none' viewBox='0 0 24 24'>
+                      <svg className='h-4 w-4 animate-spin' fill='none' viewBox='0 0 24 24'>
                         <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
                         <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
                       </svg>
@@ -637,10 +648,12 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                 />
               </div>
               <button
+                type='button'
                 onClick={onClose}
-                className='text-white hover:bg-white/20 rounded-lg p-1.5 md:p-2 transition cursor-pointer'
+                aria-label='Close'
+                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-white/90 ring-1 ring-white/25 transition-all duration-200 hover:bg-white/20 hover:text-white md:h-10 md:w-10'
               >
-                <svg className='w-5 h-5 md:w-6 md:h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                <svg className='h-4 w-4 md:h-5 md:w-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
                 </svg>
               </button>
@@ -650,18 +663,18 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
 
         {/* Form Content */}
           <form onSubmit={handleSubmit} className='flex flex-col flex-1 overflow-hidden'>
-            <div className='flex-1 overflow-y-auto p-3 md:p-6'>
+            <div className='min-h-0 flex-1 overflow-y-auto p-4 md:p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#9fd8cb] hover:[&::-webkit-scrollbar-thumb]:bg-[#5fa9a6]'>
             {/* Section 1: Vehicle Details */}
-            <div className='bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-emerald-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-emerald-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>1</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>1</span>
                 Vehicle Details
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* Date of Work */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Date of Work
                   </label>
                   <input
@@ -677,12 +690,12 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                         e.target.form.querySelector('input[name="vehicleNumber"]')?.focus()
                       }
                     }}
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
                 {/* Vehicle Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Vehicle Number <span className='text-red-500'>*</span>
                   </label>
                   <div className='relative'>
@@ -697,8 +710,8 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                         formData.vehicleNumber && !vehicleValidation.isValid
                           ? 'border-red-500 focus:ring-red-500'
                           : formData.vehicleNumber && vehicleValidation.isValid
-                          ? 'border-green-500 focus:ring-green-500'
-                          : 'border-gray-300 focus:ring-emerald-500'
+                          ? 'border-green-500 focus:ring-[#14666b]/15'
+                          : 'border-gray-300 focus:ring-[#14666b]/15'
                       }`}
                       required
                       autoFocus
@@ -711,7 +724,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                     />
                     {fetchingVehicle && (
                       <div className='absolute right-3 top-2.5'>
-                        <svg className='animate-spin h-5 w-5 text-emerald-500' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'>
+                        <svg className='animate-spin h-5 w-5 text-[#14666b]' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'>
                           <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
                           <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
                         </svg>
@@ -727,7 +740,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
 
                     {/* Dropdown for multiple vehicle matches */}
                     {showVehicleDropdown && vehicleMatches.length > 0 && (
-                      <div className='absolute z-50 w-full mt-1 bg-white border border-emerald-300 rounded-lg shadow-lg max-h-60 overflow-y-auto'>
+                      <div className='absolute z-50 w-full mt-1 bg-white border border-[#9fd8cb] rounded-lg shadow-lg max-h-60 overflow-y-auto'>
                         {vehicleMatches.map((vehicle, index) => (
                           <div
                             key={vehicle._id}
@@ -735,8 +748,8 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                             onClick={() => handleVehicleSelect(vehicle)}
                             className={`px-4 py-3 cursor-pointer transition-colors ${
                               index === selectedDropdownIndex
-                                ? 'bg-emerald-100 border-l-4 border-emerald-500'
-                                : 'hover:bg-emerald-50 border-l-4 border-transparent'
+                                ? 'bg-[#e3f5ef] border-l-4 border-[#14666b]'
+                                : 'hover:bg-[#eef8f5] border-l-4 border-transparent'
                             }`}
                           >
                             <div className='flex items-center justify-between'>
@@ -745,7 +758,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                                 <p className='text-sm text-gray-600'>{vehicle.ownerName}</p>
                               </div>
                               {index === selectedDropdownIndex && (
-                                <svg className='w-5 h-5 text-emerald-500' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <svg className='w-5 h-5 text-[#14666b]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5l7 7-7 7' />
                                 </svg>
                               )}
@@ -771,7 +784,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
 
                 {/* Owner Name */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Owner Name
                   </label>
                   <input
@@ -786,13 +799,13 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       }
                     }}
                     placeholder='Enter owner name'
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
 
                 {/* Mobile Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Mobile Number
                   </label>
                   <input
@@ -808,13 +821,13 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                     }}
                     placeholder='10-digit number'
                     maxLength='10'
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
 
                 {/* Vehicle Model */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Vehicle Model
                   </label>
                   <input
@@ -829,23 +842,23 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       }
                     }}
                     placeholder='e.g. Swift, Innova'
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
               </div>
             </div>
 
             {/* Section 2: Validity Period */}
-            <div className='bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-indigo-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-indigo-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>2</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>2</span>
                 Validity Period
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* Valid From */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Valid From <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -861,14 +874,14 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       }
                     }}
                     placeholder='DD-MM-YYYY (e.g., 24-01-2025)'
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                     required
                   />
                 </div>
 
                 {/* Valid To */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Valid To
                   </label>
                   <input
@@ -884,23 +897,23 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       }
                     }}
                     placeholder='DD-MM-YYYY (e.g., 23-07-2025)'
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] bg-white'
                   />
                 </div>
               </div>
             </div>
 
             {/* Section 3: Payment Information */}
-            <div className='bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-purple-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>3</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>3</span>
                 Payment Information
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3'>
                 {/* Total Fee */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Total Fee (₹) <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -916,14 +929,14 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       }
                     }}
                     placeholder=''
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent font-semibold bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] font-semibold bg-white'
                     required
                   />
                 </div>
 
                 {/* Paid Amount */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Paid (₹) <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -942,7 +955,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-semibold ${
                       paidExceedsTotal
                         ? 'border-red-500 focus:ring-red-500 bg-red-50'
-                        : 'border-gray-300 focus:ring-purple-500 focus:border-transparent bg-white'
+                        : 'border-gray-300 focus:ring-[#14666b]/15 focus:border-transparent bg-white'
                     }`}
                     required
                   />
@@ -955,7 +968,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
 
                 {/* Balance (Auto-calculated) */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Balance (₹) <span className='text-xs text-gray-500'>(Auto)</span>
                   </label>
                   <input
@@ -963,7 +976,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                     name='balance'
                     value={formData.balance}
                     readOnly
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-purple-50 font-semibold text-gray-700'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] bg-[#eef8f5] font-semibold text-gray-700'
                   />
                 </div>
               </div>
@@ -992,9 +1005,9 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
             </div>
 
             {/* Document Upload */}
-            <div className='mt-4 bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-xl p-3 md:p-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <svg className='w-5 h-5 text-emerald-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <div className='mt-5 rounded-xl border border-slate-200 bg-slate-50/50 p-4'>
+              <h3 className='mb-2 flex items-center gap-2 text-sm font-bold text-slate-800 md:text-base'>
+                <svg className='w-5 h-5 text-[#14666b]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12' />
                 </svg>
                 Document Upload
@@ -1013,7 +1026,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                 <button
                   type='button'
                   onClick={() => pucManualInputRef.current?.click()}
-                  className='flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-sm font-bold border-2 border-dashed border-emerald-300 hover:bg-emerald-100 transition-all duration-200'
+                  className='flex items-center gap-2 px-4 py-2 rounded-lg bg-[#eef8f5] text-[#14666b] text-sm font-bold border-2 border-dashed border-[#9fd8cb] hover:bg-[#e3f5ef] transition-all duration-200'
                 >
                   <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12' />
@@ -1033,7 +1046,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       <button
                         type='button'
                         onClick={() => setShowDocumentPreview(true)}
-                        className='overflow-hidden rounded-lg border-2 border-emerald-200 bg-white shadow-sm transition hover:shadow-md'
+                        className='overflow-hidden rounded-lg border-2 border-[#c9ede1] bg-white shadow-sm transition hover:shadow-md'
                       >
                         <img
                           src={pucDocumentBase64}
@@ -1043,10 +1056,10 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       </button>
                     )}
                     <div>
-                      <p className='text-xs font-semibold uppercase tracking-wide text-emerald-600'>
+                      <p className='text-xs font-semibold uppercase tracking-wide text-[#14666b]'>
                         {pucDocumentBase64.startsWith('data:application/pdf') ? 'Uploaded PDF' : 'Uploaded Image'}
                       </p>
-                      <p className='mt-1 text-sm font-bold text-emerald-900'>
+                      <p className='mt-1 text-sm font-bold text-[#0f5559]'>
                         {pucDocumentName || (pucDocumentBase64.startsWith('data:application/pdf') ? 'PUC Document PDF' : 'PUC Document Image')}
                       </p>
                     </div>
@@ -1056,7 +1069,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                     <button
                       type='button'
                       onClick={() => pucManualInputRef.current?.click()}
-                      className='px-4 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-sm font-bold border-2 border-dashed border-emerald-300 hover:bg-emerald-100 transition-all duration-200'
+                      className='px-4 py-2 rounded-lg bg-[#eef8f5] text-[#14666b] text-sm font-bold border-2 border-dashed border-[#9fd8cb] hover:bg-[#e3f5ef] transition-all duration-200'
                     >
                       Replace
                     </button>
@@ -1069,7 +1082,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                         }
                         setShowDocumentPreview(true)
                       }}
-                      className='px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition-all duration-200'
+                      className='px-4 py-2 rounded-lg bg-[#14666b] text-white text-sm font-bold hover:bg-[#14666b] transition-all duration-200'
                     >
                       View
                     </button>
@@ -1089,22 +1102,22 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
             </div>
 
             {/* Additional Details (Collapsible) */}
-            <div className='mt-4 pt-4 border-t border-rose-200'>
+            <div className='mt-5 border-t border-slate-100 pt-5'>
             <button
               type='button'
               onClick={() => setShowAdditionalDetails(!showAdditionalDetails)}
-              className='w-full flex items-center justify-between p-3 bg-gradient-to-r from-rose-50 via-pink-50 to-fuchsia-50 hover:from-rose-100 hover:via-pink-100 hover:to-fuchsia-100 rounded-lg transition group border border-rose-200 shadow-sm'
+              className='group flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-[#c9ede1] hover:bg-[#f7fcfb]'
             >
-              <span className='text-sm md:text-base font-bold text-rose-800 group-hover:text-rose-700 transition-colors flex items-center gap-2'>
-                <svg className='w-4 h-4 text-rose-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+              <span className='text-sm md:text-base font-bold text-slate-800 transition-colors flex items-center gap-2'>
+                <svg className='w-4 h-4 text-[#14666b]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' />
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' />
                 </svg>
-                Additional Detail <span className='text-[10px] md:text-xs font-normal text-rose-600'>(Manage Expense & Payment Details)</span>
+                Additional Detail <span className='text-[10px] md:text-xs font-normal text-slate-500'>(Manage Expense & Payment Details)</span>
               </span>
               <div className='flex items-center gap-2'>
-                <span className='text-[10px] text-rose-600 font-semibold bg-rose-100 px-2 py-0.5 rounded-full'>{showAdditionalDetails ? 'Hide' : 'Show'}</span>
-                <svg className={'w-5 h-5 text-rose-600 transition-transform duration-200 ' + (showAdditionalDetails ? 'rotate-180' : '')} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                <span className='text-[10px] text-[#14666b] font-semibold bg-[#e3f5ef] px-2 py-0.5 rounded-full'>{showAdditionalDetails ? 'Hide' : 'Show'}</span>
+                <svg className={'w-5 h-5 text-[#14666b] transition-transform duration-200 ' + (showAdditionalDetails ? 'rotate-180' : '')} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 9l-7 7-7-7' />
                 </svg>
               </div>
@@ -1113,16 +1126,16 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
               {showAdditionalDetails && (
                 <div className='mt-4 space-y-4'>
                   {/* Expense Breakdown Section */}
-                  <div className='bg-gradient-to-r from-orange-50 to-amber-50 border-2 border-orange-200 rounded-xl p-3 md:p-6'>
+                  <div className='rounded-xl border border-slate-200 bg-white p-4'>
                     <div className='flex flex-col items-start md:flex-row md:justify-between md:items-center gap-3 mb-4'>
-                      <h3 className='text-base md:text-lg font-bold text-gray-800 flex items-center gap-2'>
-                        <span className='bg-orange-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>5</span>
+                      <h3 className='flex items-center gap-3 text-sm font-bold text-slate-800 md:text-base'>
+                        <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>5</span>
                         Expense Breakdown
                       </h3>
                       <button
                         type='button'
                         onClick={addExpenseItem}
-                        className='self-end md:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition font-semibold'
+                        className='self-end md:self-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#e3f5ef] px-3.5 text-xs font-semibold text-[#14666b] ring-1 ring-[#c9ede1] transition hover:bg-[#c9ede1] md:text-sm'
                       >
                         <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />
@@ -1137,12 +1150,12 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                       <div className='space-y-3'>
                         {expenseItems.map((item, index) => (
                           <div key={index} className='grid grid-cols-1 md:grid-cols-12 gap-3 items-center'>
-                            <div className='md:col-span-2'>
+                            <div className='md:col-span-3'>
                               <input
                                 type='date'
                                 value={item.date}
                                 onChange={(e) => handleExpenseBreakupChange(index, 'date', e.target.value)}
-                                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm font-semibold'
+                                className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm font-semibold'
                               />
                             </div>
                             <div className='md:col-span-3'>
@@ -1151,7 +1164,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                                 placeholder='Expense name (e.g. Commission)'
                                 value={item.name}
                                 onChange={(e) => handleExpenseBreakupChange(index, 'name', e.target.value)}
-                                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm font-semibold'
+                                className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm font-semibold'
                               />
                             </div>
                             <div className='md:col-span-2'>
@@ -1164,7 +1177,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                                   onChange={(e) => handleExpenseBreakupChange(index, 'amount', e.target.value)}
                                   min='0'
                                   step='1'
-                                  className='w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm font-semibold'
+                                  className='w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm font-semibold'
                                 />
                               </div>
                             </div>
@@ -1174,14 +1187,14 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                                 placeholder='Notes (optional)'
                                 value={item.remark || ''}
                                 onChange={(e) => handleExpenseBreakupChange(index, 'remark', e.target.value)}
-                                className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm'
+                                className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm'
                               />
                             </div>
-                            <div className='md:col-span-2 flex items-center justify-end'>
+                            <div className='md:col-span-1 flex items-center justify-end'>
                               <button
                                 type='button'
                                 onClick={() => removeExpenseItem(index)}
-                                className='p-2 text-orange-500 hover:bg-orange-100 rounded-full transition'
+                                className='p-2 text-red-500 hover:bg-red-50 rounded-full transition'
                                 title='Remove expense'
                               >
                                 <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
@@ -1191,9 +1204,9 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                             </div>
                           </div>
                         ))}
-                        <div className='flex justify-between items-center bg-orange-100 rounded-lg px-4 py-2.5 border border-orange-300'>
-                          <span className='text-sm font-bold text-orange-900'>Total Expense</span>
-                          <span className='text-lg font-black text-orange-800'>
+                        <div className='flex justify-between items-center bg-slate-50 rounded-xl px-4 py-2.5 border border-slate-200'>
+                          <span className='text-sm font-bold text-slate-700'>Total Expense</span>
+                          <span className='text-lg font-black text-[#0f5559]'>
                             ₹{expenseItems.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0).toLocaleString('en-IN')}
                           </span>
                         </div>
@@ -1202,13 +1215,13 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                   </div>
 
                   {/* Payment Received Breakdown Section */}
-                  <div className='bg-gradient-to-r from-cyan-50 to-teal-50 border border-cyan-200 rounded-lg p-3 md:p-4'>
+                  <div className='rounded-xl border border-slate-200 bg-white p-4'>
                     <div className='flex justify-between items-center mb-3'>
                       <h4 className='text-sm md:text-base font-bold text-gray-800'>Payment Received Breakdown (Optional)</h4>
                       <button
                         type='button'
                         onClick={addPaymentReceivedItem}
-                        className='px-3 py-1.5 text-xs md:text-sm bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition font-semibold flex items-center gap-1'
+                        className='flex h-9 items-center gap-1 rounded-xl bg-[#e3f5ef] px-3.5 text-xs font-semibold text-[#14666b] ring-1 ring-[#c9ede1] transition hover:bg-[#c9ede1] md:text-sm'
                       >
                         <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />
@@ -1218,19 +1231,19 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                     </div>
 
                     {paymentReceived.length === 0 ? (
-                      <div className='bg-cyan-50 border-2 border-dashed border-cyan-300 rounded-lg p-4 text-center'>
-                        <p className='text-sm text-cyan-700 font-semibold'>No payments recorded yet. Click "Add Payment" to add payment received details.</p>
+                      <div className='rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4 text-center'>
+                        <p className='text-sm font-medium text-slate-500'>No payments recorded yet. Click "Add Payment" to add payment received details.</p>
                       </div>
                     ) : (
                       <div className='space-y-2'>
                         {paymentReceived.map((item, index) => (
-                          <div key={index} className='grid grid-cols-1 md:grid-cols-12 gap-2 bg-white p-2 rounded-lg border border-cyan-200'>
-                            <div className='md:col-span-2'>
+                          <div key={index} className='grid grid-cols-1 md:grid-cols-12 gap-2 bg-white p-2 rounded-lg border border-[#c9ede1]'>
+                            <div className='md:col-span-3'>
                               <input
                                 type='date'
                                 value={item.date}
                                 onChange={(e) => handlePaymentReceivedChange(index, 'date', e.target.value)}
-                                className='w-full px-3 py-2 border border-cyan-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm font-semibold'
+                                className='w-full px-3 py-2 border border-[#9fd8cb] rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm font-semibold'
                               />
                             </div>
                             <div className='md:col-span-2'>
@@ -1242,7 +1255,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                                   value={item.amount}
                                   onChange={(e) => handlePaymentReceivedChange(index, 'amount', e.target.value)}
                                   min='0'
-                                  className='w-full pl-8 pr-3 py-2 border border-cyan-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm font-semibold'
+                                  className='w-full pl-8 pr-3 py-2 border border-[#9fd8cb] rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm font-semibold'
                                 />
                               </div>
                             </div>
@@ -1250,7 +1263,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                               <select
                                 value={item.paymentMode}
                                 onChange={(e) => handlePaymentReceivedChange(index, 'paymentMode', e.target.value)}
-                                className='w-full px-3 py-2 border border-cyan-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm font-semibold bg-white'
+                                className='w-full px-3 py-2 border border-[#9fd8cb] rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm font-semibold bg-white'
                               >
                                 <option value='Cash'>Cash</option>
                                 <option value='Bank'>Bank</option>
@@ -1261,7 +1274,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                               <select
                                 value={item.receivedBy}
                                 onChange={(e) => handlePaymentReceivedChange(index, 'receivedBy', e.target.value)}
-                                className='w-full px-3 py-2 border border-cyan-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm font-semibold bg-white'
+                                className='w-full px-3 py-2 border border-[#9fd8cb] rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm font-semibold bg-white'
                               >
                                 <option value='' disabled>Payment Received By</option>
                                 {employees?.filter(e => e.isActive !== false).map(emp => (
@@ -1275,10 +1288,10 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                                 placeholder='Notes (optional)'
                                 value={item.remark || ''}
                                 onChange={(e) => handlePaymentReceivedChange(index, 'remark', e.target.value)}
-                                className='w-full px-3 py-2 border border-cyan-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm'
+                                className='w-full px-3 py-2 border border-[#9fd8cb] rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] text-sm'
                               />
                             </div>
-                            <div className='md:col-span-2 flex items-center justify-center'>
+                            <div className='md:col-span-1 flex items-center justify-center'>
                               <button
                                 type='button'
                                 onClick={() => removePaymentReceivedItem(index)}
@@ -1293,9 +1306,9 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                           </div>
                         ))}
                         <div className='flex flex-col items-end w-full'>
-                          <div className='flex justify-end items-center bg-cyan-100 p-2 rounded-lg border border-cyan-300 w-full md:w-auto'>
+                          <div className='flex justify-end items-center bg-[#e3f5ef] p-2 rounded-lg border border-[#9fd8cb] w-full md:w-auto'>
                             <span className='text-sm font-bold text-gray-800'>Total Received: </span>
-                            <span className='text-sm font-bold text-teal-700 ml-2'>
+                            <span className='text-sm font-bold text-[#14666b] ml-2'>
                               ₹{paymentReceived.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0).toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -1313,16 +1326,16 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
             </div>
             </div>
 
-            <div className='border-t border-gray-200 p-3 md:p-4 bg-gray-50 flex flex-col md:flex-row justify-between items-center gap-3 flex-shrink-0'>
-              <div className='text-xs md:text-sm text-gray-600'>
-                <kbd className='px-2 py-1 bg-gray-200 rounded text-xs font-mono'>Ctrl+Enter</kbd> to submit quickly
+            <div className='flex shrink-0 flex-col items-center justify-between gap-3 border-t border-slate-200/80 bg-white px-4 py-3 shadow-[0_-8px_20px_-16px_rgba(15,23,42,0.35)] md:flex-row md:px-5'>
+              <div className='hidden text-xs text-slate-500 sm:block'>
+                <kbd className='rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600'>Ctrl+Enter</kbd> to submit quickly
               </div>
 
-              <div className='flex gap-2 md:gap-3 w-full md:w-auto'>
+              <div className='flex w-full gap-2 md:w-auto md:gap-3'>
                 <button
                   type='button'
                   onClick={onClose}
-                  className='flex-1 md:flex-none px-4 md:px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-semibold transition cursor-pointer'
+                  className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 md:h-11 md:flex-none md:px-5 md:text-sm'
                 >
                   Cancel
                 </button>
@@ -1330,7 +1343,7 @@ const AddPucModal = ({ isOpen, onClose, onSubmit, prefilledVehicleNumber = '', p
                 <button
                   type='submit'
                   disabled={isSubmitting}
-                  className='flex-1 md:flex-none px-6 md:px-8 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:shadow-lg font-semibold transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                  className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#14666b] px-5 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition hover:-translate-y-px hover:bg-[#0f5559] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14666b]/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 md:h-11 md:flex-none md:px-6 md:text-sm'
                 >
                   {isSubmitting ? (
                     <>

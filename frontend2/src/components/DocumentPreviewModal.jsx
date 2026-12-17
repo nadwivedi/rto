@@ -16,7 +16,7 @@ const DocumentPreviewModal = ({ isOpen, onClose, docField, title }) => {
 
   return (
     <div className='fixed inset-0 bg-black/60 z-[80] flex items-center justify-center p-2 md:p-4' onClick={onClose}>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-3xl w-full max-h-[95vh] overflow-hidden flex flex-col' onClick={(e) => e.stopPropagation()}>
+      <div className='popup-surface bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-3xl w-full max-h-[95vh] overflow-hidden flex flex-col' onClick={(e) => e.stopPropagation()}>
         <div className='bg-gradient-to-r from-sky-600 to-blue-600 p-3 md:p-4 text-white flex-shrink-0 flex justify-between items-center'>
           <h2 className='text-lg md:text-xl font-bold'>{title || 'Document Preview'}</h2>
           <button onClick={onClose} className='text-white hover:bg-white/20 rounded-lg p-1.5 md:p-2 transition cursor-pointer'>

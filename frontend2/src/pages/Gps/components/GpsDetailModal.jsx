@@ -88,7 +88,7 @@ const GpsDetailModal = ({ isOpen, onClose, gps }) => {
 
   return (
     <div className='fixed inset-0 bg-black/70 z-[70] flex items-center justify-center p-2 md:p-4'>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl w-full md:w-[90%] lg:w-[85%] xl:w-[80%] max-h-[95vh] overflow-hidden flex flex-col'>
+      <div className='popup-surface bg-white rounded-xl md:rounded-2xl shadow-2xl w-full md:w-[90%] lg:w-[85%] xl:w-[80%] max-h-[95vh] overflow-hidden flex flex-col'>
         <div className='bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 p-3 md:p-4 text-white shadow-lg'>
           <div className='flex justify-between items-center gap-2'>
             <div className='flex items-center gap-3'>

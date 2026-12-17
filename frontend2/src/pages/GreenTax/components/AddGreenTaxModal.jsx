@@ -3,8 +3,20 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import { handleDateBlur, handleSmartDateInput } from '../../../utils/dateFormatter'
 import { PERIOD_INVALID, amountInput, normalizeTypedDate, parseDMY, periodEnd, periodLabel } from '../../../utils/taxPeriod'
-import { SectionTitle } from '../../../components/FormSection'
-import { formInputCls as inputCls, formLabelCls as labelCls } from '../../../utils/formStyles'
+
+// Teal compact popup look (same as Add Fitness): field styles and numbered section heading
+const labelCls = 'block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'
+const inputCls = (_ring, error = false) =>
+  `w-full px-3.5 py-2.5 border rounded-[11px] text-sm md:text-base text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-4 ${error ? 'border-red-400 bg-red-50 focus:ring-red-500/10 focus:border-red-500' : 'border-slate-200 focus:ring-[#14666b]/10 focus:border-[#14666b]'}`
+const SectionTitle = ({ n, children, right }) => (
+  <div className='-mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5'>
+    <h3 className='flex items-center gap-3 text-sm font-bold text-slate-800 md:text-[17px]'>
+      <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-sm font-bold text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>{n}</span>
+      {children}
+    </h3>
+    {right}
+  </div>
+)
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -265,33 +277,41 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
     : (docUrl && !/\.pdf($|\?)/i.test(docUrl) ? docUrl : null)
 
   return (
-    <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-2 md:p-4'>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-4xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
+    <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-3 md:p-6'>
+      <div className='bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 w-[720px] max-w-[90vw] max-h-[94vh] overflow-hidden flex flex-col'>
         {/* Header */}
-        <div className='bg-gradient-to-r from-blue-600 to-indigo-600 p-2 md:p-3 text-white flex-shrink-0'>
-          <div className='flex items-center justify-between gap-3'>
-            <div className='flex items-center gap-3'>
-              <span className='hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-xl ring-1 ring-white/30 sm:flex'>🌿</span>
-              <div>
-                <h2 className='text-lg md:text-2xl font-bold'>{isEditMode ? 'Edit Green Tax' : 'Add New Green Tax'}</h2>
-                <p className='text-blue-100 text-xs md:text-sm mt-1'>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0f5559] via-[#14666b] to-[#1d8a84] px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgba(15,85,89,0.7)] md:px-5 md:py-4'>
+          <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-full w-1/2 text-white'>
+            <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill='currentColor' fillOpacity='0.06' />
+            <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill='currentColor' fillOpacity='0.08' />
+          </svg>
+          <div className='relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+            <div className='flex min-w-[200px] flex-1 items-center gap-2.5 md:gap-3.5'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 md:h-11 md:w-11'>
+                <svg className='h-[18px] w-[18px] md:h-6 md:w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 19c7 0 14-5 14-14-9 0-14 6-14 14zm0 0l7-7' />
+                </svg>
+              </div>
+              <div className='min-w-0'>
+                <h2 className='truncate text-[15px] font-bold tracking-tight md:text-xl'>{isEditMode ? 'Edit Green Tax' : 'Add New Green Tax'}</h2>
+                <p className='mt-0.5 hidden text-xs text-white/75 sm:block md:text-[13px]'>
                   {isEditMode ? 'Update the green tax record.' : 'Enter the vehicle, tax period and payment details.'}
                 </p>
               </div>
             </div>
-            <button type='button' onClick={onClose} className='text-white hover:bg-white/20 rounded-lg p-1.5 md:p-2 transition cursor-pointer' aria-label='Close'>
-              <svg className='w-5 h-5 md:w-6 md:h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <button type='button' onClick={onClose} aria-label='Close' className='ml-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-white/90 ring-1 ring-white/25 transition-all duration-200 hover:bg-white/20 hover:text-white md:h-10 md:w-10'>
+              <svg className='h-4 w-4 md:h-5 md:w-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                 <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
               </svg>
             </button>
           </div>
         </div>
 
-        <form ref={formRef} onSubmit={handleSubmit} className='flex flex-col flex-1 overflow-hidden'>
-          <div className='flex-1 overflow-y-auto p-3 md:p-6'>
+        <form ref={formRef} onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+          <div className='min-h-0 flex-1 overflow-y-auto p-4 md:p-5 space-y-4 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#9fd8cb] hover:[&::-webkit-scrollbar-thumb]:bg-[#5fa9a6]'>
             {/* Section 1: Vehicle & owner */}
-            <div className='bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-indigo-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <SectionTitle n='1' color='bg-indigo-600'>Vehicle &amp; Owner Details</SectionTitle>
+            <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <SectionTitle n='1' color='bg-[#14666b]'>Vehicle &amp; Owner Details</SectionTitle>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
                 <div className='relative'>
                   <label className={labelCls}>Vehicle Number <span className='text-red-500'>*</span></label>
@@ -301,24 +321,24 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                       value={formData.vehicleNumber}
                       onChange={(e) => { setFormData(prev => ({ ...prev, vehicleNumber: e.target.value.toUpperCase().replace(/\s+/g, '') })); setVehicleValidation({ isValid: false, message: '' }) }}
                       onKeyDown={onVehicleKeyDown}
-                      className={`${inputCls('focus:ring-indigo-500', Boolean(vehicleError) && !vehicleError.startsWith('Vehicle not found'))} pr-9 font-mono font-bold uppercase tracking-wider ${vehicleValidation.isValid ? '!border-green-500' : ''}`}
+                      className={`${inputCls('focus:ring-[#14666b]', Boolean(vehicleError) && !vehicleError.startsWith('Vehicle not found'))} pr-9 font-mono font-bold uppercase tracking-wider ${vehicleValidation.isValid ? '!border-green-500' : ''}`}
                     />
                     <span className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2'>
                       {fetchingVehicle
-                        ? <span className='block w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin' />
+                        ? <span className='block w-4 h-4 border-2 border-[#14666b] border-t-transparent rounded-full animate-spin' />
                         : vehicleValidation.isValid && <svg className='w-5 h-5 text-green-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2.5} d='M5 13l4 4L19 7' /></svg>}
                     </span>
                   </div>
                   {vehicleError && <p className={`text-xs mt-1 font-semibold ${vehicleError.startsWith('Vehicle not found') ? 'text-amber-600' : 'text-red-600'}`}>{vehicleError}</p>}
                   {vehicleValidation.isValid && vehicleValidation.message !== 'Saved vehicle' && <p className='text-xs mt-1 font-semibold text-green-600'>✓ {vehicleValidation.message}</p>}
                   {showVehicleDropdown && vehicleMatches.length > 0 && (
-                    <div className='absolute z-50 w-full mt-1 bg-white border border-indigo-200 rounded-lg shadow-xl max-h-56 overflow-y-auto'>
-                      <p className='sticky top-0 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700'>{vehicleMatches.length} vehicles match · ↑↓ and Enter to pick</p>
+                    <div className='absolute z-50 w-full mt-1 bg-white border border-[#c9ede1] rounded-lg shadow-xl max-h-56 overflow-y-auto'>
+                      <p className='sticky top-0 bg-[#eef8f5] px-3 py-1.5 text-[11px] font-semibold text-[#0f5559]'>{vehicleMatches.length} vehicles match · ↑↓ and Enter to pick</p>
                       {vehicleMatches.map((v, idx) => (
                         <button key={v._id} type='button' ref={el => { dropdownItemRefs.current[idx] = el }}
                           onMouseEnter={() => setSelectedDropdownIndex(idx)}
                           onClick={() => handleSelectVehicle(v)}
-                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition ${idx === selectedDropdownIndex ? 'bg-indigo-50' : 'hover:bg-gray-50'}`}
+                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition ${idx === selectedDropdownIndex ? 'bg-[#eef8f5]' : 'hover:bg-gray-50'}`}
                         >
                           <span className='font-mono font-bold text-gray-800'>{plateOf(v)}</span>
                           <span className='truncate text-xs text-gray-500'>{v.ownerName || 'N/A'}</span>
@@ -331,30 +351,30 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                   <label className={labelCls}>Date of Work</label>
                   <input type='text' name='date' placeholder='DD-MM-YYYY' inputMode='numeric'
                     value={formData.date} onChange={onDateChange} onBlur={onDateBlur}
-                    className={`${inputCls('focus:ring-indigo-500', Boolean(dateError.date))} font-mono`} />
+                    className={`${inputCls('focus:ring-[#14666b]', Boolean(dateError.date))} font-mono`} />
                   {dateError.date && <p className='text-xs mt-1 text-red-600 font-semibold'>{dateError.date}</p>}
                 </div>
                 <div>
                   <label className={labelCls}>Owner Name</label>
                   <input type='text' placeholder='Owner name'
                     value={formData.ownerName} onChange={setField('ownerName')}
-                    className={`${inputCls('focus:ring-indigo-500')} font-semibold`} />
+                    className={`${inputCls('focus:ring-[#14666b]')} font-semibold`} />
                 </div>
                 <div>
                   <label className={labelCls}>Mobile Number</label>
                   <input type='text' placeholder='10-digit mobile' inputMode='numeric'
                     value={formData.mobileNumber}
                     onChange={(e) => setFormData(prev => ({ ...prev, mobileNumber: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
-                    className={`${inputCls('focus:ring-indigo-500', Boolean(formData.mobileNumber) && formData.mobileNumber.length !== 10)} font-mono`} />
+                    className={`${inputCls('focus:ring-[#14666b]', Boolean(formData.mobileNumber) && formData.mobileNumber.length !== 10)} font-mono`} />
                 </div>
               </div>
             </div>
 
             {/* Section 2: Tax period */}
-            <div className='bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <SectionTitle n='2' color='bg-emerald-600'
+            <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <SectionTitle n='2' color='bg-[#14666b]'
                 right={period && (
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${period === PERIOD_INVALID ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>{period}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${period === PERIOD_INVALID ? 'bg-red-100 text-red-700' : 'bg-[#e3f5ef] text-[#0f5559]'}`}>{period}</span>
                 )}
               >
                 Green Tax Period
@@ -364,19 +384,19 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                   <label className={labelCls}>Tax From <span className='text-red-500'>*</span></label>
                   <input type='text' name='taxFrom' placeholder='DD-MM-YYYY' inputMode='numeric'
                     value={formData.taxFrom} onChange={onDateChange} onBlur={onDateBlur}
-                    className={`${inputCls('focus:ring-emerald-500', Boolean(dateError.taxFrom))} font-mono font-semibold`} />
+                    className={`${inputCls('focus:ring-[#14666b]', Boolean(dateError.taxFrom))} font-mono font-semibold`} />
                   {dateError.taxFrom && <p className='text-xs mt-1 text-red-600 font-semibold'>{dateError.taxFrom}</p>}
                 </div>
                 <div>
                   <label className={labelCls}>Tax To <span className='text-red-500'>*</span></label>
                   <input type='text' name='taxTo' placeholder='DD-MM-YYYY' inputMode='numeric'
                     value={formData.taxTo} onChange={onDateChange} onBlur={onDateBlur}
-                    className={`${inputCls('focus:ring-emerald-500', Boolean(dateError.taxTo))} font-mono font-semibold`} />
+                    className={`${inputCls('focus:ring-[#14666b]', Boolean(dateError.taxTo))} font-mono font-semibold`} />
                   {dateError.taxTo && <p className='text-xs mt-1 text-red-600 font-semibold'>{dateError.taxTo}</p>}
                   <div className='mt-2 flex flex-wrap gap-1.5'>
                     {[['+1 year', 12], ['+2 years', 24], ['+5 years', 60]].map(([label, months]) => (
                       <button key={label} type='button' tabIndex={-1} onClick={() => setPeriod(months)}
-                        className='rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-600 hover:text-white'>
+                        className='rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0f5559] ring-1 ring-[#c9ede1] transition hover:bg-[#14666b] hover:text-white'>
                         {label}
                       </button>
                     ))}
@@ -386,15 +406,15 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
             </div>
 
             {/* Section 3: Payment */}
-            <div className='bg-gradient-to-r from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <SectionTitle n='3' color='bg-purple-600'>Payment Information</SectionTitle>
+            <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <SectionTitle n='3' color='bg-[#14666b]'>Payment Information</SectionTitle>
               <div className='grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4'>
                 <div>
                   <label className={labelCls}>Total Amount (₹) <span className='text-red-500'>*</span></label>
                   <input type='text' inputMode='decimal' placeholder='0'
                     value={formData.totalAmount} onChange={(e) => setFormData(prev => ({ ...prev, totalAmount: amountInput(e.target.value) }))}
                     onFocus={(e) => e.target.select()}
-                    className={`${inputCls('focus:ring-purple-500')} font-semibold`} />
+                    className={`${inputCls('focus:ring-[#14666b]')} font-semibold`} />
                 </div>
                 <div>
                   <label className={labelCls}>Paid (₹)</label>
@@ -402,10 +422,10 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                     <input type='text' inputMode='decimal' placeholder='0'
                       value={formData.paidAmount} onChange={(e) => setFormData(prev => ({ ...prev, paidAmount: amountInput(e.target.value) }))}
                       onFocus={(e) => e.target.select()}
-                      className={`${inputCls('focus:ring-purple-500', paidExceedsTotal)} font-semibold`} />
+                      className={`${inputCls('focus:ring-[#14666b]', paidExceedsTotal)} font-semibold`} />
                     {total > 0 && paid !== total && (
                       <button type='button' tabIndex={-1} onClick={() => setFormData(prev => ({ ...prev, paidAmount: String(total) }))}
-                        className='shrink-0 rounded-lg bg-white px-2.5 text-xs font-semibold text-purple-700 ring-1 ring-purple-200 hover:bg-purple-600 hover:text-white'>
+                        className='shrink-0 rounded-lg bg-white px-2.5 text-xs font-semibold text-[#0f5559] ring-1 ring-[#c9ede1] hover:bg-[#14666b] hover:text-white'>
                         Full
                       </button>
                     )}
@@ -414,7 +434,7 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                 </div>
                 <div>
                   <label className={labelCls}>Balance (₹) <span className='text-xs text-gray-500'>(Auto)</span></label>
-                  <div className={`w-full px-3 py-2 border rounded-lg font-bold ${balance > 0 ? 'border-orange-200 bg-orange-50 text-orange-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                  <div className={`w-full px-3 py-2 border rounded-lg font-bold ${balance > 0 ? 'border-orange-200 bg-orange-50 text-orange-700' : 'border-[#c9ede1] bg-[#eef8f5] text-[#0f5559]'}`}>
                     ₹{balance.toLocaleString('en-IN')}
                     {total > 0 && <span className='ml-2 text-xs font-semibold'>{balance > 0 ? 'pending' : 'fully paid'}</span>}
                   </div>
@@ -423,13 +443,13 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
             </div>
 
             {/* Section 4: Document + remarks */}
-            <div className='bg-gradient-to-r from-sky-50 to-blue-50 border-2 border-sky-200 rounded-xl p-3 md:p-6'>
-              <SectionTitle n='4' color='bg-sky-600'>Document &amp; Remarks</SectionTitle>
+            <div className='rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <SectionTitle n='4' color='bg-[#14666b]'>Document &amp; Remarks</SectionTitle>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
                 <div>
                   <label className={labelCls}>Green Tax Document</label>
                   {!greenTaxDocument && !uploadingDoc ? (
-                    <label className='flex h-[104px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-sky-300 bg-white text-sky-700 transition hover:border-sky-500 hover:bg-sky-50'>
+                    <label className='flex h-[104px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[#9fd8cb] bg-white text-[#0f5559] transition hover:border-[#14666b] hover:bg-[#eef8f5]'>
                       <svg className='w-7 h-7' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                         <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12' />
                       </svg>
@@ -438,7 +458,7 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                       <input type='file' accept='image/*,application/pdf' onChange={handleDocUpload} className='hidden' />
                     </label>
                   ) : (
-                    <div className='flex h-[104px] items-center gap-3 rounded-xl border-2 border-sky-200 bg-white p-2'>
+                    <div className='flex h-[104px] items-center gap-3 rounded-xl border-2 border-[#c9ede1] bg-white p-2'>
                       <div className='flex h-full w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-50'>
                         {thumb ? (
                           <img src={thumb} alt='Document preview' className='h-full w-full object-contain' />
@@ -450,7 +470,7 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                       </div>
                       <div className='min-w-0 flex-1'>
                         {uploadingDoc ? (
-                          <p className='flex items-center gap-2 text-sm font-semibold text-sky-700'>
+                          <p className='flex items-center gap-2 text-sm font-semibold text-[#0f5559]'>
                             <svg className='h-4 w-4 animate-spin' fill='none' viewBox='0 0 24 24'><circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' /><path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z' /></svg>
                             Uploading…
                           </p>
@@ -461,7 +481,7 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                               Document uploaded
                             </p>
                             <div className='mt-2 flex gap-2'>
-                              {docUrl && <a href={docUrl} target='_blank' rel='noopener noreferrer' className='rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100'>View</a>}
+                              {docUrl && <a href={docUrl} target='_blank' rel='noopener noreferrer' className='rounded-lg bg-[#eef8f5] px-2.5 py-1 text-xs font-semibold text-[#0f5559] hover:bg-[#e3f5ef]'>View</a>}
                               <label className='cursor-pointer rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-200'>
                                 Replace
                                 <input type='file' accept='image/*,application/pdf' onChange={handleDocUpload} className='hidden' />
@@ -478,24 +498,24 @@ const AddGreenTaxModal = ({ isOpen, onClose, onSubmit, initialData, isEditMode =
                   <label className={labelCls}>Remarks</label>
                   <textarea placeholder='Additional notes...' rows={4}
                     value={formData.remarks} onChange={setField('remarks')}
-                    className={`${inputCls('focus:ring-sky-500')} h-[104px] resize-none`} />
+                    className={`${inputCls('focus:ring-[#14666b]')} h-[104px] resize-none`} />
                 </div>
               </div>
             </div>
           </div>
 
           {/* Footer */}
-          <div className='border-t border-gray-200 p-3 md:p-4 bg-gray-50 flex flex-col md:flex-row justify-between items-center gap-3 flex-shrink-0'>
-            <div className='text-xs md:text-sm text-gray-600'>
-              <kbd className='px-2 py-1 bg-gray-200 rounded text-xs font-mono'>Ctrl+Enter</kbd> to submit quickly
+          <div className='flex shrink-0 flex-col items-center justify-between gap-3 border-t border-slate-200/80 bg-white px-4 py-3 shadow-[0_-8px_20px_-16px_rgba(15,23,42,0.35)] md:flex-row md:px-5'>
+            <div className='hidden items-center gap-2 rounded-xl border border-emerald-100 bg-gradient-to-r from-emerald-50 to-teal-50/70 px-3 py-1.5 text-xs text-slate-600 md:flex'>
+              <kbd className='rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-700'>Ctrl+Enter</kbd> to submit quickly
             </div>
-            <div className='flex gap-2 md:gap-3 w-full md:w-auto'>
+            <div className='flex w-full gap-2 md:ml-auto md:w-auto md:gap-3'>
               <button type='button' onClick={onClose}
-                className='flex-1 md:flex-none px-4 md:px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-semibold transition cursor-pointer'>
+                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 md:h-11 md:flex-none md:px-5 md:text-sm'>
                 Cancel
               </button>
               <button type='submit' disabled={isSubmitting || uploadingDoc}
-                className='flex-1 md:flex-none px-6 md:px-8 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:shadow-lg font-semibold transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'>
+                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#14666b] px-5 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition hover:-translate-y-px hover:bg-[#0f5559] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14666b]/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 md:h-11 md:flex-none md:px-6 md:text-sm'>
                 {isSubmitting ? (
                   <>
                     <svg className='animate-spin h-5 w-5 text-white' fill='none' viewBox='0 0 24 24'>

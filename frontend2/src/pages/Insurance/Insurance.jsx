@@ -5,26 +5,56 @@ import axios from "axios";
 import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
-import Pagination from "../../components/Pagination";
 import AddInsuranceModal from "./components/AddInsuranceModal";
 import InsuranceDetailModal from "./components/InsuranceDetailModal";
 import PreviewInsuranceImportModal from "./components/PreviewInsuranceImportModal";
-import AddButton from "../../components/AddButton";
-import SearchBar from "../../components/SearchBar";
-import StatisticsCard from "../../components/StatisticsCard";
+import { PageWaves, NavbarBand } from "../../components/Waves";
+import PageTopBar from "../../layout/PageTopBar";
+import RowActionsMenu from "../../components/RowActionsMenu";
+import { productTypeLabel } from "./productTypes";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, ShieldAlert, FileText, Hourglass, ShieldCheck, Wallet, Eye, Pencil, Trash2, Plus, ListFilter, Upload, Download, FileChartColumn, LoaderCircle } from "lucide-react";
 import MobileCardView from "../../components/MobileCardView";
-import { getTheme, getVehicleNumberDesign } from "../../context/ThemeContext";
+import { getVehicleNumberDesign } from "../../context/ThemeContext";
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
 import { getStatusColor, getStatusText, getEffectiveStatus } from "../../utils/statusUtils";
 import { getVehicleNumberParts } from "../../utils/vehicleNoCheck";
 
+// Status chips in the Vehicle Registration palette: Active green, Expiring Soon amber, Expired rose
+const STATUS_PILL = {
+  active: { cls: 'bg-[#e3f5ec] text-emerald-800', dot: 'bg-emerald-500' },
+  expiring_soon: { cls: 'bg-amber-50 text-amber-800', dot: 'bg-amber-500' },
+  expired: { cls: 'bg-[#fbe9ec] text-rose-700', dot: 'bg-rose-500' },
+};
+
+// Page numbers with gaps: 1 2 3 … 8 (same as Vehicle Registration)
+const pageNumbers = (page, total) => {
+  const want = new Set([1, total, page - 1, page, page + 1]);
+  const nums = [...want].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out = [];
+  nums.forEach((n, k) => {
+    if (k && n - nums[k - 1] > 1) out.push(`gap-${n}`);
+    out.push(n);
+  });
+  return out;
+};
+
+
+// Header expiry window; values are the ones the Filters panel's "Validity Period" already uses
+const EXPIRY_WINDOWS = [
+  { value: '', label: 'All Records' },
+  { value: '7', label: 'Next 7 Days' },
+  { value: '30', label: 'Next 30 Days' },
+  { value: '45', label: 'Next 45 Days' },
+  { value: '60', label: 'Next 60 Days' },
+  { value: 'expired', label: 'Expired' },
+]
+
 const Insurance = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const theme = getTheme();
   const vehicleDesign = getVehicleNumberDesign();
   const [insurances, setInsurances] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -707,140 +737,101 @@ const Insurance = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50">
-        <div className="w-full px-3 md:px-4 lg:px-6 pt-4 lg:pt-6 pb-8" style={{ zoom: 0.95 }}>
-          {/* Statistics Cards */}
-          <div className="mb-2 mt-3">
-            <div className="flex items-center gap-3 mb-5">
-              <button
-                onClick={() => navigate('/')}
-                className='flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex-shrink-0'
-                title='Back to Home'
-              >
-                <svg className='w-5 h-5 text-gray-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10 19l-7-7m0 0l7-7m-7 7h18' />
-                </svg>
-              </button>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-3 flex-1">
-              <StatisticsCard
-                title="Total Insurance Records"
-                value={stats.total}
-                color="blue"
-                isActive={statusFilter === "all"}
-                onClick={() => { setStatusFilter("all"); setValidityFilter(''); }}
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                }
-              />
-              <StatisticsCard
-                title="Expiring Soon"
-                value={stats.expiringSoon}
-                subtext="Within 30 days"
-                color="orange"
-                isActive={statusFilter === "expiring_soon"}
-                onClick={() => {
-                  setValidityFilter('');
-                  setStatusFilter(
-                    statusFilter === "expiring_soon" ? "all" : "expiring_soon"
-                  );
-                }}
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                }
-              />
-              <StatisticsCard
-                title="Expired"
-                value={stats.expired}
-                subtext="expired insurance"
-                color="red"
-                isActive={statusFilter === "expired"}
-                onClick={() => {
-                  setValidityFilter('');
-                  setStatusFilter(
-                    statusFilter === "expired" ? "all" : "expired"
-                  );
-                }}
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                }
-              />
-              <StatisticsCard
-                title="Pending Payment"
-                value={stats.pendingPaymentCount}
-                extraValue={`₹${stats.pendingPaymentAmount.toLocaleString('en-IN')}`}
-                color="amber"
-                isActive={statusFilter === "pending"}
-                onClick={() => {
-                  setValidityFilter('');
-                  setStatusFilter(
-                    statusFilter === "pending" ? "all" : "pending"
-                  );
-                }}
-                icon={
-                  <svg
-                    className="w-4 h-4 lg:w-6 lg:h-6 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                }
-              />
+      <div className="relative isolate min-h-screen bg-canvas">
+        {/* Soft pale blue / lavender / icy waves: large ones behind the header, gentler ones further down */}
+        <PageWaves palette='teal' />
+        <NavbarBand palette='teal' compact />
+        {/* Same container as the Dashboard */}
+        <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
+          <PageTopBar
+            current="Insurance"
+            scope="insurance"
+            boxedMenu
+            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by Vehicle No, Policy No, or Owner Name...', upperCase: true }}
+            className="mb-5"
+            alerts={[
+              stats.expiringSoon > 0 && { id: `ins-soon-${stats.expiringSoon}`, title: `${stats.expiringSoon} insurance expiring soon`, text: 'Within 30 days', tone: 'warning', icon: Clock, onClick: () => { setValidityFilter(''); setStatusFilter('expiring_soon') } },
+              stats.expired > 0 && { id: `ins-expired-${stats.expired}`, title: `${stats.expired} insurance expired`, text: 'Renew them', tone: 'danger', icon: ShieldAlert, onClick: () => { setValidityFilter(''); setStatusFilter('expired') } },
+            ].filter(Boolean)}
+          />
+          {/* Page header */}
+          <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <svg className="h-14 w-14 shrink-0 drop-shadow-[0_8px_14px_rgba(11,27,63,0.28)] sm:h-16 sm:w-16" viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M32 4 L54 11.5 C 55.3 12 56 13.1 56 14.4 V 30 C 56 44.5 46.2 55.2 33.2 59.7 C 32.4 60 31.6 60 30.8 59.7 C 17.8 55.2 8 44.5 8 30 V 14.4 C 8 13.1 8.7 12 10 11.5 Z" fill="#14666b" />
+                <path d="M32 9.5 L50.5 15.8 V 30 C 50.5 41.6 42.8 50.6 32 54.6 C 21.2 50.6 13.5 41.6 13.5 30 V 15.8 Z" fill="none" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="1.5" />
+                <path d="M22.5 31.5 L29 38 L42 24.5" fill="none" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <div className="min-w-0">
+                <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[32px]">Insurance Records</h1>
+                <p className="mt-0.5 text-[15px] text-slate-600 sm:text-base">Manage and track vehicle insurance details</p>
+              </div>
             </div>
-          </div>
+            {/* Expiry window: the same filter as "Validity Period" in Filters */}
+            <label className="relative flex h-11 shrink-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white/90 pl-3.5 pr-3 text-[15px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-10px_rgba(15,23,42,0.25)] backdrop-blur transition hover:border-slate-300 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
+              <span className="sr-only">Expiry window</span>
+              <CalendarDays aria-hidden="true" className="h-[18px] w-[18px] text-slate-700" />
+              <span aria-hidden="true" className="whitespace-nowrap">{(EXPIRY_WINDOWS.find((w) => w.value === validityFilter) || EXPIRY_WINDOWS[0]).label}</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-600" />
+              <select value={validityFilter} onChange={(e) => setValidityFilter(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
+                {EXPIRY_WINDOWS.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+              </select>
+            </label>
+          </header>
+
+          {/* Summary cards (Fitness page design): click one to filter the table (same filters as before) */}
+          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+            {[
+              { key: 'all', title: 'Total Insurance', value: stats.total, icon: FileText, color: '#115e59', soft: '#e3f5ef', wave: '#c9ede1',
+                onClick: () => { setStatusFilter('all'); setValidityFilter('') } },
+              { key: 'expiring_soon', title: 'Expiring Soon', value: stats.expiringSoon, sub: '(within 30 days)', icon: Hourglass, color: '#1e40af', soft: '#e6effb', wave: '#cfe0f6',
+                onClick: () => { setValidityFilter(''); setStatusFilter(statusFilter === 'expiring_soon' ? 'all' : 'expiring_soon') } },
+              { key: 'expired', title: 'Expired', value: stats.expired, icon: ShieldCheck, color: '#6d28d9', soft: '#eeeafb', wave: '#ddd5f6',
+                onClick: () => { setValidityFilter(''); setStatusFilter(statusFilter === 'expired' ? 'all' : 'expired') } },
+              { key: 'pending', title: 'Pending Payment', value: stats.pendingPaymentCount, amount: `₹${stats.pendingPaymentAmount.toLocaleString('en-IN')}`, icon: Wallet, color: '#047857', soft: '#e3f5ec', wave: '#c8ecd8',
+                onClick: () => { setValidityFilter(''); setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending') } },
+            ].map((c) => {
+              const Icon = c.icon
+              const active = statusFilter === c.key
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={c.onClick}
+                  aria-pressed={active}
+                  style={active ? { borderColor: c.color, boxShadow: `0 0 0 1px ${c.color}33, 0 10px 26px -16px rgba(30,41,90,0.3)` } : undefined}
+                  className="group relative flex h-full min-h-[86px] items-center gap-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_26px_-18px_rgba(30,41,90,0.3)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-18px_rgba(30,41,90,0.38)]"
+                >
+                  {/* soft wave in the bottom-right corner */}
+                  <svg aria-hidden="true" viewBox="0 0 160 70" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-[62%] w-[58%]">
+                    <path d="M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z" fill={c.wave} fillOpacity="0.55" />
+                    <path d="M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z" fill={c.wave} fillOpacity="0.7" />
+                  </svg>
+                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: c.soft, color: c.color }}>
+                    <Icon className="h-6 w-6" strokeWidth={2.2} />
+                  </span>
+                  <span className="relative min-w-0">
+                    <span className="block truncate text-sm font-semibold text-ink">{c.title}</span>
+                    <span className="mt-1 flex items-baseline gap-2 whitespace-nowrap">
+                      <span className="text-2xl font-bold leading-none tracking-tight text-ink">{c.value}</span>
+                      {c.sub && <span className="text-xs text-slate-500">{c.sub}</span>}
+                      {c.amount && <span className="text-sm font-semibold" style={{ color: c.color }}>{c.amount}</span>}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
 
           {/* Loading State */}
           {loading && (
             <div className="flex flex-col justify-center items-center py-20">
               <div className="relative">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl animate-pulse shadow-lg"></div>
-                <div className="absolute inset-0 w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-2xl animate-spin"></div>
+                <div className="w-16 h-16 bg-[#14666b] rounded-2xl animate-pulse shadow-lg"></div>
+                <div className="absolute inset-0 w-16 h-16 border-4 border-[#0f5559] border-t-transparent rounded-2xl animate-spin"></div>
               </div>
               <div className="mt-6 text-center">
-                <p className="text-xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-1">
+                <p className="text-xl font-black text-[#14666b] mb-1">
                   Loading Insurance Records
                 </p>
                 <p className="text-sm text-gray-600">
@@ -855,47 +846,44 @@ const Insurance = () => {
               {/* Insurance Table */}
               <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
                 {/* Search and Filters Header */}
-                <div className="px-6 py-5 bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 border-b border-gray-200">
-                  <div className="flex flex-col lg:flex-row gap-2 items-stretch lg:items-center">
-                    {/* Search Bar */}
-                    <SearchBar
-                      value={searchQuery}
-                      onChange={(value) => setSearchQuery(value)}
-                      placeholder="Search by vehicle no, policy no, or owner..."
-                      toUpperCase={true}
-                    />
-
-                    {/* New Insurance Button */}
-                    <AddButton
+                <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {/* New Insurance Record (primary) */}
+                    <button
+                      type="button"
                       onClick={() => setIsAddModalOpen(true)}
-                      title="New Insurance Record"
-                    />
+                      className="flex h-10 items-center justify-center gap-2 rounded-[11px] bg-[#14666b] px-4 text-[13px] font-medium text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition duration-150 hover:bg-[#0f5559] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 focus-visible:ring-offset-2 cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2.4} />
+                      New Insurance Record
+                    </button>
 
                     {/* Filter Button with Dropdown */}
                     <div className="relative">
                       <button
+                        type="button"
                         onClick={handleToggleFilterDropdown}
-                        className={`flex items-center gap-2 px-4 py-2.5 border rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        aria-expanded={showFilterDropdown}
+                        className={`flex h-10 items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
                           companyFilter || productFilter || validityFilter || agentFilter
-                            ? 'bg-indigo-100 border-indigo-300 text-indigo-700'
-                            : 'bg-white border-gray-300 text-gray-700 hover:border-indigo-300 hover:bg-indigo-50'
+                            ? 'border-teal-300 bg-[#e3f5ef]'
+                            : 'border-slate-200 bg-white'
                         }`}
                       >
-                        <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z' />
-                        </svg>
+                        <ListFilter className="h-4 w-4" strokeWidth={2.1} />
                         Filters
                         {(companyFilter || productFilter || validityFilter || agentFilter) && (
-                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-500 text-white text-[9px] font-bold">
+                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#14666b] px-1 text-[10px] font-semibold text-white">
                             {(companyFilter ? 1 : 0) + (productFilter ? 1 : 0) + (validityFilter ? 1 : 0) + (agentFilter ? 1 : 0)}
                           </span>
                         )}
+                        <ChevronDown className={`h-4 w-4 text-slate-500 transition ${showFilterDropdown ? 'rotate-180' : ''}`} />
                       </button>
 
                       {showFilterDropdown && (
                         <>
                           <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" onClick={() => setShowFilterDropdown(false)}></div>
-                          <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 p-4 space-y-4">
+                          <div className="popup-surface absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 p-4 space-y-4">
                             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                               <div className="flex items-center gap-2">
                                 <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Filters</span>
@@ -921,7 +909,7 @@ const Insurance = () => {
                               <select
                                 value={draftCompanyFilter}
                                 onChange={(e) => setDraftCompanyFilter(e.target.value)}
-                                className='w-full px-3 py-2 border border-gray-300 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-2 focus:ring-indigo-500 focus:border-transparent cursor-pointer'
+                                className='w-full px-3 py-2 border border-gray-300 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-4 focus:ring-teal-600/10 focus:border-teal-500 focus:outline-none cursor-pointer'
                               >
                                 <option value=''>All Companies</option>
                                 {companies.map((company) => (
@@ -936,11 +924,11 @@ const Insurance = () => {
                               <select
                                 value={draftProductFilter}
                                 onChange={(e) => setDraftProductFilter(e.target.value)}
-                                className='w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-2 focus:ring-indigo-500 focus:border-transparent cursor-pointer'
+                                className='w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-4 focus:ring-teal-600/10 focus:border-teal-500 focus:outline-none cursor-pointer'
                               >
                                 <option value=''>All Products</option>
                                 {products.map((product) => (
-                                  <option key={product} value={product}>{product}</option>
+                                  <option key={product} value={product}>{productTypeLabel(product)}</option>
                                 ))}
                               </select>
                             </div>
@@ -951,7 +939,7 @@ const Insurance = () => {
                               <select
                                 value={draftValidityFilter}
                                 onChange={(e) => setDraftValidityFilter(e.target.value)}
-                                className='w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-2 focus:ring-indigo-500 focus:border-transparent cursor-pointer'
+                                className='w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-4 focus:ring-teal-600/10 focus:border-teal-500 focus:outline-none cursor-pointer'
                               >
                                 <option value=''>All</option>
                                 <option value='7'>Expires in 7 Days</option>
@@ -968,7 +956,7 @@ const Insurance = () => {
                               <select
                                 value={draftAgentFilter}
                                 onChange={(e) => setDraftAgentFilter(e.target.value)}
-                                className='w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-2 focus:ring-indigo-500 focus:border-transparent cursor-pointer'
+                                className='w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-xs font-semibold text-gray-700 focus:ring-4 focus:ring-teal-600/10 focus:border-teal-500 focus:outline-none cursor-pointer'
                               >
                                 <option value=''>All Agents</option>
                                 {agents.map((agent) => (
@@ -981,7 +969,7 @@ const Insurance = () => {
                             <div className='flex gap-2 pt-2 border-t border-gray-100'>
                               <button
                                 onClick={handleApplyFilters}
-                                className='flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition cursor-pointer'
+                                className='flex-1 py-2 rounded-xl bg-[#14666b] text-white text-xs font-bold hover:bg-[#0f5559] transition cursor-pointer'
                               >
                                 Apply Filters
                               </button>
@@ -999,7 +987,7 @@ const Insurance = () => {
                       )}
                     </div>
 
-                    {/* Import Excel Button */}
+                    {/* Excel import / export and report, grouped at the right end */}
                     <input
                       type="file"
                       accept=".xlsx, .xls"
@@ -1007,48 +995,42 @@ const Insurance = () => {
                       ref={fileInputRef}
                       onChange={handleExcelUpload}
                     />
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
-                      className='flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:shadow-lg font-bold text-xs transition-all hover:scale-105 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                    >
-                      {isUploading ? (
-                        <>
-                          <div className='h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent'></div>
-                          Uploading...
-                        </>
-                      ) : (
-                        <>
-                          <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12' />
-                          </svg>
-                          Import Excel
-                        </>
-                      )}
-                    </button>
-
-                    {/* Export Excel Button */}
-                    <button
-                      onClick={handleExportExcel}
-                      className='flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:shadow-lg font-bold text-xs transition-all hover:scale-105 cursor-pointer'
-                    >
-                      <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' />
-                      </svg>
-                      Export Excel
-                    </button>
-
-                    {/* Report Button */}
-                    <button
-                      onClick={() => navigate('/insurance/reports')}
-                      className='flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-xl hover:shadow-lg font-bold text-xs transition-all hover:scale-105 cursor-pointer'
-                    >
-                      <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' />
-                      </svg>
-                      Report
-                    </button>
-
+                    <div className="flex flex-wrap items-center gap-2.5 lg:ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                        className="flex h-10 items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white"
+                      >
+                        {isUploading ? (
+                          <>
+                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4" strokeWidth={2.1} />
+                            Import Excel
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleExportExcel}
+                        className="flex h-10 items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white"
+                      >
+                        <Download className="h-4 w-4" strokeWidth={2.1} />
+                        Export Excel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/insurance/reports')}
+                        className="flex h-10 items-center justify-center gap-2 rounded-[11px] border px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 border-slate-200 bg-white"
+                      >
+                        <FileChartColumn className="h-4 w-4" strokeWidth={2.1} />
+                        Report
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -1062,10 +1044,10 @@ const Insurance = () => {
                     description: 'Get started by adding your first insurance record.',
                   }}
                   loadingMessage='Loading insurance records...'
-                  headerGradient='from-indigo-50 via-purple-50 to-pink-50'
-                  avatarGradient='from-indigo-500 to-purple-500'
-                  emptyIconGradient='from-indigo-100 to-purple-100'
-                  emptyIconColor='text-indigo-400'
+                  headerGradient='from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef]'
+                  avatarGradient='from-[#14666b] to-teal-600'
+                  emptyIconGradient='from-[#e3f5ef] to-[#c9ede1]'
+                  emptyIconColor='text-teal-700'
                   cardConfig={{
                     header: {
                       avatar: null,
@@ -1100,7 +1082,7 @@ const Insurance = () => {
                                 {getStatusText(effStatus)}
                               </span>
                               <div className='flex items-center gap-1.5'>
-                                <svg className='w-3.5 h-3.5 text-indigo-600 flex-shrink-0' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <svg className='w-3.5 h-3.5 text-teal-700 flex-shrink-0' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
                                 </svg>
                                 <span className='text-xs font-medium text-gray-700'>{record.policyNumber}</span>
@@ -1112,8 +1094,8 @@ const Insurance = () => {
                         {
                           render: (record) => record.productType ? (
                             <div className='flex items-center gap-2 pt-2'>
-                              <span className='inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200'>
-                                {record.productType}
+                              <span title={record.productType} className='inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#e6effb] text-blue-800 border border-[#e6effb]'>
+                                {productTypeLabel(record.productType)}
                               </span>
                             </div>
                           ) : null,
@@ -1121,7 +1103,7 @@ const Insurance = () => {
                         {
                           render: (record) => record.thirdPartyValidTo ? (
                             <div className='flex items-center gap-2 pt-2'>
-                              <span className='inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200'>
+                              <span className='inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#eeeafb] text-violet-700 border border-[#eeeafb]'>
                                 TP: {record.thirdPartyValidFrom || '—'} → {record.thirdPartyValidTo}
                               </span>
                             </div>
@@ -1276,32 +1258,33 @@ const Insurance = () => {
                 />
 
                 {/* Desktop Table View */}
-                <div className="hidden lg:block">
-                  <table className="w-full">
-                    <thead className={theme.tableHeader}>
+                <div className="hidden lg:block overflow-x-auto record-table">
+                  {/* Fits the card on laptop screens; scrolls sideways only if the columns truly cannot fit */}
+                  <table className="w-full !min-w-0">
+                    <thead className="bg-[#eef2f8]">
                       <tr>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           Issue Date
                         </th>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           Client Info
                         </th>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           Insurance Company
                         </th>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           Validity
                         </th>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-purple-900/30">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-left text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           TP Validity
                         </th>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider bg-white/10">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           Payment
                         </th>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           Status
                         </th>
-                        <th className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-white uppercase tracking-wider">
+                        <th className="px-2 2xl:px-2.5 py-3 2xl:py-4 text-center text-[10px] 2xl:text-xs font-bold text-ink uppercase tracking-wider">
                           Actions
                         </th>
                       </tr>
@@ -1311,12 +1294,12 @@ const Insurance = () => {
                         filteredInsurances.map((insurance) => (
                           <tr
                             key={insurance.id}
-                            className="hover:bg-gradient-to-r hover:from-blue-50 hover:via-indigo-50 hover:to-purple-50 transition-all duration-300 group"
+                            className="hover:bg-[#f6f9fd] transition-colors group"
                           >
                             {/* Issue Date */}
-                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                            <td className="px-2 2xl:px-2.5 py-3 2xl:py-5 whitespace-nowrap">
                               {insurance.issueDate ? (
-                                <span className="inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-blue-50 text-blue-700 font-semibold border border-blue-200 text-[11px] 2xl:text-[13.8px] whitespace-nowrap">
+                                <span className="inline-flex items-center px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-lg bg-[#e6effb] text-ink font-semibold border border-[#e6effb] text-[11px] 2xl:text-[13.8px] whitespace-nowrap">
                                   <svg className="w-3 h-3 2xl:w-4 2xl:h-4 mr-1 2xl:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                   </svg>
@@ -1328,7 +1311,7 @@ const Insurance = () => {
                             </td>
 
                             {/* Client Info Column */}
-                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
+                            <td className="px-2 2xl:px-2.5 py-3 2xl:py-5">
                               <div className='flex flex-col gap-1.5'>
                                 <span className='text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate max-w-[200px] block'>
                                   {insurance.policyHolderName || 'N/A'}
@@ -1366,11 +1349,11 @@ const Insurance = () => {
                             </td>
 
                             {/* Insurance Company Column */}
-                            <td className='px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5'>
+                            <td className='px-2 2xl:px-2.5 py-3 2xl:py-5'>
                               <div className='flex flex-col gap-1'>
                                 <div className='flex items-center gap-1.5'>
-                                  <div className='bg-blue-100 p-1 rounded-md'>
-                                    <svg className='w-3 h-3 text-blue-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                  <div className='bg-[#e6effb] p-1 rounded-md'>
+                                    <svg className='w-3 h-3 text-blue-800' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                                       <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' />
                                     </svg>
                                   </div>
@@ -1379,23 +1362,23 @@ const Insurance = () => {
                                   </span>
                                 </div>
                                 {insurance.productType && (
-                                  <span className='inline-flex items-center px-2 py-0.5 rounded-md text-[9px] 2xl:text-[10px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 w-fit'>
-                                    {insurance.productType}
+                                  <span title={insurance.productType} className='inline-flex items-center px-2 py-0.5 rounded-md text-[9px] 2xl:text-[10px] font-bold leading-tight bg-[#e6effb] text-blue-800 border border-[#e6effb] w-fit whitespace-nowrap'>
+                                    {productTypeLabel(insurance.productType)}
                                   </span>
                                 )}
                               </div>
                             </td>
 
                             {/* Validity (Valid From green top / Valid To red bottom) */}
-                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                            <td className="px-2 2xl:px-2.5 py-3 2xl:py-5 whitespace-nowrap">
                               <div className="flex flex-col text-[11px] 2xl:text-[13px]">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-green-50 text-green-700 font-semibold border border-green-200 whitespace-nowrap">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-[#e3f5ec] text-emerald-700 font-semibold border border-[#e3f5ec] whitespace-nowrap">
                                   <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
                                   </svg>
                                   {insurance.validFrom}
                                 </span>
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-b-lg bg-red-50 text-red-700 font-semibold border border-red-200 whitespace-nowrap -mt-px">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-b-lg bg-[#fbe9ec] text-rose-700 font-semibold border border-[#fbe9ec] whitespace-nowrap -mt-px">
                                   <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                   </svg>
@@ -1403,17 +1386,17 @@ const Insurance = () => {
                                 </span>
                               </div>
                             </td>
-                            {/* TP Validity (purple) */}
-                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5 whitespace-nowrap">
+                            {/* TP Validity (violet) */}
+                            <td className="px-2 2xl:px-2.5 py-3 2xl:py-5 whitespace-nowrap">
                               {insurance.thirdPartyValidTo ? (
                                 <div className="flex flex-col text-[11px] 2xl:text-[13px]">
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-purple-50 text-purple-700 font-semibold border border-purple-200 whitespace-nowrap">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-t-lg bg-[#eeeafb] text-violet-700 font-semibold border border-[#eeeafb] whitespace-nowrap">
                                     <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
                                     </svg>
                                     {insurance.thirdPartyValidFrom || '—'}
                                   </span>
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded-b-lg bg-purple-50 text-purple-700 font-semibold border border-purple-200 whitespace-nowrap -mt-px">
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-b-lg bg-[#eeeafb] text-violet-700 font-semibold border border-[#eeeafb] whitespace-nowrap -mt-px">
                                     <svg className="w-3 h-3 2xl:w-3.5 2xl:h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                                     </svg>
@@ -1425,86 +1408,49 @@ const Insurance = () => {
                               )}
                             </td>
                             {/* Payment (Total / Paid / Balance) */}
-                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-4 bg-gray-50/50 group-hover:bg-purple-50/30">
-                              <div className="flex flex-col gap-0.5 text-[10px] 2xl:text-xs whitespace-nowrap">
-                                <div className="flex justify-between gap-3">
-                                  <span className="text-gray-500">Total</span>
-                                  <span className="font-bold text-gray-900">₹{(insurance.totalFee || 0).toLocaleString("en-IN")}</span>
-                                </div>
-                                <div className="flex justify-between gap-3">
-                                  <span className="text-emerald-600">Paid</span>
-                                  <span className="font-bold text-emerald-600">₹{(insurance.paid || 0).toLocaleString("en-IN")}</span>
-                                </div>
-                                <div className="flex justify-between gap-3">
-                                  <span className={(insurance.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}>Balance</span>
-                                  <span className={`font-bold ${(insurance.balance || 0) > 0 ? 'text-orange-600' : 'text-gray-500'}`}>₹{(insurance.balance || 0).toLocaleString("en-IN")}</span>
-                                </div>
+                            <td className="px-2 py-3 2xl:py-4 ">
+                              {/* One line each: amount on the left, its label on the right; never wraps */}
+                              <div className="mx-auto grid w-max grid-cols-[auto_auto] items-baseline gap-x-2 gap-y-0.5 whitespace-nowrap">
+                                <span className="text-right text-[11px] 2xl:text-sm font-bold tabular-nums text-gray-900">₹{(insurance.totalFee || 0).toLocaleString("en-IN")}</span>
+                                <span className="text-[9px] 2xl:text-[10px] text-gray-500">Total</span>
+                                <span className="text-right text-[11px] 2xl:text-sm font-bold tabular-nums text-emerald-700">₹{(insurance.paid || 0).toLocaleString("en-IN")}</span>
+                                <span className="text-[9px] 2xl:text-[10px] text-emerald-700">Paid</span>
+                                <span className={`text-right text-[11px] 2xl:text-sm font-bold tabular-nums ${(insurance.balance || 0) > 0 ? 'text-rose-600' : 'text-gray-500'}`}>
+                                  ₹{(insurance.balance || 0).toLocaleString("en-IN")}
+                                </span>
+                                <span className={`text-[9px] 2xl:text-[10px] ${(insurance.balance || 0) > 0 ? 'text-rose-600' : 'text-gray-500'}`}>
+                                  {(insurance.balance || 0) > 0 ? 'Due' : 'Cleared'}
+                                </span>
                               </div>
                             </td>
-                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
+                            <td className="px-2 2xl:px-2.5 py-3 2xl:py-5">
                               <div className="flex items-center justify-center">
                                 <span
-                                  className={`px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${getStatusColor(
-                                    getEffectiveStatus(insurance)
-                                  )}`}
+                                  className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[10px] 2xl:text-xs font-bold ${(STATUS_PILL[getEffectiveStatus(insurance)] || {}).cls || getStatusColor(getEffectiveStatus(insurance))}`}
                                 >
+                                  {STATUS_PILL[getEffectiveStatus(insurance)] && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATUS_PILL[getEffectiveStatus(insurance)].dot}`} />}
                                   {getStatusText(getEffectiveStatus(insurance))}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-2.5 xl:px-4 2xl:px-6 py-3 2xl:py-5">
-                              <div className="flex items-center justify-end gap-0.5 2xl:gap-0.5 pr-1">
-                                {/* View Details Button — always visible */}
+                            <td className="px-2 2xl:px-2.5 py-3 2xl:py-5">
+                              <div className="flex items-center justify-center gap-1.5">
                                 <button
+                                  type="button"
                                   onClick={() => handleViewClick(insurance)}
-                                  className="p-1.5 2xl:p-2 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-all group-hover:scale-110 duration-200"
-                                  title="View Insurance Details"
+                                  title="View insurance details"
+                                  aria-label="View insurance details"
+                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-[0_2px_8px_-3px_rgba(15,23,42,0.18)] transition hover:border-blue-200 hover:bg-blue-50"
                                 >
-                                  <svg className="w-4 h-4 2xl:w-5 2xl:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                  </svg>
+                                  <Eye className="h-[18px] w-[18px]" strokeWidth={2.2} />
                                 </button>
-                                <button
-                                  onClick={() => handleEditClick(insurance)}
-                                  className="p-1.5 2xl:p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-all group-hover:scale-110 duration-200"
-                                  title="Edit Insurance"
-                                >
-                                  <svg
-                                    className="w-4 h-4 2xl:w-5 2xl:h-5"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                    />
-                                  </svg>
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    handleDeleteInsurance(insurance)
-                                  }
-                                  className="p-1.5 2xl:p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all group-hover:scale-110 duration-200"
-                                  title="Delete Insurance"
-                                >
-                                  <svg
-                                    className="w-4 h-4 2xl:w-5 2xl:h-5"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                    />
-                                  </svg>
-                                </button>
+                                <RowActionsMenu
+                                  size="h-9 w-9"
+                                  actions={[
+                                    { key: 'edit', label: 'Edit', icon: Pencil, onClick: () => handleEditClick(insurance) },
+                                    { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => handleDeleteInsurance(insurance), danger: true },
+                                  ]}
+                                />
                               </div>
                             </td>
                           </tr>
@@ -1513,9 +1459,9 @@ const Insurance = () => {
                         <tr>
                           <td colSpan="8" className="px-6 py-16">
                             <div className="flex flex-col items-center justify-center">
-                              <div className="w-24 h-24 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-full flex items-center justify-center mb-6 shadow-lg">
+                              <div className="w-24 h-24 bg-gradient-to-br from-[#e3f5ef] to-[#c9ede1] rounded-full flex items-center justify-center mb-6 shadow-lg">
                                 <svg
-                                  className="w-12 h-12 text-indigo-400"
+                                  className="w-12 h-12 text-teal-700"
                                   fill="none"
                                   stroke="currentColor"
                                   viewBox="0 0 24 24"
@@ -1546,13 +1492,32 @@ const Insurance = () => {
 
                 {/* Pagination */}
                 {!loading && filteredInsurances.length > 0 && (
-                  <Pagination
-                    currentPage={pagination.currentPage}
-                    totalPages={pagination.totalPages}
-                    onPageChange={handlePageChange}
-                    totalRecords={pagination.totalRecords}
-                    itemsPerPage={pagination.limit}
-                  />
+                  <div className='flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3.5 sm:px-5'>
+                    <p className='text-[15px] font-semibold text-ink'>
+                      Showing {filteredInsurances.length} of {pagination.totalRecords} records
+                    </p>
+                    <nav aria-label='Pages' className='flex items-center gap-1.5'>
+                      <button type='button' onClick={() => handlePageChange(pagination.currentPage - 1)} disabled={pagination.currentPage <= 1} aria-label='Previous page' className='flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40'>
+                        <ChevronLeft className='h-4 w-4' />
+                      </button>
+                      {pageNumbers(pagination.currentPage, Math.max(1, pagination.totalPages)).map((n) => (typeof n === 'string' ? (
+                        <span key={n} className='px-1 text-slate-400'>…</span>
+                      ) : (
+                        <button
+                          key={n}
+                          type='button'
+                          onClick={() => n !== pagination.currentPage && handlePageChange(n)}
+                          aria-current={n === pagination.currentPage ? 'page' : undefined}
+                          className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-semibold transition ${n === pagination.currentPage ? 'bg-[#14666b] text-white shadow-[0_6px_14px_-8px_rgba(20,102,107,0.8)]' : 'text-slate-600 hover:bg-slate-100'}`}
+                        >
+                          {n}
+                        </button>
+                      )))}
+                      <button type='button' onClick={() => handlePageChange(pagination.currentPage + 1)} disabled={pagination.currentPage >= pagination.totalPages} aria-label='Next page' className='flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40'>
+                        <ChevronRight className='h-4 w-4' />
+                      </button>
+                    </nav>
+                  </div>
                 )}
               </div>
             </>
@@ -1603,7 +1568,7 @@ const Insurance = () => {
             onSave={handleConfirmImport}
             isSaving={isUploading}
           />
-        </div>
+        </main>
       </div>
     </>
   );

@@ -713,8 +713,8 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
     }
   }
 
-  const partyDetailInputClass = 'w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-purple-200 rounded-lg md:rounded-xl font-semibold text-gray-800 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-200 placeholder-gray-400 uppercase'
-  const partyDetailInputClassNormalCase = 'w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-purple-200 rounded-lg md:rounded-xl font-semibold text-gray-800 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-200 placeholder-gray-400'
+  const partyDetailInputClass = 'w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-[#c9ede1] rounded-lg md:rounded-[11px] font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 placeholder-gray-400 uppercase'
+  const partyDetailInputClassNormalCase = 'w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-[#c9ede1] rounded-lg md:rounded-[11px] font-semibold text-gray-800 focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 placeholder-gray-400'
 
   const handleDateChange = (e) => {
     const { name, value } = e.target
@@ -1656,37 +1656,41 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
   if (!isOpen) return null
 
   return (
-    <div className='fixed inset-0 bg-black/70 flex items-center justify-center z-[70] p-2 md:p-4 animate-fadeIn'>
-      <div className='bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-full md:max-w-[90%] max-h-[98vh] md:max-h-[95vh] overflow-hidden animate-slideUp'>
+    <div className='fixed inset-0 bg-black/60 flex items-center justify-center z-[70] p-3 md:p-6 animate-fadeIn'>
+      <div className='bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 w-[720px] max-w-[90vw] max-h-[94vh] overflow-hidden flex flex-col animate-slideUp'>
         {/* Header with gradient and icon */}
-        <div className='sticky top-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white px-3 py-2 md:px-6 md:py-3 z-10 shadow-lg'>
-          <div className='flex items-center justify-between'>
-            <div className='flex items-center gap-2 md:gap-3'>
-              <div className='bg-white/20 -lg p-1.5 md:p-2 rounded-lg'>
-                <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0f5559] via-[#14666b] to-[#1d8a84] text-white px-4 py-3 md:px-5 md:py-4 z-10 shadow-[0_8px_20px_-12px_rgba(15,85,89,0.7)]'>
+          <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-full w-1/2 text-white'>
+            <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill='currentColor' fillOpacity='0.06' />
+            <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill='currentColor' fillOpacity='0.08' />
+          </svg>
+          <div className='relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+            <div className='flex min-w-[200px] flex-1 items-center gap-2.5 md:gap-3.5'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 md:h-11 md:w-11'>
+                <svg className='w-[18px] h-[18px] md:w-6 md:h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
                 </svg>
               </div>
               <div>
-                <h2 className='text-sm md:text-lg font-bold'>
+                <h2 className='truncate text-[15px] md:text-xl font-bold tracking-tight'>
                   {editData ? 'Edit Vehicle Registration' : 'Register New Vehicle'}
                 </h2>
-                <p className='text-white/80 text-[10px] md:text-xs mt-0.5 hidden md:block'>
-                  {editData ? 'Update vehicle information' : 'Fill in all the required details'}
+                <p className='text-white/75 text-xs md:text-[13px] mt-0.5 hidden sm:block'>
+                  {editData ? 'Update vehicle information' : 'Vehicle, owner and document details'}
                 </p>
               </div>
             </div>
-            <div className='flex shrink-0 items-center gap-2'>
+            <div className='ml-auto flex shrink-0 items-center gap-1.5 md:gap-2'>
               {/* Upload Front RC button */}
-              <div className='relative overflow-hidden rounded-lg'>
+              <div className='relative overflow-hidden rounded-xl'>
                 <button
                   type='button'
                   disabled={isExtractingRc || uploadingImage}
-                  className='flex max-w-full items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60 md:px-4 md:py-2 md:text-sm'
+                  className='flex max-w-full items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14666b] shadow-sm transition hover:bg-[#e3f5ef] disabled:opacity-60 md:h-10 md:px-4 md:text-sm'
                 >
                   {(isExtractingRc || uploadingImage) ? (
                     <>
-                      <svg className='h-3.5 w-3.5 animate-spin text-white' fill='none' viewBox='0 0 24 24'>
+                      <svg className='h-3.5 w-3.5 animate-spin' fill='none' viewBox='0 0 24 24'>
                         <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
                         <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
                       </svg>
@@ -1711,15 +1715,15 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
               </div>
 
               {/* Upload Back RC button */}
-              <div className='relative overflow-hidden rounded-lg'>
+              <div className='relative overflow-hidden rounded-xl'>
                 <button
                   type='button'
                   disabled={uploadingBackImage}
-                  className='flex max-w-full items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/20 transition hover:bg-white/20 disabled:opacity-60 md:px-4 md:py-2 md:text-sm'
+                  className='flex max-w-full items-center gap-1.5 rounded-xl bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60 md:h-10 md:px-4 md:text-sm'
                 >
                   {uploadingBackImage ? (
                     <>
-                      <svg className='h-3.5 w-3.5 animate-spin text-white' fill='none' viewBox='0 0 24 24'>
+                      <svg className='h-3.5 w-3.5 animate-spin' fill='none' viewBox='0 0 24 24'>
                         <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
                         <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
                       </svg>
@@ -1744,7 +1748,8 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
               </div>
               <button
                 onClick={onClose}
-                className='text-white/90 hover:text-white hover:bg-white/20 p-1.5 md:p-2 rounded-lg transition-all duration-200 hover:rotate-90'
+                aria-label='Close'
+                className='flex h-8 w-8 items-center justify-center rounded-xl text-white/90 ring-1 ring-white/25 transition-all duration-200 hover:bg-white/20 hover:text-white md:h-10 md:w-10'
               >
                 <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
@@ -1755,8 +1760,8 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
         </div>
 
         {/* Form */}
-        <div className='overflow-y-auto max-h-[calc(98vh-100px)] md:max-h-[calc(95vh-140px)] custom-scrollbar'>
-          <form id='vehicle-registration-form' onSubmit={handleSubmit} className='p-3 md:p-8'>
+        <div className='min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#9fd8cb] hover:[&::-webkit-scrollbar-thumb]:bg-[#5fa9a6]'>
+          <form id='vehicle-registration-form' onSubmit={handleSubmit} className='p-4 md:p-5'>
             {error && (
               <div className='mb-3 md:mb-6 p-2.5 md:p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-lg flex items-start gap-2 md:gap-3 animate-shake'>
                 <svg className='w-4 h-4 md:w-5 md:h-5 text-red-500 flex-shrink-0 mt-0.5' fill='currentColor' viewBox='0 0 20 20'>
@@ -1767,29 +1772,29 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
             )}
 
             {/* Vehicle Details Section */}
-            <div className='mb-4 md:mb-8'>
-              <div className='flex items-center gap-2 md:gap-3 mb-3 md:mb-6'>
-                <div className='bg-gradient-to-br from-indigo-500 to-purple-600 p-1.5 md:p-2.5 rounded-lg md:rounded-xl shadow-lg'>
-                  <svg className='w-4 h-4 md:w-6 md:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <div className='rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-4'>
+              <div className='flex items-center gap-2.5 md:gap-3 border-b border-slate-100 px-3 py-2.5 md:px-5 md:py-3.5'>
+                <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>
+                  <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' />
                   </svg>
                 </div>
                 <div>
-                  <h3 className='text-sm md:text-xl font-bold text-gray-800'>Vehicle Details</h3>
-                  <p className='text-[10px] md:text-sm text-gray-500 hidden md:block'>Enter vehicle identification information</p>
+                  <h3 className='text-sm md:text-[17px] font-bold text-slate-800'>Vehicle Details</h3>
+                  <p className='text-xs md:text-[13px] text-slate-500 hidden md:block'>Enter vehicle identification information</p>
                 </div>
               </div>
-              <div className='bg-gradient-to-br from-indigo-50 to-purple-50 p-3 md:p-6 rounded-xl md:rounded-2xl border border-indigo-100'>
+              <div className='p-3 md:p-5'>
 
-                <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5'>
                   {/* Registration Number */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Registration Number <span className='text-red-500'>*</span>
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z' />
                         </svg>
                       </div>
@@ -1803,12 +1808,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         required
                         maxLength='10'
                         placeholder='CG04AA1234'
-                        className={`w-full pl-9 md:pl-12 pr-10 md:pr-12 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 rounded-lg md:rounded-xl focus:ring-2 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400 ${
+                        className={`w-full pl-9 md:pl-12 pr-10 md:pr-12 py-2 md:py-2.5 text-xs md:text-sm bg-white border rounded-lg md:rounded-[11px] focus:ring-2 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400 ${
                           formData.registrationNumber && !vehicleValidation.isValid
                             ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
                             : formData.registrationNumber && vehicleValidation.isValid
                             ? 'border-green-500 focus:ring-green-500 focus:border-green-500'
-                            : 'border-gray-200 focus:ring-indigo-500 focus:border-indigo-500'
+                            : 'border-slate-200 focus:ring-[#14666b]/10 focus:border-[#14666b]'
                         }`}
                       />
                       {vehicleValidation.isValid && formData.registrationNumber && (
@@ -1846,12 +1851,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
                   {/* Date of Registration */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Date of Registration
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' />
                         </svg>
                       </div>
@@ -1862,20 +1867,20 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleDateChange}
                         onKeyDown={handleKeyDown}
                         placeholder='22-12-2023'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Chassis Number */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Chassis Number <span className='text-red-500'>*</span>
                       <span className='text-xs text-gray-500 ml-1'>(14-17 digits)</span>
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
                         </svg>
                       </div>
@@ -1889,7 +1894,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         minLength='14'
                         maxLength='17'
                         placeholder='Enter 14-17 digit chassis number'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
                       />
                       {formData.chassisNumber && formData.chassisNumber.length < 14 && (
                         <div className='absolute inset-y-0 right-0 pr-2.5 md:pr-4 flex items-center pointer-events-none'>
@@ -1908,12 +1913,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
                   {/* Engine/Motor Number */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Engine/Motor Number
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 10V3L4 14h7v7l9-11h-7z' />
                         </svg>
                       </div>
@@ -1924,19 +1929,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='Enter engine/motor number'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Maker Name */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Maker Name
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' />
                         </svg>
                       </div>
@@ -1947,19 +1952,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., Maruti Suzuki, Tata, Honda'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Maker Model */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Maker Model
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' />
                         </svg>
                       </div>
@@ -1970,19 +1975,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., Maruti Swift DXI'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Colour */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Colour
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='currentColor' viewBox='0 0 20 20'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='currentColor' viewBox='0 0 20 20'>
                           <path fillRule='evenodd' d='M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z' clipRule='evenodd' />
                         </svg>
                       </div>
@@ -1993,19 +1998,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., White, Red, Blue'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Seating Capacity */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Seating Capacity
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' />
                         </svg>
                       </div>
@@ -2016,19 +2021,39 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., 5, 7, 50'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
+                </div>
+              </div>
+            </div>
+
+            {/* Vehicle Specifications Section */}
+            <div className='rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-4'>
+              <div className='flex items-center gap-2.5 md:gap-3 border-b border-slate-100 px-3 py-2.5 md:px-5 md:py-3.5'>
+                <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>
+                  <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' />
+                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 12a3 3 0 11-6 0 3 3 0 016 0z' />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className='text-sm md:text-[17px] font-bold text-slate-800'>Vehicle Specifications</h3>
+                  <p className='text-xs md:text-[13px] text-slate-500 hidden md:block'>Type, class, weights, engine and body details</p>
+                </div>
+              </div>
+              <div className='p-3 md:p-5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5'>
                   {/* Vehicle Type */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Vehicle Type
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' />
                         </svg>
                       </div>
@@ -2037,7 +2062,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         value={formData.vehicleType}
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
-                        className='w-full pl-9 md:pl-12 pr-8 md:pr-10 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 appearance-none cursor-pointer'
+                        className='w-full pl-9 md:pl-12 pr-8 md:pr-10 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 appearance-none cursor-pointer'
                       >
                         <option value=''>Select Vehicle Type</option>
                         <option value='Transport'>Transport</option>
@@ -2053,12 +2078,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
                   {/* Vehicle Class */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Vehicle Class
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z' />
                         </svg>
                       </div>
@@ -2067,7 +2092,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         value={formData.vehicleCategory}
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
-                        className='w-full pl-9 md:pl-12 pr-8 md:pr-10 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 appearance-none cursor-pointer'
+                        className='w-full pl-9 md:pl-12 pr-8 md:pr-10 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 appearance-none cursor-pointer'
                       >
                         <option value=''>Select Category</option>
                         <option value='Goods Carrier'>Goods Carrier</option>
@@ -2099,12 +2124,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
                   {/* Laden Weight */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Laden Weight (kg)
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3' />
                         </svg>
                       </div>
@@ -2115,19 +2140,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., 2500'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Unladen Weight */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Unladen Weight (kg)
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3' />
                         </svg>
                       </div>
@@ -2138,19 +2163,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., 1200'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Manufacture Year */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Manufacture Year
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' />
                         </svg>
                       </div>
@@ -2161,19 +2186,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., 2018 or 10/2018'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Number of Cylinders */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       No. of Cylinders
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' />
                         </svg>
                       </div>
@@ -2184,19 +2209,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., 4, 6, 8'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Cubic Capacity (CC) */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Cubic Capacity (CC)
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 10V3L4 14h7v7l9-11h-7z' />
                         </svg>
                       </div>
@@ -2207,19 +2232,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., 1200, 1500, 2000'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Fuel Type */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Fuel Type
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 10V3L4 14h7v7l9-11h-7z' />
                         </svg>
                       </div>
@@ -2228,7 +2253,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         value={formData.fuelType}
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
-                        className='w-full pl-9 md:pl-12 pr-8 md:pr-10 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 appearance-none cursor-pointer'
+                        className='w-full pl-9 md:pl-12 pr-8 md:pr-10 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 appearance-none cursor-pointer'
                       >
                         <option value=''>Select Fuel Type</option>
                         <option value='Petrol'>Petrol</option>
@@ -2250,12 +2275,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
                   {/* Body Type */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Body Type
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' />
                         </svg>
                       </div>
@@ -2266,19 +2291,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., Sedan, SUV, Truck'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Wheel Base */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Wheel Base (mm)
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-indigo-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
                         </svg>
                       </div>
@@ -2289,7 +2314,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='e.g., 2400, 2600'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
@@ -2299,15 +2324,15 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
             </div>
 
             {/* Owner Details Section */}
-            <div className='mb-4 md:mb-8'>
-              <div className='flex flex-wrap items-center gap-3 md:gap-4 mb-3 md:mb-6'>
-                <div className='bg-gradient-to-br from-purple-500 to-pink-600 p-1.5 md:p-2.5 rounded-lg md:rounded-xl shadow-lg'>
-                  <svg className='w-4 h-4 md:w-6 md:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <div className='rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-4'>
+              <div className='flex flex-wrap items-center gap-2.5 md:gap-3 border-b border-slate-100 px-3 py-2.5 md:px-5 md:py-3.5'>
+                <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>
+                  <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' />
                   </svg>
                 </div>
                 <div>
-                  <h3 className='text-sm md:text-xl font-bold text-gray-800'>Party / Owner Details</h3>
+                  <h3 className='text-sm md:text-[17px] font-bold text-slate-800'>Party / Owner Details</h3>
                 </div>
                 {selectedPartyName && (
                   <div className='flex items-center gap-1.5 bg-green-100 text-green-700 px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-medium'>
@@ -2328,28 +2353,28 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                   </div>
                 )}
               </div>
-              <div className='bg-gradient-to-br from-purple-50 to-pink-50 p-3 md:p-6 rounded-xl md:rounded-2xl border border-purple-100'>
+              <div className='p-3 md:p-5'>
                 {/* Row 1: Party and Son/Wife/Daughter of */}
-                <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5 mb-3 md:mb-5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5 mb-3.5'>
                   {/* Party selector */}
                   <div className='group'>
-                    <label className='flex items-center justify-between gap-2 text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='flex items-center justify-between gap-2 text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       <span>
                         Party / Owner <span className='text-xs font-normal text-gray-500'>(Optional)</span>
                       </span>
                       <button
                         type='button'
                         onClick={openAddPartyModal}
-                        className='hidden shrink-0 items-center gap-2 rounded-lg border border-purple-200 bg-white px-2.5 py-1 text-[10px] font-bold text-purple-700 shadow-sm transition hover:bg-purple-50 md:flex md:text-xs'
+                        className='hidden shrink-0 items-center gap-2 rounded-lg border border-[#c9ede1] bg-white px-2.5 py-1 text-[10px] font-bold text-[#14666b] shadow-sm transition hover:bg-[#eef8f5] md:flex md:text-xs'
                         title='Create new party (Alt+N)'
                       >
-                        <kbd className='rounded border border-purple-200 bg-purple-50 px-1.5 py-0.5 font-mono text-[10px] text-purple-800'>Alt+N</kbd>
+                        <kbd className='rounded border border-[#c9ede1] bg-[#eef8f5] px-1.5 py-0.5 font-mono text-[10px] text-[#0f5559]'>Alt+N</kbd>
                         <span>Create Party</span>
                       </button>
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-purple-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' />
                         </svg>
                       </div>
@@ -2363,13 +2388,13 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onBlur={() => setTimeout(() => setShowPartySuggestions(false), 200)}
                         placeholder='Choose party from dropdown'
                         autoComplete='off'
-                        className={`w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 rounded-lg md:rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400 ${
+                        className={`w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400 ${
                           formData.partyId ? 'border-green-300 bg-green-50' : 'border-gray-200'
                         }`}
                       />
                       {/* Party Suggestions Dropdown */}
                       {showPartySuggestions && filteredParties.length > 0 && (
-                        <div className='absolute z-50 w-full mt-1 bg-white border-2 border-purple-200 rounded-xl shadow-lg max-h-48 overflow-y-auto'>
+                        <div className='absolute z-50 w-full mt-1 bg-white border-2 border-[#c9ede1] rounded-xl shadow-lg max-h-48 overflow-y-auto'>
                           {filteredParties.map((party, index) => (
                             <button
                               key={party._id}
@@ -2381,8 +2406,8 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                               onMouseEnter={() => setHighlightedIndex(index)}
                               className={`w-full px-3 py-2 text-left transition-colors border-b border-gray-100 last:border-b-0 ${
                                 index === highlightedIndex
-                                  ? 'bg-purple-100 border-l-4 border-l-purple-500'
-                                  : 'hover:bg-purple-50'
+                                  ? 'bg-[#e3f5ef] border-l-4 border-l-[#14666b]'
+                                  : 'hover:bg-[#eef8f5]'
                               }`}
                             >
                               <div className='font-semibold text-gray-800 text-xs md:text-sm'>{party.partyName}</div>
@@ -2395,7 +2420,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         </div>
                       )}
                       {formData.ownerName && !formData.partyId && !showPartySuggestions && (
-                        <div className='mt-1.5 flex items-start justify-between gap-2 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-2 text-[10px] text-purple-700 md:text-xs'>
+                        <div className='mt-1.5 flex items-start justify-between gap-2 rounded-lg border border-[#c9ede1] bg-[#eef8f5] px-2.5 py-2 text-[10px] text-[#14666b] md:text-xs'>
                           <span>Optionally select a party from the dropdown, or continue with the custom owner details typed below.</span>
                           <button
                             type='button'
@@ -2403,14 +2428,14 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                               e.preventDefault()
                               openAddPartyModal()
                             }}
-                            className='shrink-0 font-bold text-purple-800 hover:text-purple-900'
+                            className='shrink-0 font-bold text-[#0f5559] hover:text-[#0f5559]'
                           >
                             Create Party
                           </button>
                         </div>
                       )}
                       {formData.partyId && (
-                        <div className='mt-1.5 rounded-lg border border-purple-100 bg-white/80 px-2.5 py-1.5 text-[10px] md:text-xs font-mono font-semibold text-purple-700 break-all'>
+                        <div className='mt-1.5 rounded-lg border border-[#e3f5ef] bg-white/80 px-2.5 py-1.5 text-[10px] md:text-xs font-mono font-semibold text-[#14666b] break-all'>
                           Party ID: {formData.partyId}
                         </div>
                       )}
@@ -2419,12 +2444,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
                   {/* Son/Wife/Daughter of */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Son/Wife/Daughter of
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-purple-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' />
                         </svg>
                       </div>
@@ -2439,7 +2464,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                       />
                     </div>
                     {formData.partyId && (
-                      <div className='mt-1.5 rounded-lg border border-purple-100 bg-white/80 px-2.5 py-1.5 text-[10px] md:text-xs font-mono font-semibold text-purple-700 break-all'>
+                      <div className='mt-1.5 rounded-lg border border-[#e3f5ef] bg-white/80 px-2.5 py-1.5 text-[10px] md:text-xs font-mono font-semibold text-[#14666b] break-all'>
                         Party ID: {formData.partyId}
                       </div>
                     )}
@@ -2447,15 +2472,15 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                 </div>
 
                 {/* Row 2: Address, Mobile Number and Email */}
-                <div className='grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5'>
                   {/* Address - Takes 2 columns (50%) */}
-                  <div className='group md:col-span-2'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                  <div className='group sm:col-span-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Address
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-purple-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z' />
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 11a3 3 0 11-6 0 3 3 0 016 0z' />
                         </svg>
@@ -2473,13 +2498,13 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                   </div>
 
                   {/* Mobile Number - Takes 1 column (25%) */}
-                  <div className='group md:col-span-1'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                  <div className='group'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Mobile Number
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-purple-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z' />
                         </svg>
                       </div>
@@ -2497,13 +2522,13 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                   </div>
 
                   {/* Email - Takes 1 column (25%) */}
-                  <div className='group md:col-span-1'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                  <div className='group'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Email Address
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-purple-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' />
                         </svg>
                       </div>
@@ -2523,28 +2548,28 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
             </div>
 
             {/* Sub Party Details Section */}
-            <div className='mb-4 md:mb-8'>
-              <div className='flex items-center gap-2 md:gap-3 mb-3 md:mb-6'>
-                <div className='bg-gradient-to-br from-fuchsia-500 to-rose-500 p-1.5 md:p-2.5 rounded-lg md:rounded-xl shadow-lg'>
-                  <svg className='w-4 h-4 md:w-6 md:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <div className='rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-4'>
+              <div className='flex items-center gap-2.5 md:gap-3 border-b border-slate-100 px-3 py-2.5 md:px-5 md:py-3.5'>
+                <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>
+                  <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' />
                   </svg>
                 </div>
                 <div>
-                  <h3 className='text-sm md:text-xl font-bold text-gray-800'>Sub Party Details <span className='text-xs font-normal text-gray-500'>(Optional)</span></h3>
-                  <p className='text-[10px] md:text-sm text-gray-500 hidden md:block'>Enter sub party name and mobile if applicable</p>
+                  <h3 className='text-sm md:text-[17px] font-bold text-slate-800'>Sub Party Details <span className='text-xs font-normal text-gray-500'>(Optional)</span></h3>
+                  <p className='text-xs md:text-[13px] text-slate-500 hidden md:block'>Enter sub party name and mobile if applicable</p>
                 </div>
               </div>
-              <div className='bg-gradient-to-br from-fuchsia-50 to-rose-50 p-3 md:p-6 rounded-xl md:rounded-2xl border border-fuchsia-100'>
-                <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5'>
+              <div className='p-3 md:p-5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5'>
                   {/* Sub Party Name */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Sub Party Name
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-fuchsia-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' />
                         </svg>
                       </div>
@@ -2555,19 +2580,19 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onChange={handleChange}
                         onKeyDown={handleKeyDown}
                         placeholder='Enter sub party name'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-fuchsia-500 focus:border-fuchsia-500 transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 uppercase font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
 
                   {/* Sub Party Mobile */}
                   <div className='group'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1.5 md:mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Sub Party Mobile
                     </label>
                     <div className='relative'>
                       <div className='absolute inset-y-0 left-0 pl-2.5 md:pl-4 flex items-center pointer-events-none'>
-                        <svg className='w-4 h-4 md:w-5 md:h-5 text-fuchsia-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <svg className='w-4 h-4 md:w-5 md:h-5 text-[#5fa9a6]' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                           <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z' />
                         </svg>
                       </div>
@@ -2579,7 +2604,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                         onKeyDown={handleKeyDown}
                         maxLength='10'
                         placeholder='Enter 10-digit mobile number'
-                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-1.5 md:py-2 text-xs md:text-sm bg-white border-2 border-gray-200 rounded-lg md:rounded-xl focus:ring-2 focus:ring-fuchsia-500 focus:border-fuchsia-500 transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
+                        className='w-full pl-9 md:pl-12 pr-2.5 md:pr-4 py-2 md:py-2.5 text-xs md:text-sm bg-white border border-slate-200 rounded-lg md:rounded-[11px] focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] transition-all duration-200 font-semibold text-gray-800 placeholder-gray-400'
                       />
                     </div>
                   </div>
@@ -2588,23 +2613,23 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
             </div>
 
             {/* Document Upload Section */}
-            <div className='mb-4 md:mb-8'>
-              <div className='flex items-center gap-2 md:gap-3 mb-3 md:mb-6'>
-                <div className='bg-gradient-to-br from-green-500 to-emerald-600 p-1.5 md:p-2.5 rounded-lg md:rounded-xl shadow-lg'>
-                  <svg className='w-4 h-4 md:w-6 md:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <div className='rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-4'>
+              <div className='flex items-center gap-2.5 md:gap-3 border-b border-slate-100 px-3 py-2.5 md:px-5 md:py-3.5'>
+                <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>
+                  <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z' />
                   </svg>
                 </div>
                 <div>
-                  <h3 className='text-sm md:text-xl font-bold text-gray-800'>Document Upload</h3>
-                  <p className='text-[10px] md:text-sm text-gray-500 hidden md:block'>Upload RC and Speed Governor documents (Optional - Images auto-convert to WebP, PDFs supported)</p>
+                  <h3 className='text-sm md:text-[17px] font-bold text-slate-800'>Document Upload</h3>
+                  <p className='text-xs md:text-[13px] text-slate-500 hidden md:block'>Upload RC and Speed Governor documents (Optional - Images auto-convert to WebP, PDFs supported)</p>
                 </div>
               </div>
-              <div className='bg-gradient-to-br from-green-50 to-emerald-50 p-3 md:p-6 rounded-xl md:rounded-2xl border border-green-100'>
-                <div className='grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6'>
+              <div className='p-3 md:p-5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
                   {/* RC Document — Preview Section */}
-                  <div className='flex flex-col md:col-span-2'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-2'>
+                  <div className='flex flex-col sm:col-span-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       RC Document
                       {rcImagePreview && <span className='text-green-600 ml-1'>(Front ✓)</span>}
                       {rcBackImagePreview && <span className='text-blue-600 ml-1'>(Back ✓)</span>}
@@ -2688,7 +2713,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
 
                   {/* Speed Governor Document Upload */}
                   <div className='flex flex-col'>
-                    <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-2'>
+                    <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                       Speed Governor {speedGovernorImagePreview && <span className='text-green-600'>(Uploaded)</span>}
                     </label>
                     <div className='relative flex-1'>
@@ -2707,12 +2732,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                             className={`flex flex-col items-center justify-center w-full h-32 md:h-40 border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ${
                               uploadingSpeedGovernor
                                 ? 'border-gray-300 bg-gray-50 cursor-not-allowed'
-                                : 'border-yellow-300 bg-white hover:bg-yellow-50 hover:border-yellow-400'
+                                : 'border-[#9fd8cb] bg-white hover:bg-[#eef8f5] hover:border-[#5fa9a6]'
                             }`}
                           >
                             {uploadingSpeedGovernor ? (
                               <div className='flex flex-col items-center'>
-                                <svg className='animate-spin h-8 w-8 text-yellow-600 mb-2' fill='none' viewBox='0 0 24 24'>
+                                <svg className='animate-spin h-8 w-8 text-[#14666b] mb-2' fill='none' viewBox='0 0 24 24'>
                                   <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
                                   <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
                                 </svg>
@@ -2720,12 +2745,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                               </div>
                             ) : (
                               <>
-                                <svg className='w-10 h-10 md:w-12 md:h-12 text-yellow-400 mb-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                <svg className='w-10 h-10 md:w-12 md:h-12 text-[#5fa9a6] mb-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12' />
                                 </svg>
                                 <p className='text-xs md:text-sm text-gray-600 font-semibold mb-1'>Upload Speed Governor</p>
                                 <p className='text-[10px] md:text-xs text-gray-500'>Image or PDF</p>
-                                <p className='text-[10px] text-yellow-600 font-semibold mt-1'>Max 12MB</p>
+                                <p className='text-[10px] text-[#14666b] font-semibold mt-1'>Max 12MB</p>
                               </>
                             )}
                           </label>
@@ -2733,7 +2758,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                       ) : (
                         <div className='relative'>
                           {speedGovernorImagePreview.startsWith('data:application/pdf') || speedGovernorImagePreview.includes('.pdf') ? (
-                            <div className='w-full h-32 md:h-40 flex flex-col items-center justify-center bg-white rounded-lg border-2 border-yellow-300'>
+                            <div className='w-full h-32 md:h-40 flex flex-col items-center justify-center bg-white rounded-lg border-2 border-[#9fd8cb]'>
                               <svg className='w-12 h-12 md:w-16 md:h-16 text-red-500 mb-2' fill='currentColor' viewBox='0 0 20 20'>
                                 <path fillRule='evenodd' d='M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z' clipRule='evenodd' />
                               </svg>
@@ -2751,7 +2776,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                             <img
                               src={speedGovernorImagePreview}
                               alt='Speed Governor Preview'
-                              className='w-full h-32 md:h-40 object-contain bg-white rounded-lg border-2 border-yellow-300 cursor-pointer hover:border-yellow-500 transition-all'
+                              className='w-full h-32 md:h-40 object-contain bg-white rounded-lg border-2 border-[#9fd8cb] cursor-pointer hover:border-[#14666b] transition-all'
                             />
                           )}
                           <button
@@ -2773,21 +2798,21 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
             </div>
 
             {/* Additional Documents Section */}
-            <div className='mb-4 md:mb-8'>
-              <div className='flex items-center gap-2 md:gap-3 mb-3 md:mb-6'>
-                <div className='bg-gradient-to-br from-purple-500 to-violet-600 p-1.5 md:p-2.5 rounded-lg md:rounded-xl shadow-lg'>
-                  <svg className='w-4 h-4 md:w-6 md:h-6 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <div className='rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-4'>
+              <div className='flex items-center gap-2.5 md:gap-3 border-b border-slate-100 px-3 py-2.5 md:px-5 md:py-3.5'>
+                <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e3f5ef] text-[#14666b] ring-1 ring-[#c9ede1] md:h-10 md:w-10'>
+                  <svg className='w-4 h-4 md:w-5 md:h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
                   </svg>
                 </div>
                 <div>
-                  <h3 className='text-sm md:text-xl font-bold text-gray-800'>Additional Documents</h3>
-                  <p className='text-[10px] md:text-sm text-gray-500 hidden md:block'>Upload any number of supporting documents (Optional)</p>
+                  <h3 className='text-sm md:text-[17px] font-bold text-slate-800'>Additional Documents</h3>
+                  <p className='text-xs md:text-[13px] text-slate-500 hidden md:block'>Upload any number of supporting documents (Optional)</p>
                 </div>
                 <button
                   type='button'
                   onClick={handleAddDocument}
-                  className='ml-auto flex items-center gap-1.5 px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-semibold text-purple-700 bg-purple-100 rounded-lg hover:bg-purple-200 transition-all duration-200 border border-purple-200'
+                  className='ml-auto flex items-center gap-1.5 px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-semibold text-[#14666b] bg-[#e3f5ef] rounded-lg hover:bg-[#c9ede1] transition-all duration-200 border border-[#c9ede1]'
                 >
                   <svg className='w-3.5 h-3.5 md:w-4 md:h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 4v16m8-8H4' />
@@ -2795,23 +2820,23 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                   Add Document
                 </button>
               </div>
-              <div className='bg-gradient-to-br from-purple-50 to-violet-50 p-3 md:p-6 rounded-xl md:rounded-2xl border border-purple-100'>
+              <div className='p-3 md:p-5'>
                 {additionalDocs.length === 0 ? (
                   <div className='text-center py-6 md:py-10'>
-                    <svg className='w-10 h-10 md:w-16 md:h-16 text-purple-300 mx-auto mb-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                    <svg className='w-10 h-10 md:w-16 md:h-16 text-[#9fd8cb] mx-auto mb-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                       <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
                     </svg>
-                    <p className='text-sm md:text-base text-purple-400 font-semibold'>No additional documents added yet</p>
-                    <p className='text-[10px] md:text-xs text-purple-300 mt-1'>Click "Add Document" to upload supporting documents</p>
+                    <p className='text-sm md:text-base text-[#5fa9a6] font-semibold'>No additional documents added yet</p>
+                    <p className='text-[10px] md:text-xs text-[#9fd8cb] mt-1'>Click "Add Document" to upload supporting documents</p>
                   </div>
                 ) : (
                   <div className='space-y-3 md:space-y-4'>
                     {additionalDocs.map((doc, index) => (
-                      <div key={doc.id} className='bg-white rounded-lg md:rounded-xl border border-purple-200 p-3 md:p-4 shadow-sm hover:shadow-md transition-shadow'>
+                      <div key={doc.id} className='bg-white rounded-lg md:rounded-[11px] border border-[#c9ede1] p-3 md:p-4 shadow-sm hover:shadow-md transition-shadow'>
                         <div className='flex items-start gap-3 md:gap-4'>
                           {/* Document Index */}
-                          <div className='flex-shrink-0 w-7 h-7 md:w-8 md:h-8 bg-purple-100 rounded-full flex items-center justify-center'>
-                            <span className='text-xs md:text-sm font-bold text-purple-700'>{index + 1}</span>
+                          <div className='flex-shrink-0 w-7 h-7 md:w-8 md:h-8 bg-[#e3f5ef] rounded-full flex items-center justify-center'>
+                            <span className='text-xs md:text-sm font-bold text-[#14666b]'>{index + 1}</span>
                           </div>
 
                           {/* Document Content */}
@@ -2824,7 +2849,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                                   value={doc.name}
                                   onChange={(e) => handleAdditionalDocNameChange(doc.id, e.target.value)}
                                   placeholder='Document name (optional)'
-                                  className='w-full px-2.5 py-1.5 md:px-3 md:py-2 text-xs md:text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all'
+                                  className='w-full px-2.5 py-1.5 md:px-3 md:py-2 text-xs md:text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-4 focus:ring-[#14666b]/10 focus:border-[#14666b] outline-none transition-all'
                                 />
                               </div>
 
@@ -2848,7 +2873,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                                       className={`flex items-center gap-1.5 px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-semibold rounded-lg cursor-pointer transition-all duration-200 border ${
                                         doc.uploading
                                           ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                                          : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
+                                          : 'bg-[#eef8f5] text-[#14666b] border-[#c9ede1] hover:bg-[#e3f5ef]'
                                       }`}
                                     >
                                       {doc.uploading ? (
@@ -2875,7 +2900,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
                                       <img
                                         src={doc.preview}
                                         alt={doc.name || 'Document'}
-                                        className='w-12 h-12 md:w-16 md:h-16 object-cover rounded-lg border border-purple-200'
+                                        className='w-12 h-12 md:w-16 md:h-16 object-cover rounded-lg border border-[#c9ede1]'
                                       />
                                     ) : (
                                       <div className='w-12 h-12 md:w-16 md:h-16 flex items-center justify-center bg-red-50 rounded-lg border border-red-200'>
@@ -2914,12 +2939,12 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
         </div>
 
         {/* Action Buttons - Fixed at bottom */}
-        <div className='sticky bottom-0 bg-white border-t border-gray-200 px-3 md:px-6 py-2 md:py-3 shadow-lg z-10'>
+        <div className='shrink-0 border-t border-slate-200/80 bg-white px-4 md:px-5 py-3 shadow-[0_-8px_20px_-16px_rgba(15,23,42,0.35)] z-10'>
           <div className='flex gap-2 md:gap-3 justify-end'>
             <button
               type='button'
               onClick={onClose}
-              className='px-3 md:px-5 py-1.5 md:py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-all duration-200 font-semibold border border-gray-200 hover:border-gray-300 flex items-center gap-1.5 md:gap-2 text-xs md:text-sm'
+              className='flex h-9 md:h-11 items-center gap-1.5 md:gap-2 rounded-xl border border-slate-200 bg-white px-3 md:px-5 text-xs md:text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50'
             >
               <svg className='w-3.5 h-3.5 md:w-4 md:h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                 <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
@@ -2930,7 +2955,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
               type='submit'
               form='vehicle-registration-form'
               disabled={loading}
-              className='px-3 md:px-5 py-1.5 md:py-2 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white rounded-lg hover:from-indigo-700 hover:via-purple-700 hover:to-pink-600 transition-all duration-200 font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 md:gap-2 shadow-md hover:shadow-lg text-xs md:text-sm'
+              className='flex h-9 md:h-11 items-center gap-1.5 md:gap-2 rounded-xl bg-[#14666b] px-4 md:px-6 text-xs md:text-sm font-bold text-white shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition hover:-translate-y-px hover:bg-[#0f5559] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14666b]/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0'
             >
               {loading ? (
                 <>
@@ -2965,7 +2990,7 @@ const RegisterVehicleModal = ({ isOpen, onClose, onSuccess, editData }) => {
       {/* Add Party Modal */}
       {showAddPartyModal && (
         <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-3 md:p-4'>
-          <div className='bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden'>
+          <div className='popup-surface bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden'>
             {/* Header */}
             <div className='bg-purple-600 text-white px-4 py-3'>
               <div className='flex items-center justify-between'>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { productTypeLabel } from '../productTypes'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -28,7 +29,7 @@ const InsuranceDetailModal = ({ isOpen, onClose, insurance }) => {
 
   return (
     <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-2 md:p-4'>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-4xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
+      <div className='popup-surface bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-4xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
         {/* Header */}
         <div className='bg-gradient-to-r from-blue-600 to-indigo-600 p-3 md:p-4 text-white flex-shrink-0'>
           <div className='flex justify-between items-center'>
@@ -77,7 +78,7 @@ const InsuranceDetailModal = ({ isOpen, onClose, insurance }) => {
               </div>
               <div>
                 <span className='block text-gray-500 font-medium'>Product Type</span>
-                <span className='block font-bold text-gray-800 mt-0.5'>{insurance.productType || 'N/A'}</span>
+                <span className='block font-bold text-gray-800 mt-0.5'>{productTypeLabel(insurance.productType) || 'N/A'}</span>
               </div>
               <div>
                 <span className='block text-gray-500 font-medium'>Date of Work</span>

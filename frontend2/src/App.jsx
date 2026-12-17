@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation, useParams, Navigate } from 'react-router-dom'
 import { routeToSectionKey } from './utils/sectionConfig'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -31,11 +31,11 @@ import Forms from './pages/forms/Forms'
 import Form20 from './pages/Form20'
 import Puc from './pages/Puc/Puc'
 import Gps from './pages/Gps/Gps'
-import Home2 from './pages/home2'
 import Dashboard from './pages/Dashboard/Dashboard'
 import OrderBook from './pages/OrderBook/OrderBook'
 import Sidebar from './layout/Sidebar'
 import { MobileTopBar, BottomNav } from './layout/MobileBars'
+import { SidebarContext } from './layout/sidebarContext'
 import Party from './pages/Party/Party'
 import PartyDetail from './pages/Party/PartyDetail'
 import Noc from './pages/Noc/Noc'
@@ -71,6 +71,17 @@ function ProtectedLayout() {
   const isDeactivated = user && !user.isActive
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
+  // Desktop sidebar hidden by a page's menu button; it comes back on every page change,
+  // since only some pages have that button
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  useEffect(() => { setSidebarCollapsed(false) }, [location.pathname])
+  const sidebarCtx = useMemo(() => ({
+    collapsed: sidebarCollapsed,
+    toggleSidebar: () => {
+      if (window.matchMedia('(min-width: 1024px)').matches) setSidebarCollapsed((c) => !c)
+      else setMenuOpen(true)
+    },
+  }), [sidebarCollapsed])
 
   const staffRouteGuard = () => {
     if (user?.type !== 'staff') return null
@@ -137,13 +148,15 @@ function ProtectedLayout() {
       <div className={`min-h-screen bg-canvas ${isDeactivated ? 'relative' : ''}`}>
         <div className={`min-h-screen w-full ${isDeactivated ? 'pointer-events-none select-none' : ''}`}>
           <div className={isDeactivated ? 'blur-sm' : ''}>
-            <Sidebar mobileOpen={menuOpen} onClose={closeMenu} />
+            <SidebarContext.Provider value={sidebarCtx}>
+            <Sidebar mobileOpen={menuOpen} onClose={closeMenu} collapsed={sidebarCollapsed} />
             <MobileTopBar onMenu={() => setMenuOpen(true)} />
             <BottomNav />
-            <main className='pb-16 pt-14 lg:ml-[260px] lg:pb-0 lg:pt-0'>
+            <main className={`pb-16 pt-14 transition-[margin] duration-300 ease-out lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-0' : 'lg:ml-[260px]'}`}>
               <Routes>
                 <Route path='/' element={<Dashboard />} />
-                <Route path='/quick-links' element={<Home2 />} />
+                {/* Quick Links was removed: old links to it open the dashboard */}
+                <Route path='/quick-links' element={<Navigate to='/' replace />} />
                 <Route path='/order-book' element={<OrderBook />} />
                 <Route path='/vahan' element={<Vahan />} />
                 <Route path='/sarthi' element={<Sarthi />} />
@@ -195,6 +208,7 @@ function ProtectedLayout() {
               </Routes>
 
             </main>
+            </SidebarContext.Provider>
           </div>
         </div>
 

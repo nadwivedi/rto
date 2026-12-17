@@ -93,11 +93,11 @@ export const Modal = ({ title, onClose, children, footer, onKeyDown }) => {
   return (
     <div className='fixed inset-0 z-[70] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4' onClick={onClose}>
       <div
-        className='flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl'
+        className='popup-surface flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl'
         onClick={(e) => e.stopPropagation()}
       >
-        <div className='flex items-center justify-between border-b border-stone-100 px-5 py-4'>
-          <h2 className='text-base font-black text-stone-900'>{title}</h2>
+        <div className='flex items-center justify-between border-b border-emerald-100 bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] px-5 py-4'>
+          <h2 className='text-base font-black text-ink'>{title}</h2>
           <button type='button' onClick={onClose} className='rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-600'>
             <Icon d={ICON_PATHS.close} className='h-5 w-5' />
           </button>
@@ -117,7 +117,7 @@ const QuickPicks = ({ options, value, onChange }) => (
         type='button'
         tabIndex={-1}
         onClick={() => onChange(q.v)}
-        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${value === q.v ? 'bg-violet-600 text-white' : 'bg-stone-100 text-stone-600 hover:bg-violet-50 hover:text-violet-700'}`}
+        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${value === q.v ? 'bg-[#14666b] text-white' : 'bg-stone-100 text-stone-600 hover:bg-teal-50 hover:text-teal-700'}`}
       >
         {q.label}
       </button>
@@ -182,7 +182,7 @@ export const LeadDetail = ({ leads: L, lead }) => {
           <p className='mt-1.5 text-[11px] text-stone-400'>Added {formatDate(toISODate(new Date(lead.createdAt)))}{lead.source ? ` · via ${lead.source}` : ''}</p>
         </div>
         {L.canEdit && (
-          <button type='button' onClick={() => L.openEdit(lead)} className='flex shrink-0 items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-violet-50 hover:text-violet-700'>
+          <button type='button' onClick={() => L.openEdit(lead)} className='flex shrink-0 items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-teal-50 hover:text-teal-700'>
             <Icon d={ICON_PATHS.edit} className='h-3.5 w-3.5' />Edit
           </button>
         )}
@@ -255,7 +255,7 @@ export const LeadDetail = ({ leads: L, lead }) => {
       </div>
 
       {!closed && L.canEdit && (
-        <button type='button' onClick={() => L.openFollowUp(lead)} className='w-full rounded-xl bg-stone-900 py-2.5 text-sm font-bold text-white hover:bg-violet-700'>
+        <button type='button' onClick={() => L.openFollowUp(lead)} className='w-full rounded-xl bg-stone-900 py-2.5 text-sm font-bold text-white hover:bg-[#0f5559]'>
           Log Follow-up
         </button>
       )}
@@ -266,13 +266,13 @@ export const LeadDetail = ({ leads: L, lead }) => {
           <ol className='relative space-y-3 border-l-2 border-stone-100 pl-4'>
             {[...lead.followUps].reverse().map((f) => (
               <li key={f._id} className='relative'>
-                <span className='absolute -left-[23px] top-1 h-3 w-3 rounded-full border-2 border-white bg-violet-500' />
+                <span className='absolute -left-[23px] top-1 h-3 w-3 rounded-full border-2 border-white bg-teal-500' />
                 <div className='flex items-center justify-between gap-2'>
                   <p className='text-xs font-black text-stone-800'>{f.outcome || 'Follow-up'}</p>
                   <p className='text-[10px] font-semibold text-stone-400'>{formatDate(f.date)}</p>
                 </div>
                 {f.note && <p className='mt-0.5 text-xs text-stone-600'>{f.note}</p>}
-                {f.nextFollowUpDate && <p className='mt-0.5 text-[10px] font-semibold text-violet-600'>Next: {formatDate(f.nextFollowUpDate)}{f.nextFollowUpTime ? `, ${formatTime(f.nextFollowUpTime)}` : ''}</p>}
+                {f.nextFollowUpDate && <p className='mt-0.5 text-[10px] font-semibold text-teal-600'>Next: {formatDate(f.nextFollowUpDate)}{f.nextFollowUpTime ? `, ${formatTime(f.nextFollowUpTime)}` : ''}</p>}
               </li>
             ))}
           </ol>
@@ -306,7 +306,7 @@ export const LeadModals = ({ leads: L }) => {
           footer={
             <div className='flex gap-2'>
               <button type='button' onClick={() => L.setFormOpen(false)} className='flex-1 rounded-xl bg-stone-100 py-2.5 text-sm font-bold text-stone-600 hover:bg-stone-200'>Cancel</button>
-              <button type='button' onClick={L.handleSave} disabled={L.saving} className='flex-1 rounded-xl bg-violet-600 py-2.5 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-50'>
+              <button type='button' onClick={L.handleSave} disabled={L.saving} className='flex-1 rounded-xl bg-[#14666b] py-2.5 text-sm font-bold text-white hover:bg-[#0f5559] disabled:opacity-50'>
                 {L.saving ? 'Saving...' : L.editingId ? 'Save Changes' : 'Save Lead'}
               </button>
             </div>
@@ -352,7 +352,7 @@ export const LeadModals = ({ leads: L }) => {
                       // A lead moved from RC search knows each document's expiry; show the one for the picked type
                       expiryDate: f.documents.length ? (f.documents.find((d) => d.type === t.value)?.expiryDate || '') : f.expiryDate,
                     }))}
-                    className={`flex flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-bold ring-1 ring-inset transition-all ${form.leadType === t.value ? 'bg-violet-50 text-violet-700 ring-2 ring-violet-500' : 'bg-white text-stone-500 ring-stone-200 hover:ring-violet-300'}`}
+                    className={`flex flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-bold ring-1 ring-inset transition-all ${form.leadType === t.value ? 'bg-teal-50 text-teal-700 ring-2 ring-teal-500' : 'bg-white text-stone-500 ring-stone-200 hover:ring-teal-300'}`}
                   >
                     <span className='text-base leading-none'>{t.icon}</span>
                     {t.value}
@@ -436,7 +436,7 @@ export const LeadModals = ({ leads: L }) => {
           footer={
             <div className='flex gap-2'>
               <button type='button' onClick={() => L.setFollowUpLead(null)} className='flex-1 rounded-xl bg-stone-100 py-2.5 text-sm font-bold text-stone-600 hover:bg-stone-200'>Cancel</button>
-              <button type='button' onClick={L.handleLogFollowUp} disabled={L.saving} className='flex-1 rounded-xl bg-violet-600 py-2.5 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-50'>
+              <button type='button' onClick={L.handleLogFollowUp} disabled={L.saving} className='flex-1 rounded-xl bg-[#14666b] py-2.5 text-sm font-bold text-white hover:bg-[#0f5559] disabled:opacity-50'>
                 {L.saving ? 'Saving...' : 'Save Follow-up'}
               </button>
             </div>

@@ -577,24 +577,36 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
   if (!isOpen) return null
 
   return (
-    <div className='fixed inset-0 bg-black/60  z-[70] flex items-center justify-center p-2 md:p-4'>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
+    <div className='fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-3 md:p-6'>
+      <div className='bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/5 w-[720px] max-w-[90vw] max-h-[94vh] overflow-hidden flex flex-col'>
         {/* Header */}
-        <div className='bg-gradient-to-r from-blue-600 to-indigo-600 p-3 md:p-4 text-white flex-shrink-0'>
-          <div className='flex justify-between items-center'>
-            <div>
-              <h2 className='text-lg md:text-2xl font-bold'>Add New Bus Permit</h2>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-indigo-950 via-violet-950 to-violet-900 px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgba(30,27,75,0.85)] md:px-5 md:py-4'>
+          <svg aria-hidden='true' viewBox='0 0 160 70' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-full w-[58%] text-white'>
+            <path d='M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z' fill='currentColor' fillOpacity='0.05' />
+            <path d='M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z' fill='currentColor' fillOpacity='0.07' />
+          </svg>
+          <div className='relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+            <div className='flex min-w-[200px] flex-1 items-center gap-2.5 md:gap-3.5'>
+              <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 md:h-11 md:w-11'>
+                <svg className='h-[18px] w-[18px] md:h-6 md:w-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
+                </svg>
+              </div>
+            <div className='min-w-0'>
+              <h2 className='truncate text-[15px] font-bold tracking-tight text-white md:text-xl'>Add New Bus Permit</h2>
+              <p className='mt-0.5 hidden text-xs text-violet-200/80 sm:block md:text-[13px]'>Bus permit, route and fee details</p>
             </div>
-            <div className='flex items-center gap-2 shrink-0'>
-              <div className='relative overflow-hidden rounded-lg'>
+            </div>
+            <div className='ml-auto flex shrink-0 items-center gap-1.5 md:gap-2'>
+              <div className='relative overflow-hidden rounded-xl'>
                 <button
                   type='button'
                   disabled={uploadingDocument}
-                  className='flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white shadow-sm ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-60 md:px-4 md:py-2 md:text-sm cursor-pointer'
+                  className='flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 text-xs font-semibold text-violet-900 shadow-sm transition hover:bg-violet-50 disabled:opacity-60 md:h-10 md:px-4 md:text-sm cursor-pointer'
                 >
                   {uploadingDocument ? (
                     <>
-                      <svg className='h-4 w-4 animate-spin text-white' fill='none' viewBox='0 0 24 24'>
+                      <svg className='h-4 w-4 animate-spin' fill='none' viewBox='0 0 24 24'>
                         <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
                         <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
                       </svg>
@@ -618,10 +630,12 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                 />
               </div>
               <button
+                type='button'
                 onClick={onClose}
-                className='text-white hover:bg-white/20 rounded-lg p-1.5 md:p-2 transition cursor-pointer'
+                aria-label='Close'
+                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-white/90 ring-1 ring-white/25 transition-all duration-200 hover:bg-white/15 hover:text-white md:h-10 md:w-10'
               >
-                <svg className='w-5 h-5 md:w-6 md:h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                <svg className='h-4 w-4 md:h-5 md:w-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                   <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
                 </svg>
               </button>
@@ -631,18 +645,18 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
 
         {/* Form Content */}
         <form onSubmit={handleSubmit} className='flex flex-col flex-1 overflow-hidden'>
-          <div className='flex-1 overflow-y-auto p-3 md:p-6'>
+          <div className='min-h-0 flex-1 overflow-y-auto p-4 md:p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-violet-300 hover:[&::-webkit-scrollbar-thumb]:bg-violet-400'>
             {/* Essential Fields Section */}
-            <div className='bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-indigo-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-indigo-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>1</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-sm font-bold text-violet-800 ring-1 ring-violet-200 md:h-10 md:w-10'>1</span>
                 Type A
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2'>
                 {/* Vehicle Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Vehicle Number <span className='text-red-500'>*</span>
                   </label>
                   <div className='relative'>
@@ -659,15 +673,15 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                         formData.vehicleNumber && !vehicleValidation.isValid
                           ? 'border-red-500 focus:ring-red-500'
                           : formData.vehicleNumber && vehicleValidation.isValid
-                          ? 'border-green-500 focus:ring-green-500'
-                          : 'border-gray-300 focus:ring-indigo-500'
+                          ? 'border-green-500 focus:ring-violet-800/15'
+                          : 'border-gray-300 focus:ring-violet-800/15'
                       }`}
                       autoFocus
                       required
                     />
                     {fetchingVehicle && (
                       <div className='absolute right-3 top-2.5'>
-                        <svg className='animate-spin h-5 w-5 text-indigo-500' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'>
+                        <svg className='animate-spin h-5 w-5 text-violet-800' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'>
                           <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
                           <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
                         </svg>
@@ -683,9 +697,9 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
 
                     {/* Dropdown for multiple vehicle matches */}
                     {showVehicleDropdown && vehicleMatches.length > 0 && (
-                      <div className='absolute z-50 w-full mt-1 bg-white border border-indigo-300 rounded-lg shadow-lg max-h-60 overflow-y-auto'>
-                        <div className='p-2 bg-indigo-50 border-b border-indigo-200'>
-                          <p className='text-xs font-semibold text-indigo-700'>
+                      <div className='absolute z-50 w-full mt-1 bg-white border border-violet-300 rounded-lg shadow-lg max-h-60 overflow-y-auto'>
+                        <div className='p-2 bg-[#f7f3ff] border-b border-violet-200'>
+                          <p className='text-xs font-semibold text-violet-800'>
                             {vehicleMatches.length} vehicles found - Use ↑↓ arrows to navigate, Enter to select
                           </p>
                         </div>
@@ -696,14 +710,14 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                             onClick={() => handleVehicleSelect(vehicle)}
                             className={`p-3 cursor-pointer border-b border-gray-100 last:border-b-0 transition ${
                               index === selectedDropdownIndex
-                                ? 'bg-indigo-100 border-l-4 border-l-indigo-600'
-                                : 'hover:bg-indigo-50'
+                                ? 'bg-violet-100 border-l-4 border-l-violet-800'
+                                : 'hover:bg-[#f7f3ff]'
                             }`}
                           >
                             <div className='flex justify-between items-start'>
                               <div>
                                 <p className={`font-mono font-bold text-sm ${
-                                  index === selectedDropdownIndex ? 'text-indigo-800' : 'text-indigo-700'
+                                  index === selectedDropdownIndex ? 'text-violet-800' : 'text-violet-800'
                                 }`}>
                                   {vehicle.registrationNumber}
                                 </p>
@@ -717,7 +731,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                                 )}
                               </div>
                               <svg className={`w-5 h-5 ${
-                                index === selectedDropdownIndex ? 'text-indigo-600' : 'text-indigo-400'
+                                index === selectedDropdownIndex ? 'text-violet-800' : 'text-violet-400'
                               }`} fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                                 <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5l7 7-7 7' />
                               </svg>
@@ -745,7 +759,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
 
                 {/* Permit Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Permit Number <span className='text-xs text-gray-500 font-normal'>(Optional)</span>
                   </label>
                   <input
@@ -756,16 +770,16 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onKeyDown={handleInputKeyDown}
                     placeholder='CG001234567'
                     tabIndex="2"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono uppercase bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 font-mono uppercase bg-white'
                   />
                 </div>
               </div>
 
               {/* Three Column Row - Permit Holder Name, Mobile Number, Category */}
-              <div className='grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 mt-3 md:mt-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3 mt-3.5'>
                 {/* Permit Holder Name */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Name of Permit Holder <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -776,14 +790,14 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onKeyDown={handleInputKeyDown}
                     placeholder='Rajesh Transport Services'
                     tabIndex="3"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent uppercase bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 uppercase bg-white'
                     required
                   />
                 </div>
 
                 {/* Mobile Number */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Mobile Number
                   </label>
                   <input
@@ -795,13 +809,13 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     placeholder='10-digit number'
                     maxLength='10'
                     tabIndex="4"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 bg-white'
                   />
                 </div>
 
                 {/* Category */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Category <span className='text-red-500'>*</span>
                   </label>
                   <select
@@ -810,7 +824,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onChange={handleChange}
                     onKeyDown={handleInputKeyDown}
                     tabIndex="5"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 bg-white'
                     required
                   >
                     <option value='AC'>AC</option>
@@ -823,10 +837,10 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
               </div>
 
               {/* Two Column Grid - Route and Date Fields */}
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mt-3 md:mt-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2 mt-3.5'>
                 {/* Route From */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Route From <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -837,14 +851,14 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onKeyDown={handleInputKeyDown}
                     placeholder='e.g., Raipur'
                     tabIndex="6"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent uppercase bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 uppercase bg-white'
                     required
                   />
                 </div>
 
                 {/* Route To */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Route To <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -855,14 +869,14 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onKeyDown={handleInputKeyDown}
                     placeholder='e.g., Bilaspur'
                     tabIndex="7"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent uppercase bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 uppercase bg-white'
                     required
                   />
                 </div>
 
                 {/* Valid From */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Valid From <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -874,7 +888,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onKeyDown={handleInputKeyDown}
                     placeholder='DD-MM-YYYY (e.g., 24-01-2025)'
                     tabIndex="8"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 bg-white'
                     required
                   />
                   <p className='text-xs text-gray-500 mt-1'>Format: DD-MM-YYYY. Type 2-digit year (24) to auto-expand to 2024</p>
@@ -882,7 +896,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
 
                 {/* Valid To (Auto-calculated) */}
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Valid To (Auto-calculated - 5 Years)
                   </label>
                   <input
@@ -894,7 +908,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onKeyDown={handleInputKeyDown}
                     placeholder='Will be calculated automatically'
                     tabIndex="9"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-gray-50'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 bg-gray-50'
                     readOnly
                   />
                 </div>
@@ -902,9 +916,9 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
             </div>
 
             {/* Document Upload Section */}
-            <div className='bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-amber-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-sm font-bold text-violet-800 ring-1 ring-violet-200 md:h-10 md:w-10'>
                   <svg className='w-3 h-3 md:w-4 md:h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                     <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12' />
                   </svg>
@@ -914,7 +928,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
 
               <div className='space-y-3'>
                 {selectedFile ? (
-                  <div className='flex items-center justify-between bg-white rounded-lg border border-amber-300 p-3'>
+                  <div className='flex items-center justify-between bg-white rounded-xl border border-slate-200 p-3'>
                     <div className='flex items-center gap-3'>
                       {selectedFile.type === 'application/pdf' ? (
                         <svg className='w-8 h-8 text-red-500' fill='currentColor' viewBox='0 0 24 24'>
@@ -944,15 +958,15 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     </button>
                   </div>
                 ) : (
-                  <label className='flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-amber-300 rounded-lg cursor-pointer bg-amber-50/50 hover:bg-amber-100/50 transition'>
+                  <label className='flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-violet-300 rounded-xl cursor-pointer bg-[#f7f3ff] hover:bg-violet-100 transition'>
                     <div className='flex flex-col items-center justify-center pt-5 pb-6'>
-                      <svg className='w-8 h-8 md:w-10 md:h-10 text-amber-500 mb-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                      <svg className='w-8 h-8 md:w-10 md:h-10 text-violet-800 mb-2' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                         <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12' />
                       </svg>
-                      <p className='text-xs md:text-sm text-amber-700 font-semibold'>
+                      <p className='text-xs md:text-sm text-violet-800 font-semibold'>
                         Click to upload Bus Permit document
                       </p>
-                      <p className='text-xs text-amber-500 mt-1'>
+                      <p className='text-xs text-slate-500 mt-1'>
                         Image or PDF (max 12MB)
                       </p>
                     </div>
@@ -968,15 +982,15 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
             </div>
 
             {/* Fees Section */}
-            <div className='bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-3 md:p-6 mb-4 md:mb-6'>
-              <h3 className='text-base md:text-lg font-bold text-gray-800 mb-3 md:mb-4 flex items-center gap-2'>
-                <span className='bg-green-600 text-white w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-xs md:text-sm'>2</span>
+            <div className='mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-5'>
+              <h3 className='-mx-4 -mt-4 mb-4 flex items-center gap-3 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800 md:-mx-5 md:-mt-5 md:px-5 md:py-3.5 md:text-[17px]'>
+                <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-sm font-bold text-violet-800 ring-1 ring-violet-200 md:h-10 md:w-10'>2</span>
                 Permit Fees
               </h3>
 
-              <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-3'>
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Total Fee (₹) <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -988,12 +1002,12 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     onKeyDown={handleInputKeyDown}
                     placeholder=''
                     tabIndex="7"
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent font-semibold bg-white'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] focus:outline-none focus:ring-4 focus:ring-violet-800/10 focus:border-violet-700 font-semibold bg-white'
                     required
                   />
                 </div>
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Paid (₹) <span className='text-red-500'>*</span>
                   </label>
                   <input
@@ -1008,7 +1022,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-semibold ${
                       paidExceedsTotal
                         ? 'border-red-500 focus:ring-red-500 bg-red-50'
-                        : 'border-gray-300 focus:ring-green-500 focus:border-transparent'
+                        : 'border-gray-300 focus:ring-violet-800/15 focus:border-transparent'
                     }`}
                     required
                   />
@@ -1019,7 +1033,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                   )}
                 </div>
                 <div>
-                  <label className='block text-xs md:text-sm font-semibold text-gray-700 mb-1'>
+                  <label className='block text-xs md:text-[13px] font-semibold text-slate-600 mb-1.5'>
                     Balance (₹) <span className='text-xs text-gray-500'>(Auto)</span>
                   </label>
                   <input
@@ -1027,7 +1041,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
                     name='balance'
                     value={formData.balance}
                     placeholder=''
-                    className='w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 font-semibold cursor-not-allowed'
+                    className='w-full px-3.5 py-2.5 border border-slate-200 rounded-[11px] bg-gray-100 font-semibold cursor-not-allowed'
                     disabled
                     readOnly
                   />
@@ -1038,16 +1052,16 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
           </div>
 
           {/* Footer Actions */}
-          <div className='border-t border-gray-200 p-3 md:p-4 bg-gray-50 flex justify-between items-center flex-shrink-0 sticky bottom-0 shadow-lg'>
-            <div className='text-sm text-gray-600 hidden md:block'>
-              <kbd className='px-2 py-1 bg-gray-200 rounded text-xs font-mono'>Ctrl+Enter</kbd> to submit quickly
+          <div className='flex shrink-0 items-center justify-between gap-3 border-t border-slate-200/80 bg-white px-4 py-3 shadow-[0_-8px_20px_-16px_rgba(15,23,42,0.35)] md:px-5'>
+            <div className='hidden text-xs text-slate-500 sm:block'>
+              <kbd className='rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600'>Ctrl+Enter</kbd> to submit quickly
             </div>
 
-            <div className='flex gap-2 md:gap-3 w-full md:w-auto'>
+            <div className='flex w-full gap-2 md:w-auto md:gap-3 sm:ml-auto'>
               <button
                 type='button'
                 onClick={onClose}
-                className='flex-1 md:flex-none px-4 md:px-6 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-semibold transition cursor-pointer text-sm md:text-base'
+                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 md:h-11 md:flex-none md:px-5 md:text-sm'
               >
                 Cancel
               </button>
@@ -1055,7 +1069,7 @@ const IssueBusPermitModal = ({ isOpen, onClose, onSubmit, initialData = null }) 
               <button
                 type='submit'
                 disabled={isSubmitting}
-                className='flex-1 md:flex-none px-4 md:px-8 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:shadow-lg font-semibold transition flex items-center justify-center gap-2 cursor-pointer text-sm md:text-base disabled:opacity-60'
+                className='flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-950 via-violet-950 to-violet-900 px-5 text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(30,27,75,0.85)] transition hover:-translate-y-px hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-800/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 md:h-11 md:flex-none md:px-6 md:text-sm'
               >
                 {isSubmitting ? (
                   <>

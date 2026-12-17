@@ -321,7 +321,7 @@ const RenewTemporaryPermitModal = ({ isOpen, onClose, onSubmit, oldPermit }) => 
 
   return (
     <div className='fixed inset-0 bg-black/60  z-[70] flex items-center justify-center p-2 md:p-4'>
-      <div className='bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
+      <div className='popup-surface bg-white rounded-xl md:rounded-2xl shadow-2xl max-w-6xl w-full max-h-[95vh] overflow-hidden flex flex-col'>
         {/* Header */}
         <div className='bg-gradient-to-r from-gray-700 to-gray-800 p-2 md:p-3 text-white flex-shrink-0'>
           <div className='flex justify-between items-center'>

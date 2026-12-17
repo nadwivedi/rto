@@ -22,7 +22,7 @@ export const Modal = ({ title, subtitle, onClose, children, footer, wide }) => {
   }, [onClose])
   return (
     <div className='fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4' role='dialog' aria-modal='true'>
-      <div className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
+      <div className={`popup-surface flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}>
         <div className='flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4'>
           <div>
             <h3 className='text-base font-bold text-ink'>{title}</h3>
