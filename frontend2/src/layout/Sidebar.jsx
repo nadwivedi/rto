@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Settings, LogOut, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { navSections, canSee, isActivePath } from './navConfig'
+import SidebarNotifications from './SidebarNotifications'
 
 const NavLink = ({ item, active, hideOnMobile }) => {
   const Icon = item.icon
@@ -118,13 +119,17 @@ const Sidebar = ({ mobileOpen = false, onClose, collapsed = false }) => {
       <div aria-hidden='true' className='pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-[#2563eb]/20 blur-3xl' />
       <SidebarWaves />
 
-      <div className='relative z-10 flex-none px-5 pb-4 pt-6'>
-        <Link to='/' className='block leading-tight'>
+      <div className='relative z-10 flex flex-none items-center justify-between gap-2 px-5 pb-4 pt-6'>
+        <Link to='/' className='block min-w-0 leading-tight'>
           <span className='block text-[20px] font-extrabold tracking-tight text-white'>
             RTO <span className='bg-gradient-to-r from-[#93c5fd] to-[#60a5fa] bg-clip-text text-transparent'>Sarthi</span>
           </span>
           <span className='mt-1 block text-[11px] font-medium tracking-wide text-blue-100/60'>Vahan · Sarthi · Accounts</span>
         </Link>
+        {/* Notifications: the page's alerts (on phones it sits left of the close button) */}
+        <div className='mr-9 shrink-0 lg:mr-0'>
+          <SidebarNotifications />
+        </div>
         <button
           type='button'
           onClick={onClose}

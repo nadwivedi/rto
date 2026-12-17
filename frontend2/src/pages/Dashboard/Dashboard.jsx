@@ -9,7 +9,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { parseDate } from '../../utils/dateFormatter'
 import { canSee } from '../../layout/navConfig'
-import DashboardHeader from './DashboardHeader'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import StatCard from './StatCard'
 import ExpiringSoon from './ExpiringSoon'
 import DocumentsPanel from './DocumentsPanel'
@@ -57,13 +57,6 @@ const dueText = (days) => {
   if (days < 0) return { text: `Expired ${-days}d ago`, cls: 'text-rose-600' }
   if (days === 0) return { text: 'Expires today', cls: 'text-rose-600' }
   return { text: `In ${days} day${days === 1 ? '' : 's'}`, cls: days <= 7 ? 'text-amber-600' : 'text-emerald-600' }
-}
-
-const greeting = () => {
-  const h = new Date().getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 17) return 'Good afternoon'
-  return 'Good evening'
 }
 
 const Dashboard = () => {
@@ -162,12 +155,6 @@ const Dashboard = () => {
     navigate(vno ? `/vehicle-details?number=${encodeURIComponent(vno)}` : '/vehicle-details')
   }
 
-  const now = new Date()
-  const today = {
-    long: now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-    short: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-  }
-
   // Bell alerts, from data this page already loads: documents running out within 7 days, and WhatsApp not linked
   const alerts = useMemo(() => {
     const list = rows
@@ -188,6 +175,7 @@ const Dashboard = () => {
     }
     return list
   }, [rows, isStaff, waConnected])
+  usePageAlerts(alerts, 'dashboard')
 
   const STAT_TILES = [
     { label: 'Total records', value: totals.total, icon: Database, accent: 'blue' },
@@ -198,8 +186,8 @@ const Dashboard = () => {
 
   return (
     <div className='min-h-screen bg-canvas'>
-      <main className='mx-auto max-w-[1400px] space-y-5 px-3 py-4 sm:px-5 md:py-6 lg:px-8'>
-        <DashboardHeader greeting={greeting()} today={today} alerts={alerts} />
+      {/* No top bar here: alerts go to the sidebar bell, the account is at the foot of the sidebar */}
+      <main className='w-full space-y-5 px-3 py-4 sm:px-5 md:py-6 lg:px-8'>
 
         {/* RC lookup hero */}
         {canRc && (

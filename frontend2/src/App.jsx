@@ -36,6 +36,7 @@ import OrderBook from './pages/OrderBook/OrderBook'
 import Sidebar from './layout/Sidebar'
 import { MobileTopBar, BottomNav } from './layout/MobileBars'
 import { SidebarContext } from './layout/sidebarContext'
+import { NotificationsContext } from './layout/notificationsContext'
 import Party from './pages/Party/Party'
 import PartyDetail from './pages/Party/PartyDetail'
 import Noc from './pages/Noc/Noc'
@@ -82,6 +83,9 @@ function ProtectedLayout() {
       else setMenuOpen(true)
     },
   }), [sidebarCollapsed])
+  // The page on screen hands its bell alerts here; the sidebar's Notifications button shows them
+  const [notificationsPage, setNotificationsPage] = useState(null)
+  const notificationsCtx = useMemo(() => ({ page: notificationsPage, setPage: setNotificationsPage }), [notificationsPage])
 
   const staffRouteGuard = () => {
     if (user?.type !== 'staff') return null
@@ -149,6 +153,7 @@ function ProtectedLayout() {
         <div className={`min-h-screen w-full ${isDeactivated ? 'pointer-events-none select-none' : ''}`}>
           <div className={isDeactivated ? 'blur-sm' : ''}>
             <SidebarContext.Provider value={sidebarCtx}>
+            <NotificationsContext.Provider value={notificationsCtx}>
             <Sidebar mobileOpen={menuOpen} onClose={closeMenu} collapsed={sidebarCollapsed} />
             <MobileTopBar onMenu={() => setMenuOpen(true)} />
             <BottomNav />
@@ -208,6 +213,7 @@ function ProtectedLayout() {
               </Routes>
 
             </main>
+            </NotificationsContext.Provider>
             </SidebarContext.Provider>
           </div>
         </div>
