@@ -161,7 +161,7 @@ const OrderCard = ({ order, onView, onEdit, onDelete, onInvoice, onDownloadInvoi
   const c = order.itemCounts || {}
   const count = order.items.length
   const total = count || 1
-  // Works open on a click; they start open while a work filter is on, since that is where the buttons are
+  // Works open on a click; they start open for pending and in-progress orders (completed ones stay closed), and while a work filter is on, since that is where the buttons are
   const [toggled, setToggled] = useState(null)
   const open = toggled ?? defaultOpen
   const party = order.partyName || order.ownerName || 'No party'
@@ -569,7 +569,7 @@ const OrderBook = () => {
                 key={o._id}
                 order={o}
                 onView={(order) => setModal({ kind: 'view', order })}
-                defaultOpen={Boolean(itemStatus)}
+                defaultOpen={Boolean(itemStatus) || o.status !== 'completed'}
                 onEdit={(order) => setModal({ kind: 'form', order })}
                 onDelete={(order) => setModal({ kind: 'delete', order })}
                 onInvoice={openInvoice}
