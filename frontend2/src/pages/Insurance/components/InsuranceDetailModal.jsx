@@ -179,16 +179,20 @@ const InsuranceDetailModal = ({ isOpen, onClose, insurance }) => {
                 <span className='block text-gray-500 font-medium'>Profit</span>
                 <span className='block font-bold text-green-600 mt-0.5'>₹{(insurance.profit || 0).toLocaleString('en-IN')}</span>
               </div>
-              <div>
-                <span className='block text-gray-500 font-medium'>Agent Commission</span>
-                <span className='block font-bold text-purple-600 mt-0.5'>₹{(insurance.commission || 0).toLocaleString('en-IN')}</span>
-                {(insurance.commissionBasis || insurance.commissionPercent) && (
-                  <span className='block text-xs text-gray-500 mt-0.5'>
-                    {insurance.commissionPercent || 0}% on{' '}
-                    {insurance.commissionBasis === 'od' ? 'OD' : insurance.commissionBasis === 'tp' ? 'TP' : insurance.commissionBasis === 'net' ? 'Net' : insurance.commissionBasis === 'gross' ? 'Gross' : insurance.commissionBasis || '—'} Premium
-                  </span>
-                )}
-              </div>
+              {[
+                ['Our Commission', insurance.ourCommission, insurance.ourCommissionPercent],
+                ['Agent Commission', insurance.commission, insurance.commissionPercent],
+              ].map(([label, amount, percent]) => (
+                <div key={label}>
+                  <span className='block text-gray-500 font-medium'>{label}</span>
+                  <span className='block font-bold text-purple-600 mt-0.5'>₹{(amount || 0).toLocaleString('en-IN')}</span>
+                  {percent > 0 && (
+                    <span className='block text-xs text-gray-500 mt-0.5'>
+                      {percent}% on {{ od: 'OD', tp: 'TP', net: 'Net', gross: 'Gross' }[insurance.commissionBasis] || '—'} Premium
+                    </span>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
 

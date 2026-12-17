@@ -204,9 +204,11 @@ const Insurance = () => {
         "Balance": item.balance || 0,
         "Profit": item.profit || 0,
         "Status": item.status,
-        "Commission": item.commission || 0,
+        "Our Commission": item.ourCommission || 0,
+        "Our Commission %": item.ourCommissionPercent || 0,
+        "Agent Commission": item.commission || 0,
         "Commission Basis": item.commissionBasis ? (item.commissionBasis === 'od' ? 'OD' : item.commissionBasis === 'tp' ? 'TP' : item.commissionBasis === 'net' ? 'Net' : item.commissionBasis === 'gross' ? 'Gross' : item.commissionBasis) : '',
-        "Commission %": item.commissionPercent || 0,
+        "Agent Commission %": item.commissionPercent || 0,
         "Remarks": item.remarks || "",
       }));
 

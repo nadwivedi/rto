@@ -6,7 +6,6 @@ import { ChevronDown, LoaderCircle } from 'lucide-react'
 const TONES = {
   blue: { border: 'border-blue-100', head: 'from-[#c9dcfd] via-[#dbe8fe] to-[#e9f1ff]', badge: 'bg-[#8db6fb] text-[#1238a8]', art: 'text-blue-400/25' },
   green: { border: 'border-emerald-100', head: 'from-[#cdf5d6] via-[#def8e4] to-[#e9fbee]', badge: 'bg-[#a3e6b4] text-[#047a3d]', art: 'text-emerald-500/25' },
-  orange: { border: 'border-orange-100', head: 'from-[#ffd9b0] via-[#ffe6ca] to-[#fff0df]', badge: 'bg-[#ffc185] text-[#d9480f]', art: 'text-orange-400/30' },
   violet: { border: 'border-violet-100', head: 'from-[#ddd3fd] via-[#e8e1fe] to-[#f2eeff]', badge: 'bg-[#bda9fa] text-[#4c1d95]', art: 'text-violet-400/25' },
   cyan: { border: 'border-cyan-100', head: 'from-[#c2eef6] via-[#d7f4f9] to-[#e8f9fc]', badge: 'bg-[#8bdcea] text-[#0e5f75]', art: 'text-cyan-500/25' },
   rose: { border: 'border-rose-100', head: 'from-[#fdd3dc] via-[#fee2e8] to-[#fff0f3]', badge: 'bg-[#fba9ba] text-[#9f1239]', art: 'text-rose-400/25' },

@@ -162,6 +162,7 @@ const InsuranceSchema = new mongoose.Schema({
   policySentAt: {
     type: Date
   },
+  // Broker / agent commission: what we pay them
   commission: {
     type: Number,
     default: 0
@@ -172,6 +173,15 @@ const InsuranceSchema = new mongoose.Schema({
     default: ''
   },
   commissionPercent: {
+    type: Number,
+    default: 0
+  },
+  // Our own commission on the policy. Its percent is on the same commissionBasis.
+  ourCommission: {
+    type: Number,
+    default: 0
+  },
+  ourCommissionPercent: {
     type: Number,
     default: 0
   },

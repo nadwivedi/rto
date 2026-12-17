@@ -9,8 +9,8 @@ import { validateVehicleNumberRealtime } from '../../../utils/vehicleNoCheck'
 import { handlePaymentCalculation } from '../../../utils/paymentValidation'
 import { pdfToImages } from '../../../utils/pdfToImages'
 import {
-  BriefcaseBusiness, CalendarCheck, CalendarDays, CarFront, Check, CircleCheck, CloudUpload, FileText, Handshake, House,
-  IndianRupee, Info, Landmark, Layers, LoaderCircle, MapPin, Percent, Phone, Plus, ReceiptIndianRupee, Shield, ShieldCheck,
+  BriefcaseBusiness, CalendarCheck, CalendarDays, CarFront, Check, CircleCheck, CloudUpload, FileText, Handshake,
+  IndianRupee, Info, Landmark, Layers, LoaderCircle, Percent, Phone, Plus, ReceiptIndianRupee, Shield, ShieldCheck,
   Trash2, TrendingUp, TriangleAlert, Upload, User, Wallet, X,
 } from 'lucide-react'
 import AddAgentModal from './AddAgentModal'
@@ -35,7 +35,17 @@ const COMPANY_OPTIONS = [
   ['TATA AIG GENERAL INSURANCE', 'Tata AIG General Insurance'], ['UNITED INDIA INSURANCE', 'United India Insurance'], ['UNIVERSAL SOMPO', 'Universal Sompo'],
   ['ZUNO', 'Zuno'], ['ZURICH KOTAK', 'Zurich Kotak'],
 ]
-const COMMISSION_BASIS = [['od', 'OD Premium'], ['tp', 'TP Premium'], ['net', 'Net Premium'], ['gross', 'Gross Premium']]
+const COMMISSION_BASIS = [['od', 'OD Premium'], ['tp', 'TP Premium'], ['net', 'Net Premium'], ['gross', 'Total Premium']]
+
+// Both commissions can be typed as a percent or as rupees; the other one follows
+const BASIS_FIELD = { od: 'odPremium', tp: 'tpPremium', net: 'netPremium', gross: 'premium' }
+const COMMISSIONS = [
+  { percent: 'ourCommissionPercent', amount: 'ourCommission' },
+  { percent: 'commissionPercent', amount: 'commission' },
+]
+const commissionBaseOf = (data) => parseFloat(data[BASIS_FIELD[data.commissionBasis]]) || 0
+const round2 = (n) => Math.round(n * 100) / 100
+const amountFromPercent = (base, percent) => round2(base * (parseFloat(percent) || 0) / 100)
 
 const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEditMode = false, prefilledVehicleNumber = '', prefilledOwnerName = '', prefilledMobileNumber = '' }) => {
   // Helper function to get today's date in DD-MM-YYYY format
@@ -67,8 +77,10 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
     productType: '',
     customProductType: '',
     insuranceDocument: '',
+    ourCommission: '0',
+    ourCommissionPercent: '',
     commission: '0',
-    commissionBasis: '',
+    commissionBasis: 'net',
     commissionPercent: '',
     profit: '0',
     odPremium: '0',
@@ -107,6 +119,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Set at once (state waits for the next render), so two quick submits can't save the policy twice
   const submittingRef = useRef(false)
+  // Which side of each commission was typed last ('percent' unless 'amount'): the other side follows it
+  const commissionTyped = useRef({})
   const [activeInsuranceCheck, setActiveInsuranceCheck] = useState(null) // { loading, exists, policyNumber, validTo } | null
   const [policyNumberCheck, setPolicyNumberCheck] = useState(null) // { loading, exists, productType, policyHolderName, validFrom, validTo } | null
   const isOcrUpdate = useRef(false)
@@ -160,6 +174,11 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
   // Pre-fill form when initialData is provided (for edit/renewal) or reset on open
   useEffect(() => {
     if (initialData && isOpen) {
+      // A saved amount that its percent doesn't give was typed in rupees, so it must stay as it is
+      const savedBase = commissionBaseOf({ ...initialData, commissionBasis: initialData.commissionBasis || 'net' })
+      COMMISSIONS.forEach(({ percent, amount }) => {
+        commissionTyped.current[amount] = amountFromPercent(savedBase, initialData[percent]) === (Number(initialData[amount]) || 0) ? 'percent' : 'amount'
+      })
       const vehicleNum = initialData.vehicleNumber || ''
       setFormData({
         vehicleNumber: vehicleNum,
@@ -184,13 +203,15 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
         agentId: initialData.agentId || '',
         insuranceDocument: initialData.insuranceDocument || '',
         commission: initialData.commission?.toString() || '0',
-        commissionBasis: initialData.commissionBasis || '',
+        commissionBasis: initialData.commissionBasis || 'net',
+        ourCommission: initialData.ourCommission?.toString() || '0',
+        ourCommissionPercent: initialData.ourCommissionPercent?.toString() || '',
         commissionPercent: initialData.commissionPercent?.toString() || '',
         profit: initialData.profit?.toString() || '0',
         odPremium: initialData.odPremium?.toString() || '0',
         tpPremium: initialData.tpPremium?.toString() || '0',
         netPremium: initialData.netPremium?.toString() || '0',
-        premium: initialData.premium?.toString() || '0',
+        premium: (initialData.premium || initialData.totalFee || 0).toString(),
         address: ''
       })
 
@@ -207,6 +228,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
         setVehicleValidation(validation)
       }
     } else if (!isOpen) {
+      commissionTyped.current = {}
       // Reset form when modal closes
       setFormData({
         vehicleNumber: prefilledVehicleNumber,
@@ -228,8 +250,10 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
         productType: '',
         customProductType: '',
         insuranceDocument: '',
+        ourCommission: '0',
+        ourCommissionPercent: '',
         commission: '0',
-        commissionBasis: '',
+        commissionBasis: 'net',
         commissionPercent: '',
         profit: '0',
         odPremium: '0',
@@ -456,15 +480,19 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
     }
   }, [isOpen, onClose, showVehicleDropdown, vehicleMatches, selectedDropdownIndex])
 
-  // Auto-calculate agent commission from basis + percent
+  // When the premium (or what the commission is on) changes, refresh the side that was not typed
+  const commissionBase = commissionBaseOf(formData)
   useEffect(() => {
-    if (!formData.commissionBasis) return
-    const pct = parseFloat(formData.commissionPercent) || 0
-    const basisFieldMap = { od: 'odPremium', tp: 'tpPremium', net: 'netPremium', gross: 'premium' }
-    const base = parseFloat(formData[basisFieldMap[formData.commissionBasis]]) || 0
-    const amount = Math.round(base * pct / 100 * 100) / 100
-    setFormData(prev => (prev.commission === String(amount) ? prev : { ...prev, commission: String(amount) }))
-  }, [formData.odPremium, formData.tpPremium, formData.netPremium, formData.premium, formData.commissionBasis, formData.commissionPercent])
+    setFormData(prev => {
+      const base = commissionBaseOf(prev)
+      const next = { ...prev }
+      COMMISSIONS.forEach(({ percent, amount }) => {
+        if (commissionTyped.current[amount] !== 'amount') next[amount] = String(amountFromPercent(base, prev[percent]))
+        else if (base) next[percent] = String(round2((parseFloat(prev[amount]) || 0) / base * 100))
+      })
+      return next
+    })
+  }, [commissionBase])
 
   // Check if vehicle already has active insurance
   useEffect(() => {
@@ -545,8 +573,22 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
   const handleChange = (e) => {
     const { name, value } = e.target
 
+    // Commission typed as a percent fills the amount, and the other way round
+    const commission = COMMISSIONS.find((c) => c.percent === name || c.amount === name)
+    if (commission) {
+      const typed = value.replace(/^0+(?=\d)/, '')
+      const byPercent = name === commission.percent
+      commissionTyped.current[commission.amount] = byPercent ? 'percent' : 'amount'
+      setFormData(prev => {
+        const base = commissionBaseOf(prev)
+        if (byPercent) return { ...prev, [name]: typed, [commission.amount]: String(amountFromPercent(base, typed)) }
+        return { ...prev, [name]: typed, [commission.percent]: base ? String(round2((parseFloat(typed) || 0) / base * 100)) : '' }
+      })
+      return
+    }
+
     // Handle numeric fields to remove leading zeros
-    if (name === 'odPremium' || name === 'tpPremium' || name === 'netPremium' || name === 'premium' || name === 'commission' || name === 'commissionPercent' || name === 'profit') {
+    if (name === 'odPremium' || name === 'tpPremium' || name === 'netPremium' || name === 'profit') {
       let finalValue = value
       if (value.length > 0) {
         if (formData[name] === '0') {
@@ -554,36 +596,6 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
         }
       }
       
-      // Auto-populate totalFee and paid when premium (Gross Premium) changes
-      if (name === 'premium') {
-        setFormData(prev => {
-          // If totalFee is currently equal to the old premium or is '0' or '', auto-sync totalFee and paid
-          const shouldSync = prev.totalFee === '0' || prev.totalFee === '' || prev.totalFee === prev.premium;
-          
-          if (shouldSync) {
-            const paymentResult = handlePaymentCalculation('totalFee', finalValue, {
-              ...prev,
-              totalFee: finalValue,
-              paid: prev.paid === prev.totalFee ? finalValue : prev.paid
-            });
-            setPaidExceedsTotal(paymentResult.paidExceedsTotal);
-            return {
-              ...prev,
-              premium: finalValue,
-              totalFee: finalValue,
-              paid: prev.paid === prev.totalFee ? finalValue : paymentResult.paid,
-              balance: paymentResult.balance
-            };
-          }
-          
-          return {
-            ...prev,
-            premium: finalValue
-          };
-        });
-        return;
-      }
-
       setFormData(prev => ({
         ...prev,
         [name]: finalValue
@@ -618,6 +630,24 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
         }
       }
 
+      if (name === 'totalFee') {
+        setPaidExceedsTotal(false)
+        setFormData(prev => {
+          const same = (field) => (parseFloat(prev[field]) || 0) === (parseFloat(prev.totalFee) || 0)
+          // A fully paid policy stays fully paid until a different paid amount is typed
+          const paid = same('paid') ? finalValue : prev.paid
+          return {
+            ...prev,
+            totalFee: finalValue,
+            paid,
+            balance: handlePaymentCalculation('totalFee', finalValue, { ...prev, paid }).balance,
+            // Gross premium is the same amount, except on imported policies where the total is after a discount
+            premium: same('premium') || !parseFloat(prev.premium) ? finalValue : prev.premium
+          }
+        })
+        return
+      }
+
       setFormData(prev => {
         const paymentResult = handlePaymentCalculation(name, finalValue, prev)
 
@@ -626,9 +656,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
         return {
           ...prev,
-          [name]: name === 'paid' ? paymentResult.paid : finalValue,
-          totalFee: name === 'totalFee' ? finalValue : prev.totalFee,
-          paid: name === 'paid' ? paymentResult.paid : prev.paid,
+          paid: paymentResult.paid,
           balance: paymentResult.balance
         }
       })
@@ -1143,8 +1171,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
       // Get current tabIndex
       const currentTabIndex = parseInt(e.target.getAttribute('tabIndex'))
 
-      // If we're on the last field (commission % = tabIndex 21), submit the form
-      if (currentTabIndex === 21) {
+      // If we're on the last field (agent commission ₹ = tabIndex 23), submit the form
+      if (currentTabIndex === 23) {
         document.querySelector('form')?.requestSubmit()
         return
       }
@@ -1208,6 +1236,8 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
       commission: parseFloat(formData.commission) || 0,
       commissionBasis: formData.commissionBasis || '',
       commissionPercent: parseFloat(formData.commissionPercent) || 0,
+      ourCommission: parseFloat(formData.ourCommission) || 0,
+      ourCommissionPercent: parseFloat(formData.ourCommissionPercent) || 0,
       profit: parseFloat(formData.profit) || 0,
       odPremium: parseFloat(formData.odPremium) || 0,
       tpPremium: parseFloat(formData.tpPremium) || 0,
@@ -1269,6 +1299,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
   const vehicleTyped = formData.vehicleNumber.trim().length >= 4
   const balance = parseFloat(formData.balance) || 0
+  const discounted = parseFloat(formData.premium) > (parseFloat(formData.totalFee) || 0)
   const docBusy = isExtractingInsurance || uploadingInsuranceDoc
   // Shared by every field that Enter moves on from. The order of tabIndex is the order Enter follows.
   const field = (name, tabIndex) => ({ name, tabIndex, value: formData[name], onChange: handleChange, onKeyDown: handleInputKeyDown })
@@ -1307,16 +1338,9 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
 
         <form onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col'>
           <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-4 md:p-5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#8fb2f3] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-2'>
-            <Section tone='blue' icon={CarFront} title='Vehicle & Policy Details' subtitle='Enter vehicle and policy information'>
+            <Section tone='blue' icon={CarFront} title='Owner & Vehicle Details' subtitle='Whose vehicle this policy is for'>
               <TextField
-                {...field('issueDate', 1)}
-                label='Issue Date'
-                icon={CalendarDays}
-                type='date'
-                value={/^\d{2}-\d{2}-\d{4}$/.test(formData.issueDate) ? formData.issueDate.split('-').reverse().join('-') : ''}
-              />
-              <TextField
-                {...field('vehicleNumber', 2)}
+                {...field('vehicleNumber', 1)}
                 label='Vehicle Number'
                 icon={CarFront}
                 placeholder='CG04AA1234 or 4793'
@@ -1369,8 +1393,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                   </>
                 )}
               />
+              <TextField {...field('mobileNumber', 2)} label='Mobile Number' icon={Phone} type='tel' placeholder='10-digit number' maxLength='10' />
+              <TextField {...field('policyHolderName', 3)} label='Owner / Policy Holder Name' icon={User} placeholder='Enter owner or policy holder name' className='sm:col-span-2' />
+            </Section>
+
+            <Section tone='green' icon={ShieldCheck} title='Insurance Details' subtitle='Policy, company and validity'>
               <TextField
-                {...field('policyNumber', 3)}
+                {...field('policyNumber', 4)}
                 label='Policy Number'
                 icon={FileText}
                 placeholder='INS001234567'
@@ -1389,11 +1418,13 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                   </>
                 )}
               />
-              <TextField {...field('policyHolderName', 4)} label='Policy Holder Name' icon={User} placeholder='Enter policy holder name' />
-            </Section>
-
-            <Section tone='green' icon={ShieldCheck} title='Insurance Details' subtitle='Select insurance information'>
-              <TextField {...field('mobileNumber', 5)} label='Mobile Number' icon={Phone} type='tel' placeholder='10-digit number' maxLength='10' />
+              <TextField
+                {...field('issueDate', 5)}
+                label='Issue Date'
+                icon={CalendarDays}
+                type='date'
+                value={/^\d{2}-\d{2}-\d{4}$/.test(formData.issueDate) ? formData.issueDate.split('-').reverse().join('-') : ''}
+              />
               <SelectField
                 {...field('productType', 6)}
                 label='Product Type'
@@ -1412,31 +1443,25 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                   />
                 )}
               />
-              <SelectField {...field('insuranceCompany', 7)} label='Insurance Company' icon={Landmark} placeholder='-- Select Insurance Company --' options={COMPANY_OPTIONS} className='sm:col-span-2' />
-            </Section>
-
-            <Section tone='orange' icon={MapPin} title="Owner's Address" subtitle="Enter owner's address for records">
-              <TextField {...field('address', 8)} label='Address' icon={House} placeholder="Enter owner's address (filled automatically from PDF)" inputClass='uppercase placeholder:normal-case' className='sm:col-span-2' />
-            </Section>
-
-            <Section tone='violet' icon={CalendarCheck} title='Validity Period' subtitle='When the policy starts and ends'>
-              <TextField {...field('validFrom', 9)} label='Valid From' icon={CalendarDays} placeholder='DD-MM-YYYY' hint='Type a 2-digit year (24) and it becomes 2024' required />
-              <TextField {...field('validTo', 10)} label='Valid To' note='(Auto)' icon={CalendarCheck} placeholder='DD-MM-YYYY' hint='Set to 1 year from Valid From; you can change it' />
-              <TextField {...field('thirdPartyValidFrom', 11)} label='Third Party Valid From' icon={CalendarDays} placeholder='DD-MM-YYYY' />
-              <TextField {...field('thirdPartyValidTo', 12)} label='Third Party Valid To' icon={CalendarCheck} placeholder='DD-MM-YYYY' />
+              <SelectField {...field('insuranceCompany', 7)} label='Insurance Company' icon={Landmark} placeholder='-- Select Insurance Company --' options={COMPANY_OPTIONS} />
+              <TextField {...field('validFrom', 8)} label='Valid From' icon={CalendarDays} placeholder='DD-MM-YYYY' hint='Type a 2-digit year (24) and it becomes 2024' required />
+              <TextField {...field('validTo', 9)} label='Valid To' note='(Auto)' icon={CalendarCheck} placeholder='DD-MM-YYYY' hint='Set to 1 year from Valid From; you can change it' />
+              <TextField {...field('thirdPartyValidFrom', 10)} label='Third Party Valid From' icon={CalendarDays} placeholder='DD-MM-YYYY' />
+              <TextField {...field('thirdPartyValidTo', 11)} label='Third Party Valid To' icon={CalendarCheck} placeholder='DD-MM-YYYY' />
             </Section>
 
             <Section tone='cyan' icon={ReceiptIndianRupee} title='Premium Breakdown' subtitle='Premium amounts from the policy'>
-              <MoneyField {...field('odPremium', 13)} label='OD Premium' icon={IndianRupee} min='0' step='any' />
-              <MoneyField {...field('tpPremium', 14)} label='TP Premium' icon={IndianRupee} min='0' step='any' />
-              <MoneyField {...field('netPremium', 15)} label='Net Premium' icon={IndianRupee} min='0' step='any' />
-              <MoneyField {...field('premium', 16)} label='Gross Premium' note='Total incl. GST' icon={IndianRupee} min='0' step='any' />
+              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:col-span-2 sm:grid-cols-3'>
+                <MoneyField {...field('odPremium', 12)} label='OD Premium' icon={IndianRupee} min='0' step='any' />
+                <MoneyField {...field('tpPremium', 13)} label='TP Premium' icon={IndianRupee} min='0' step='any' />
+                <MoneyField {...field('netPremium', 14)} label='Net Premium' icon={IndianRupee} min='0' step='any' />
+              </div>
             </Section>
 
-            <Section tone='green' icon={Wallet} title='Payment Information' subtitle='What the customer pays and what is due'>
-              <MoneyField {...field('totalFee', 17)} label='Total Premium' icon={IndianRupee} required />
+            <Section tone='violet' icon={Wallet} title='Payment Information' subtitle='What the customer pays and what is due'>
+              <MoneyField {...field('totalFee', 15)} label='Total Premium' note='incl. GST' icon={IndianRupee} required hint={discounted ? `Policy premium is ₹${formData.premium} before discount` : ''} />
               <MoneyField
-                {...field('paid', 18)}
+                {...field('paid', 16)}
                 label='Paid'
                 icon={IndianRupee}
                 required
@@ -1444,7 +1469,7 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                 below={paidExceedsTotal && <p className='mt-1 text-xs font-semibold text-red-600'>Paid amount cannot exceed total premium</p>}
               />
               <MoneyField label='Balance' note='(Auto)' name='balance' value={formData.balance} icon={IndianRupee} readOnly />
-              <MoneyField {...field('profit', 19)} label='Profit' icon={TrendingUp} />
+              <MoneyField {...field('profit', 17)} label='Profit' icon={TrendingUp} />
               {balance > 0 && parseFloat(formData.paid) > 0 && (
                 <Notice tone='warning' icon={TriangleAlert} className='sm:col-span-2'><span className='font-semibold'>Partial payment · Balance ₹{formData.balance}</span></Notice>
               )}
@@ -1453,13 +1478,11 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
               )}
             </Section>
 
-            <Section tone='rose' icon={Handshake} title='Broker / Agent' subtitle='Optional: who brought this policy, and their commission'>
-              <div className='flex items-start gap-2 sm:col-span-2'>
+            <Section tone='rose' icon={Handshake} title='Commission & Broker / Agent' subtitle='Type the % or the ₹ amount; the other fills in'>
+              <div className='flex items-start gap-2'>
                 <SelectField
+                  {...field('agentId', 18)}
                   label='Broker / Agent'
-                  name='agentId'
-                  value={formData.agentId}
-                  onChange={handleChange}
                   icon={User}
                   placeholder='-- Select Broker / Agent --'
                   options={agents.map((agent) => [agent._id, `${agent.name}${agent.contact ? ` — ${agent.contact}` : ''}`])}
@@ -1470,10 +1493,19 @@ const AddInsuranceModal = ({ isOpen, onClose, onSubmit, initialData = null, isEd
                   <Plus className='h-5 w-5' strokeWidth={2.5} />
                 </button>
               </div>
-              <div className='grid grid-cols-1 gap-x-4 gap-y-3.5 sm:col-span-2 sm:grid-cols-3'>
-                <SelectField {...field('commissionBasis', 20)} label='Commission On' icon={Layers} placeholder='-- Select --' options={COMMISSION_BASIS} />
-                <MoneyField {...field('commissionPercent', 21)} label='Commission' note='%' icon={Percent} placeholder='e.g. 10' step='any' />
-                <MoneyField label='Amount' note='(Auto)' name='commission' value={formData.commission} icon={IndianRupee} readOnly />
+              <SelectField
+                {...field('commissionBasis', 19)}
+                label='Commission % is on'
+                icon={Layers}
+                placeholder='-- Select --'
+                options={COMMISSION_BASIS}
+                hint={commissionBase ? '' : 'Enter this premium above to work out the %'}
+              />
+              <div className='grid grid-cols-2 gap-x-3 gap-y-3.5 sm:col-span-2 sm:gap-x-6'>
+                <MoneyField {...field('ourCommissionPercent', 20)} label='Our Commission (%)' icon={Percent} min='0' step='any' />
+                <MoneyField {...field('ourCommission', 21)} label='Our Commission (₹)' icon={IndianRupee} min='0' step='any' />
+                <MoneyField {...field('commissionPercent', 22)} label='Agent Commission (%)' icon={Percent} min='0' step='any' />
+                <MoneyField {...field('commission', 23)} label='Agent Commission (₹)' icon={IndianRupee} min='0' step='any' />
               </div>
             </Section>
 

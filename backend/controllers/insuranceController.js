@@ -24,15 +24,12 @@ const resolveAgent = async (agentId, agentName, agentContact, userId) => {
   }
 }
 
-// Compute agent commission from basis + percent; fall back to passed value if no basis
-const computeCommission = (commissionBasis, commissionPercent, premiumValues, existingCommission = 0) => {
-  if (!commissionBasis || commissionPercent === undefined) {
-    return { commission: Number(existingCommission) || 0, commissionBasis: commissionBasis || '', commissionPercent: Number(commissionPercent) || 0 }
-  }
-  const pct = Number(commissionPercent) || 0
-  const base = Number(premiumValues[commissionBasis]) || 0
-  const commission = Math.round(base * pct / 100 * 100) / 100
-  return { commission, commissionBasis, commissionPercent: pct }
+// Commission amount: the one sent wins (it may have been typed in rupees, with the percent rounded from it).
+// When only a percent is sent, it is worked out from the basis premium.
+const commissionAmount = (sent, basis, percent, premiums, existing = 0) => {
+  if (sent !== undefined) return Number(sent) || 0
+  if (!basis || percent === undefined) return Number(existing) || 0
+  return Math.round((Number(premiums[basis]) || 0) * (Number(percent) || 0)) / 100
 }
 
 // helper function to calculate status
@@ -65,7 +62,7 @@ const getInsuranceStatus = (validTo) => {
 // Create new insurance record
 exports.createInsurance = async (req, res) => {
   try {
-    const { policyNumber, policyHolderName, insuranceCompany, productType, vehicleNumber, mobileNumber, agentName, agentContact, agentId, date, issueDate, validFrom, validTo, thirdPartyValidFrom, thirdPartyValidTo, totalFee, paid, balance, remarks, insuranceDocument, commission, commissionBasis, commissionPercent, profit, partyId: reqPartyId, rcDetails, createRC, odPremium, tpPremium, netPremium, premium } = req.body
+    const { policyNumber, policyHolderName, insuranceCompany, productType, vehicleNumber, mobileNumber, agentName, agentContact, agentId, date, issueDate, validFrom, validTo, thirdPartyValidFrom, thirdPartyValidTo, totalFee, paid, balance, remarks, insuranceDocument, commission, commissionBasis, commissionPercent, ourCommission, ourCommissionPercent, profit, partyId: reqPartyId, rcDetails, createRC, odPremium, tpPremium, netPremium, premium } = req.body
 
     // Validate required fields
 
@@ -150,8 +147,7 @@ exports.createInsurance = async (req, res) => {
     // Resolve broker/agent: agentId is the source of truth, name/contact are denormalized
     const { agentId: resolvedAgentId, agentName: resolvedAgentName, agentContact: resolvedAgentContact } = await resolveAgent(agentId, agentName, agentContact, req.user.id)
 
-    // Compute agent commission from basis + percent (basis premium drives the amount)
-    const computedCommission = computeCommission(commissionBasis, commissionPercent, { od: odPremium, tp: tpPremium, net: netPremium, gross: premium }, commission)
+    const premiums = { od: odPremium, tp: tpPremium, net: netPremium, gross: premium }
 
     // Create new insurance record
     const insuranceData = {
@@ -177,9 +173,11 @@ exports.createInsurance = async (req, res) => {
       remarks,
       userId: req.user.id,
       partyId,
-      commission: computedCommission.commission,
-      commissionBasis: computedCommission.commissionBasis,
-      commissionPercent: computedCommission.commissionPercent,
+      commission: commissionAmount(commission, commissionBasis, commissionPercent, premiums),
+      commissionBasis: commissionBasis || '',
+      commissionPercent: Number(commissionPercent) || 0,
+      ourCommission: commissionAmount(ourCommission, commissionBasis, ourCommissionPercent, premiums),
+      ourCommissionPercent: Number(ourCommissionPercent) || 0,
       profit: Number(profit) || 0,
       odPremium: Number(odPremium) || 0,
       tpPremium: Number(tpPremium) || 0,
@@ -833,7 +831,7 @@ exports.checkVehicleActiveInsurance = async (req, res) => {
 exports.updateInsurance = async (req, res) => {
   try {
     const { id } = req.params
-    const { policyNumber, policyHolderName, insuranceCompany, productType, vehicleNumber, mobileNumber, agentName, agentContact, agentId, date, issueDate, validFrom, validTo, thirdPartyValidFrom, thirdPartyValidTo, totalFee, paid, balance, remarks, insuranceDocument, commission, commissionBasis, commissionPercent, profit, partyId, rcDetails, odPremium, tpPremium, netPremium, premium } = req.body
+    const { policyNumber, policyHolderName, insuranceCompany, productType, vehicleNumber, mobileNumber, agentName, agentContact, agentId, date, issueDate, validFrom, validTo, thirdPartyValidFrom, thirdPartyValidTo, totalFee, paid, balance, remarks, insuranceDocument, commission, commissionBasis, commissionPercent, ourCommission, ourCommissionPercent, profit, partyId, rcDetails, odPremium, tpPremium, netPremium, premium } = req.body
 
     const insurance = await Insurance.findOne({ _id: id, userId: req.user.id })
 
@@ -913,18 +911,10 @@ exports.updateInsurance = async (req, res) => {
     if (tpPremium !== undefined) insurance.tpPremium = Number(tpPremium) || 0
     if (netPremium !== undefined) insurance.netPremium = Number(netPremium) || 0
     if (premium !== undefined) insurance.premium = Number(premium) || 0
-    // Recompute commission whenever basis/percent/premiums are present on the request
-    if (commissionBasis !== undefined || commissionPercent !== undefined || commission !== undefined) {
-      const computed = computeCommission(
-        insurance.commissionBasis,
-        insurance.commissionPercent,
-        { od: insurance.odPremium, tp: insurance.tpPremium, net: insurance.netPremium, gross: insurance.premium },
-        commission !== undefined ? commission : insurance.commission
-      )
-      insurance.commission = computed.commission
-      if (computed.commissionBasis) insurance.commissionBasis = computed.commissionBasis
-      if (computed.commissionPercent) insurance.commissionPercent = computed.commissionPercent
-    }
+    const premiums = { od: insurance.odPremium, tp: insurance.tpPremium, net: insurance.netPremium, gross: insurance.premium }
+    insurance.commission = commissionAmount(commission, insurance.commissionBasis, commissionPercent, premiums, insurance.commission)
+    if (ourCommissionPercent !== undefined) insurance.ourCommissionPercent = Number(ourCommissionPercent) || 0
+    insurance.ourCommission = commissionAmount(ourCommission, insurance.commissionBasis, ourCommissionPercent, premiums, insurance.ourCommission)
 
     const updatedInsurance = await insurance.save()
 
