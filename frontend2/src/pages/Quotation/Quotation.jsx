@@ -356,6 +356,7 @@ const Quotation = () => {
   const selectCls = 'h-full w-full cursor-pointer appearance-none rounded-xl border border-[#d3e0f5] bg-white pl-10 pr-9 text-[13.5px] font-medium text-[#0f1b3d] shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_20px_-16px_rgba(30,64,175,0.4)] outline-none transition focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/10'
 
   return (
+    <>
     <div className='relative isolate flex min-h-screen flex-col'>
       <QuoteBackdrop />
       <main className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-3 px-3 pb-20 pt-4 sm:px-5 sm:pb-28 md:pt-4 lg:px-8'>
@@ -527,6 +528,7 @@ const Quotation = () => {
         </section>
       </main>
       <QuoteBottomWaves />
+    </div>
 
       {/* ---------- New / edit ---------- */}
       {formOpen && (
@@ -618,7 +620,7 @@ const Quotation = () => {
           </div>
         </WideModal>
       )}
-    </div>
+    </>
   )
 }
 

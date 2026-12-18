@@ -394,6 +394,7 @@ const PaymentFollowUp = () => {
   const addBtn = 'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1f43a6] to-[#12307a] font-semibold text-white shadow-[0_12px_22px_-14px_rgba(18,48,122,0.85)] transition duration-200 hover:-translate-y-px hover:from-[#18399a] hover:to-[#0d2463]'
 
   return (
+    <>
     <div className='relative isolate flex min-h-screen flex-col'>
       <PageBackdrop />
       <main className='mx-auto w-full max-w-[1400px] flex-1 space-y-3.5 px-3 pb-24 pt-4 sm:px-5 sm:pb-28 md:pt-5 lg:px-8'>
@@ -619,6 +620,7 @@ const PaymentFollowUp = () => {
         </section>
       </main>
       <BottomWaves />
+    </div>
 
       {/* ---------- Add / edit ---------- */}
       {formOpen && (
@@ -868,7 +870,7 @@ const PaymentFollowUp = () => {
           </div>
         </Modal>
       )}
-    </div>
+    </>
   )
 }
 
