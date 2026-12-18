@@ -3,6 +3,7 @@ const User = require('../models/User')
 const HsrpSearchUsage = require('../models/HsrpSearchUsage')
 const HsrpSearchHistory = require('../models/HsrpSearchHistory')
 const { fetchHsrpInfo, cleanVehicleNumber } = require('../utils/vehicleInfoProvider')
+const { isValidVehicleNumber, INVALID_VEHICLE_MESSAGE } = require('../utils/vehicleNumber')
 
 // HSRP (High Security Registration Plate) details search for app users, through API 5.
 // Uses the account's own HSRP limit (hsrpSearchLimit / hsrpSearchCount), sold in the admin's API Sales.
@@ -37,6 +38,8 @@ exports.lookup = async (req, res) => {
     if (vno.length < 4) {
       return res.status(400).json({ success: false, message: 'Please enter a valid vehicle number (e.g. CG04AB1234).' })
     }
+    // A wrong number is answered here, before the paid HSRP call
+    if (!isValidVehicleNumber(vno)) return res.status(404).json({ success: false, message: INVALID_VEHICLE_MESSAGE })
 
     const accountId = accountIdOf(req)
     if (!accountId) return res.status(401).json({ success: false, message: 'Unauthorized' })

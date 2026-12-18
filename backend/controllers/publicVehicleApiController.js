@@ -14,6 +14,7 @@ const {
   PROVIDERS,
   DEFAULT_PROVIDER
 } = require('../utils/vehicleInfoProvider')
+const { isValidVehicleNumber, INVALID_VEHICLE_MESSAGE } = require('../utils/vehicleNumber')
 
 const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 
@@ -209,6 +210,10 @@ exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, ref
   const vehicleNumber = typeof rawVno === 'string' ? cleanVehicleNumber(rawVno) : ''
   if (vehicleNumber.length < 4) {
     return reply(400, { success: false, message: 'A valid vehicle registration number is required (vno=CG04AB1234).' }, { vehicleNumber })
+  }
+  // A wrong number (MH14FT1191\, WB7T6123, a mobile number...) is answered here: no provider call, nothing charged
+  if (!isValidVehicleNumber(vehicleNumber)) {
+    return reply(404, { success: false, message: INVALID_VEHICLE_MESSAGE }, { vehicleNumber, charged: false })
   }
 
   if (!(await reserve())) return limitReply({ vehicleNumber })

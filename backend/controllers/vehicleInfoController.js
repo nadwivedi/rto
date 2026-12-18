@@ -6,6 +6,7 @@ const RcSearchUsage = require('../models/RcSearchUsage')
 const Lead = require('../models/Lead')
 const VehicleRegistration = require('../models/VehicleRegistration')
 const { fetchVehicleInfo, PROVIDERS, DEFAULT_PROVIDER } = require('../utils/vehicleInfoProvider')
+const { isValidVehicleNumber, INVALID_VEHICLE_MESSAGE } = require('../utils/vehicleNumber')
 const { VEHICLE_DOC_TYPES, getVehicleDocuments, matchExpiry, leadPriorityFor } = require('../utils/vehicleExpiry')
 const { saveHistoryRecords, canSaveRecords, SAVE_DISABLED_MESSAGE } = require('./vehicleRecordSaveController')
 
@@ -52,6 +53,11 @@ const lookupVehicle = async (req, res) => {
         success: false,
         message: 'Please enter a valid vehicle registration number.'
       })
+    }
+
+    // A wrong number (MH14FT1191\, WB7T6123, a mobile number...) is answered here, before any provider call
+    if (!isValidVehicleNumber(cleanVno)) {
+      return res.status(404).json({ success: false, message: INVALID_VEHICLE_MESSAGE })
     }
 
     // ── Check User Access & Quota Limits ──
