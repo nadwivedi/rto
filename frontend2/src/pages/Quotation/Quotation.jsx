@@ -132,7 +132,7 @@ const QuoteBottomWaves = () => (
 
 // Quotation sheet with a rupee coin, on a soft platform (empty state)
 const EmptyQuoteArt = () => (
-  <svg aria-hidden='true' viewBox='0 0 380 190' className='h-[118px] w-[236px] sm:h-[136px] sm:w-[272px]'>
+  <svg aria-hidden='true' viewBox='0 0 380 190' className='h-[100px] w-[200px] sm:h-[112px] sm:w-[224px]'>
     <ellipse cx='190' cy='150' rx='186' ry='36' fill='#dde8fa' fillOpacity='0.85' />
     <ellipse cx='190' cy='150' rx='112' ry='18' fill='#cddcf6' />
     <circle cx='190' cy='92' r='92' fill='#e9f0fc' />
@@ -353,30 +353,30 @@ const Quotation = () => {
   const totalValue = quotations.reduce((s, q) => s + (q.totalAmount || 0), 0)
   const acceptedCount = quotations.filter((q) => q.status === 'accepted').length
 
-  const selectCls = 'h-full w-full cursor-pointer appearance-none rounded-2xl border border-[#d3e0f5] bg-white pl-11 pr-10 text-[14.5px] font-medium text-[#0f1b3d] shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_20px_-16px_rgba(30,64,175,0.4)] outline-none transition focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/10'
+  const selectCls = 'h-full w-full cursor-pointer appearance-none rounded-xl border border-[#d3e0f5] bg-white pl-10 pr-9 text-[13.5px] font-medium text-[#0f1b3d] shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_20px_-16px_rgba(30,64,175,0.4)] outline-none transition focus:border-[#2563eb] focus:ring-4 focus:ring-[#2563eb]/10'
 
   return (
     <div className='relative isolate flex min-h-screen flex-col'>
       <QuoteBackdrop />
-      <main className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-3.5 px-3 pb-20 pt-4 sm:px-5 sm:pb-24 md:pt-5 lg:px-8'>
+      <main className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-3 px-3 pb-20 pt-4 sm:px-5 sm:pb-28 md:pt-4 lg:px-8'>
         {/* Header band */}
-        <section className='relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0a3487] via-[#0d43a8] to-[#1352c4] px-4 py-4 text-white shadow-[0_16px_30px_-20px_rgba(10,52,135,0.9)] sm:rounded-[20px] sm:px-6 sm:py-5'>
+        <section className='relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0a3487] via-[#0d43a8] to-[#1352c4] px-4 py-3.5 text-white shadow-[0_14px_28px_-20px_rgba(10,52,135,0.9)] sm:rounded-[18px] sm:px-5 sm:py-4'>
           <HeaderWaves />
           <div className='relative flex flex-wrap items-center justify-between gap-3'>
-            <div className='flex min-w-0 items-center gap-3.5 sm:gap-5'>
-              <span className='flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2a74e6] to-[#1456c9] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_8px_18px_-10px_rgba(0,0,0,0.5)] sm:h-[60px] sm:w-[60px]'>
-                <QuoteIcon className='h-7 w-7 sm:h-9 sm:w-9' />
+            <div className='flex min-w-0 items-center gap-3 sm:gap-4'>
+              <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#2a74e6] to-[#1456c9] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_8px_18px_-10px_rgba(0,0,0,0.5)] sm:h-[50px] sm:w-[50px] sm:rounded-2xl'>
+                <QuoteIcon className='h-6 w-6 sm:h-[30px] sm:w-[30px]' />
               </span>
               <div className='min-w-0'>
-                <h1 className='text-[22px] font-bold leading-tight tracking-tight sm:text-[28px]'>Quotations</h1>
-                <p className='text-[13px] text-white/85 sm:text-[15.5px]'>
+                <h1 className='text-[20px] font-bold leading-tight tracking-tight sm:text-[24px]'>Quotations</h1>
+                <p className='text-[12.5px] text-white/85 sm:text-[14px]'>
                   {quotations.length} quotation{quotations.length === 1 ? '' : 's'} • {rupees(totalValue)} • {acceptedCount} accepted
                 </p>
               </div>
             </div>
             {canAdd && (
-              <button type='button' onClick={openAdd} className='inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-semibold text-[#0a3487] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.45)] transition hover:-translate-y-px hover:bg-[#f2f6ff] sm:h-11 sm:w-auto sm:px-6 sm:text-[15px]'>
-                <Plus className='h-[18px] w-[18px]' strokeWidth={2.4} />
+              <button type='button' onClick={openAdd} className='inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-semibold text-[#0a3487] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.45)] transition hover:-translate-y-px hover:bg-[#f2f6ff] sm:h-10 sm:w-auto sm:px-5 sm:text-[14px]'>
+                <Plus className='h-4 w-4' strokeWidth={2.4} />
                 New Quotation
               </button>
             )}
@@ -384,49 +384,49 @@ const Quotation = () => {
         </section>
 
         {/* Search, year and status */}
-        <section className='flex flex-col gap-3 md:flex-row'>
-          <label className='relative flex h-11 min-w-0 items-center rounded-2xl border border-[#d3e0f5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_20px_-16px_rgba(30,64,175,0.4)] transition focus-within:border-[#2563eb] focus-within:ring-4 focus-within:ring-[#2563eb]/10 sm:h-12 md:flex-1'>
-            <Search aria-hidden='true' className='pointer-events-none absolute left-4 h-5 w-5 text-[#0f2a5c]' strokeWidth={2.2} />
+        <section className='flex flex-col gap-2.5 md:flex-row'>
+          <label className='relative flex h-10 min-w-0 items-center rounded-xl border border-[#d3e0f5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_20px_-16px_rgba(30,64,175,0.4)] transition focus-within:border-[#2563eb] focus-within:ring-4 focus-within:ring-[#2563eb]/10 sm:h-11 md:flex-1'>
+            <Search aria-hidden='true' className='pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-[#0f2a5c]' strokeWidth={2.2} />
             <input
               type='search'
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder='Search quotation no., party, mobile or vehicle'
               aria-label='Search quotation no., party, mobile or vehicle'
-              className='h-full w-full min-w-0 rounded-2xl bg-transparent pl-12 pr-4 text-[14.5px] text-ink placeholder:text-slate-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden'
+              className='h-full w-full min-w-0 rounded-xl bg-transparent pl-10 pr-4 text-[13.5px] text-ink placeholder:text-slate-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden'
             />
           </label>
-          <div className='flex gap-3'>
-            <label className='relative flex h-11 min-w-0 flex-1 items-center sm:h-12 md:w-[220px] md:flex-none'>
+          <div className='flex gap-2.5'>
+            <label className='relative flex h-10 min-w-0 flex-1 items-center sm:h-11 md:w-[200px] md:flex-none'>
               <span className='sr-only'>Financial year</span>
-              <CalendarDays aria-hidden='true' className='pointer-events-none absolute left-4 h-5 w-5 text-[#0f2a5c]' />
+              <CalendarDays aria-hidden='true' className='pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-[#0f2a5c]' />
               <select value={fy} onChange={(e) => setFy(e.target.value)} className={selectCls}>
                 <option value=''>All years</option>
                 {fyOptions.map((y) => <option key={y} value={y}>FY {y}</option>)}
               </select>
-              <ChevronDown aria-hidden='true' className='pointer-events-none absolute right-4 h-[18px] w-[18px] text-[#0f2a5c]' />
+              <ChevronDown aria-hidden='true' className='pointer-events-none absolute right-3.5 h-4 w-4 text-[#0f2a5c]' />
             </label>
-            <label className='relative flex h-11 min-w-0 flex-1 items-center sm:h-12 md:w-[220px] md:flex-none'>
+            <label className='relative flex h-10 min-w-0 flex-1 items-center sm:h-11 md:w-[200px] md:flex-none'>
               <span className='sr-only'>Status</span>
-              <ChartColumn aria-hidden='true' className='pointer-events-none absolute left-4 h-5 w-5 text-[#0f2a5c]' />
+              <ChartColumn aria-hidden='true' className='pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-[#0f2a5c]' />
               <select value={status} onChange={(e) => setStatus(e.target.value)} className={selectCls}>
                 <option value=''>All status</option>
                 {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
-              <ChevronDown aria-hidden='true' className='pointer-events-none absolute right-4 h-[18px] w-[18px] text-[#0f2a5c]' />
+              <ChevronDown aria-hidden='true' className='pointer-events-none absolute right-3.5 h-4 w-4 text-[#0f2a5c]' />
             </label>
           </div>
         </section>
 
         {/* List */}
-        <section className={quotations.length ? 'md:overflow-hidden md:rounded-[22px] md:border md:border-[#c9daf4] md:bg-white md:shadow-[0_18px_36px_-26px_rgba(30,64,175,0.5)]' : 'relative flex flex-1 flex-col overflow-hidden rounded-[22px] border border-[#c9daf4] bg-white/75 shadow-[0_18px_36px_-26px_rgba(30,64,175,0.5)] backdrop-blur-[2px]'}>
+        <section className={quotations.length ? 'md:overflow-hidden md:rounded-[22px] md:border md:border-[#c9daf4] md:bg-white md:shadow-[0_18px_36px_-26px_rgba(30,64,175,0.5)]' : 'relative flex min-h-[300px] flex-col overflow-hidden rounded-[20px] sm:min-h-[380px] border border-[#c9daf4] bg-white/75 shadow-[0_18px_36px_-26px_rgba(30,64,175,0.5)] backdrop-blur-[2px]'}>
           {loading && quotations.length === 0 ? (
             <div className='flex flex-1 flex-col items-center justify-center gap-3 py-20'>
               <div className='h-9 w-9 animate-spin rounded-full border-4 border-[#2563eb] border-r-transparent' />
               <p className='text-sm text-slate-400'>Loading…</p>
             </div>
           ) : quotations.length === 0 ? (
-            <div className='relative flex flex-1 flex-col items-center justify-center px-5 py-8 text-center sm:py-6'>
+            <div className='relative flex flex-1 flex-col items-center justify-center px-5 py-7 text-center sm:py-9'>
               <svg aria-hidden='true' viewBox='0 0 1000 400' preserveAspectRatio='none' className='pointer-events-none absolute inset-0 h-full w-full'>
                 <path d='M0 120 C 120 60, 220 40, 330 0 L0 0 Z' fill='#edf3fd' fillOpacity='0.7' />
                 <path d='M0 400 L0 260 C 120 230, 200 300, 300 400 Z' fill='#ebf2fd' fillOpacity='0.7' />
@@ -435,11 +435,11 @@ const Quotation = () => {
               </svg>
               <div className='relative flex flex-col items-center'>
                 <EmptyQuoteArt />
-                <p className='mt-3 text-[21px] font-bold tracking-tight text-[#0b1f4d] sm:text-[26px]'>{search || status || fy ? 'No quotation matches' : 'No quotations yet'}</p>
-                <p className='mt-1 text-[14px] text-slate-700 sm:text-[16.5px]'>Pick a party, add the work and rates, and share the PDF.</p>
+                <p className='mt-2.5 text-[19px] font-bold tracking-tight text-[#0b1f4d] sm:text-[22px]'>{search || status || fy ? 'No quotation matches' : 'No quotations yet'}</p>
+                <p className='mt-1 text-[13.5px] text-slate-700 sm:text-[15px]'>Pick a party, add the work and rates, and share the PDF.</p>
                 {canAdd && (
-                  <button type='button' onClick={openAdd} className='mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#0b45c4] to-[#0a3290] px-7 text-[15px] font-semibold text-white shadow-[0_14px_26px_-14px_rgba(10,50,144,0.9)] transition hover:-translate-y-px hover:from-[#0a3cb0] hover:to-[#082a7a] sm:h-12 sm:px-8 sm:text-[16px]'>
-                    <Plus className='h-[18px] w-[18px]' strokeWidth={2.4} />
+                  <button type='button' onClick={openAdd} className='mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0b45c4] to-[#0a3290] px-6 text-[14px] font-semibold text-white shadow-[0_12px_24px_-14px_rgba(10,50,144,0.9)] transition hover:-translate-y-px hover:from-[#0a3cb0] hover:to-[#082a7a] sm:h-11 sm:px-7 sm:text-[14.5px]'>
+                    <Plus className='h-4 w-4' strokeWidth={2.4} />
                     New Quotation
                   </button>
                 )}
