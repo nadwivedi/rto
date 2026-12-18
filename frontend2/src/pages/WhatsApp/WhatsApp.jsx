@@ -5,8 +5,7 @@ import { Search, Loader2, Send, Clock } from 'lucide-react'
 import useWhatsAppStatus from './useWhatsAppStatus'
 import ConnectionCard from './components/ConnectionCard'
 import MessageLogs from './components/MessageLogs'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
 import { navSections } from '../../layout/navConfig'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
@@ -97,17 +96,7 @@ const WhatsApp = () => {
     <div className='relative isolate min-h-screen bg-canvas'>
       {/* Waves and navbar band in soft mint green and teal */}
       <PageWaves palette='mint' />
-      <NavbarBand palette='mint' compact />
       <main className='mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8'>
-        <PageTopBar
-          current='WhatsApp'
-          scope='whatsapp'
-          boxedMenu
-          badge='count'
-          divider
-          className='mb-5'
-        />
-
         {/* Page heading, with the expiry check on the right */}
         <div className='mb-5 flex flex-wrap items-center justify-between gap-4'>
           <div className='flex min-w-0 items-center gap-4'>

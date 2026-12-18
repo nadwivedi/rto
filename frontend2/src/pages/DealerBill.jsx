@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Eye, FileText, Pencil, Plus, Share2, Trash2, User } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Eye, FileText, Pencil, Plus, Search, Share2, Trash2, User } from 'lucide-react'
 import AddDealerBillModal from '../components/AddDealerBillModal'
 import EditDealerBillModal from '../components/EditDealerBillModal'
-import { PageWaves, NavbarBand } from '../components/Waves'
-import PageTopBar from '../layout/PageTopBar'
+import { PageWaves } from '../components/Waves'
 import RowActionsMenu from '../components/RowActionsMenu'
 import { navSections } from '../layout/navConfig'
 
@@ -194,25 +193,7 @@ const DealerBill = () => {
       <div className="relative isolate min-h-screen bg-canvas">
         {/* National Permit waves and navbar band, in the Party section's Party blue */}
         <PageWaves palette="blue" />
-        <NavbarBand palette="blue" compact />
         <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="Dealer Bill"
-            scope="dealerBill"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5"
-            search={{
-              value: searchQuery,
-              onChange: (value) => {
-                setSearchQuery(value);
-                setCurrentPage(1);
-              },
-              placeholder: 'Search by bill number or customer name...',
-            }}
-          />
-
           {/* Page heading */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
@@ -255,9 +236,25 @@ const DealerBill = () => {
 
           {/* Bills (National Permit card and toolbar) */}
           <div className="mb-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)] md:mb-0">
-            {/* Add dealer bill */}
+            {/* Search and add dealer bill */}
             <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search (was in the top bar): bill number or customer name */}
+                <label className="group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#c3d3f0] bg-[#eef3fb] shadow-[inset_0_1px_2px_rgba(11,63,168,0.06)] transition duration-150 hover:border-[#a9c0ea] hover:bg-[#e8eefa] focus-within:border-brand focus-within:bg-[#e6eefc] focus-within:ring-4 focus-within:ring-brand/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-brand transition group-hover:text-brand-dark group-focus-within:text-brand-dark" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    placeholder="Search by bill number or customer name..."
+                    aria-label="Search by bill number or customer name"
+                    className="h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                  />
+                </label>
+
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(true)}

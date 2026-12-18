@@ -2,15 +2,15 @@ import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
-import { ArrowDown, ArrowUp, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, Eye, FileText, Hourglass, IndianRupee, ListFilter, MessageCircle, Paperclip, Pencil, Phone, Plus, ShieldAlert, Trash2, Truck, User, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, Eye, FileText, Hourglass, IndianRupee, ListFilter, MessageCircle, Paperclip, Pencil, Phone, Plus, ShieldAlert, Trash2, Truck, User, X, Search } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import IssueTemporaryPermitModal from './components/IssueTemporaryPermitModal'
 import { replacePaymentsForWork } from '../../utils/paymentReceivedApi'
 import { replaceExpensesForWork } from '../../utils/expenseBreakdownApi'
 import EditTemporaryPermitModal from './components/EditTemporaryPermitModal'
 import MobileCardView from '../../components/MobileCardView'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import RowActionsMenu from '../../components/RowActionsMenu'
 import { navSections } from '../../layout/navConfig'
 import { getStatusColor, getStatusText } from '../../utils/statusUtils'
@@ -656,26 +656,19 @@ const TemporaryPermit = () => {
     }
   };
 
+  // Bell alerts, shown by the sidebar's Notifications button
+  const pageAlerts = [
+    statistics.expiringSoon > 0 && { id: `tp-expiring-${statistics.expiringSoon}`, icon: Clock, title: `${statistics.expiringSoon} temporary permit${statistics.expiringSoon === 1 ? '' : 's'} expiring soon`, text: 'Within the next 15 days', onClick: () => setStatusFilter('expiring_soon') },
+    statistics.expired > 0 && { id: `tp-expired-${statistics.expired}`, icon: ShieldAlert, tone: 'danger', title: `${statistics.expired} temporary permit${statistics.expired === 1 ? '' : 's'} expired`, text: 'Renew to keep the permit valid', onClick: () => setStatusFilter('expired') },
+  ].filter(Boolean);
+  usePageAlerts(pageAlerts, 'temporaryPermit', 'count');
+
   return (
     <>
       <div className="relative isolate flex min-h-screen flex-col bg-canvas">
         {/* Order Book background: blue waves and navbar band */}
         <PageWaves palette="blue" />
-        <NavbarBand palette="blue" compact />
         <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="Temporary Permit"
-            scope="temporaryPermit"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5"
-            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by vehicle number...', upperCase: true }}
-            alerts={[
-              statistics.expiringSoon > 0 && { id: `tp-expiring-${statistics.expiringSoon}`, icon: Clock, title: `${statistics.expiringSoon} temporary permit${statistics.expiringSoon === 1 ? '' : 's'} expiring soon`, text: 'Within the next 15 days', onClick: () => setStatusFilter('expiring_soon') },
-              statistics.expired > 0 && { id: `tp-expired-${statistics.expired}`, icon: ShieldAlert, tone: 'danger', title: `${statistics.expired} temporary permit${statistics.expired === 1 ? '' : 's'} expired`, text: 'Renew to keep the permit valid', onClick: () => setStatusFilter('expired') },
-            ].filter(Boolean)}
-          />
 
           {/* Page heading */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -762,6 +755,19 @@ const TemporaryPermit = () => {
             {/* New permit and filters */}
             <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search (was in the top bar) */}
+                <label className="group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#b9dcd4] bg-[#eef6f4] shadow-[inset_0_1px_2px_rgba(15,85,89,0.06)] transition duration-150 hover:border-[#9fd8cb] hover:bg-[#e6f3ef] focus-within:border-[#14666b] focus-within:bg-[#e3f5ef] focus-within:ring-4 focus-within:ring-[#14666b]/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#14666b] transition group-hover:text-[#0f5559] group-focus-within:text-[#0f5559]" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
+                    placeholder="Search by vehicle number..."
+                    aria-label="Search by vehicle number"
+                    className="h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                  />
+                </label>
+
                 {/* New Permit (primary) */}
                 <button
                   type="button"

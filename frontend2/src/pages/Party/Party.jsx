@@ -2,10 +2,9 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
-import { ChevronLeft, ChevronRight, Eye, Mail, MapPin, Pencil, Phone, Plus, Trash2, Truck } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, Mail, MapPin, Pencil, Phone, Plus, Search, Trash2, Truck } from 'lucide-react'
 import AddEditPartyModal from './components/AddEditPartyModal'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
 import RowActionsMenu from '../../components/RowActionsMenu'
 import { navSections } from '../../layout/navConfig'
 
@@ -126,79 +125,50 @@ const Party = () => {
   return (
     <>
       <div className="relative isolate min-h-screen bg-canvas">
-        {/* Bus Permit waves and navbar band (blue) */}
+        {/* Bus Permit waves (blue) */}
         <PageWaves palette="blue" />
-        <NavbarBand palette="blue" compact />
         <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="Party"
-            scope="party"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5"
-            search={{ value: searchTerm, onChange: setSearchTerm, placeholder: 'Search by party name, mobile...', upperCase: true }}
-          />
-
-          {/* Page heading */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-4">
-              <span className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center sm:h-16 sm:w-16">
-                <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(11,63,168,0.25)]">
-                  <defs>
-                    <linearGradient id="partyHex" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#0b3fa8" />
-                      <stop offset="1" stopColor="#082f7e" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M27 3.6a10 10 0 0 1 10 0l17.7 10.2a10 10 0 0 1 5 8.7v19a10 10 0 0 1-5 8.7L37 60.4a10 10 0 0 1-10 0L9.3 50.2a10 10 0 0 1-5-8.7v-19a10 10 0 0 1 5-8.7z" fill="url(#partyHex)" />
-                </svg>
-                <PartyIcon className="relative h-7 w-7 text-white sm:h-8 sm:w-8" strokeWidth={2.2} />
+          {/* Title and total (Vehicle Registration layout) */}
+          <section className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+            <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-[32px]">Party Records</h1>
+            <div className="inline-flex items-center gap-3 rounded-2xl bg-[#eaf0fb] py-2 pl-2.5 pr-5 ring-1 ring-inset ring-blue-100">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d6e2f8] text-brand">
+                <PartyIcon className="h-5 w-5" strokeWidth={2.2} />
               </span>
-              <div className="min-w-0">
-                <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[32px]">Party Records</h1>
-                <p className="mt-0.5 text-sm text-slate-500 sm:text-[17px]">Manage parties, their vehicles and balances</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Summary card: Bus Permit card design and size (its blue "Total" card) */}
-          <div className="mb-5 grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
-            <div className="relative flex h-full min-h-[86px] items-center gap-3 overflow-hidden rounded-2xl border border-blue-100 bg-[#f2f6ff] px-3.5 py-3 text-left min-[1340px]:gap-2.5 min-[1340px]:px-3 2xl:gap-3 2xl:px-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)]">
-              {/* soft wave in the bottom-right corner */}
-              <svg aria-hidden="true" viewBox="0 0 160 70" preserveAspectRatio="none" className="pointer-events-none absolute bottom-0 right-0 h-[62%] w-[58%] text-blue-300">
-                <path d="M0 70 C 30 66, 45 40, 72 44 S 118 30, 132 14 S 152 2, 160 0 L160 70 Z" fill="currentColor" fillOpacity="0.25" />
-                <path d="M20 70 C 48 68, 66 52, 92 54 S 132 40, 160 22 L160 70 Z" fill="currentColor" fillOpacity="0.35" />
-              </svg>
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-brand min-[1340px]:h-9 min-[1340px]:w-9 2xl:h-11 2xl:w-11">
-                <PartyIcon className="h-[22px] w-[22px] min-[1340px]:h-5 min-[1340px]:w-5 2xl:h-[22px] 2xl:w-[22px]" strokeWidth={2.2} />
-              </span>
-              <span className="relative min-w-0">
-                <span className="block text-[13px] font-semibold leading-snug text-ink">Total Parties</span>
-                <span className="mt-1 block text-[22px] font-bold leading-none tracking-tight text-ink">{statistics.total}</span>
+              <span className="leading-tight">
+                <span className="block text-xs font-medium text-slate-600">Total Parties</span>
+                <span className="block text-xl font-bold text-ink">{statistics.total ?? 0}</span>
               </span>
             </div>
-          </div>
+          </section>
 
-          {/* Parties Table (Bus Permit card and toolbar) */}
+          {/* Search and add (Vehicle Registration layout) */}
+          <section className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="relative flex h-12 w-full min-w-0 shrink-0 items-center rounded-xl border border-slate-200 bg-white sm:w-auto sm:flex-1 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)] transition focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-4 h-5 w-5 text-slate-500" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value.toUpperCase())}
+                placeholder="Search by party name, mobile..."
+                aria-label="Search by party name or mobile"
+                className="h-full w-full min-w-0 rounded-xl bg-transparent pl-12 pr-4 text-[15px] text-ink placeholder:text-slate-400 focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setEditData(null)
+                setShowModal(true)
+              }}
+              className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-semibold text-white shadow-[0_8px_18px_-10px_rgba(11,63,168,0.7)] transition hover:-translate-y-px hover:bg-brand-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/25"
+            >
+              <Plus className="h-5 w-5" strokeWidth={2.5} /> Add New Party
+            </button>
+          </section>
+
+          {/* Parties Table (Bus Permit card) */}
           <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)]">
-            {/* Add party */}
-            <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditData(null)
-                    setShowModal(true)
-                  }}
-                  className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[11px] bg-brand px-4 text-[13px] font-medium text-white shadow-lg shadow-brand/25 transition duration-150 hover:-translate-y-px hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/10"
-                >
-                  <Plus className="h-4 w-4" strokeWidth={2.4} />
-                  Add New Party
-                </button>
-              </div>
-            </div>
-
             {loading ? (
               <div className="p-12 text-center">
                 <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-brand border-r-transparent"></div>
@@ -302,7 +272,6 @@ const Party = () => {
                     <thead className="bg-brand-soft/60">
                       <tr>
                         <th className="px-3 2xl:px-4 py-4 pl-6 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Party Name</th>
-                        <th className="px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Contact</th>
                         <th className="px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Address</th>
                         <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-center text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Total Vehicle</th>
                         <th className="px-3 2xl:px-4 py-4 text-right text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Balance</th>
@@ -320,22 +289,25 @@ const Party = () => {
                               </span>
                               <div className="min-w-0">
                                 <div className="text-sm 2xl:text-[15px] font-bold text-ink group-hover:text-brand">{party.partyName}</div>
+                                {/* Contact number and email, right under the name */}
+                                {(party.mobile || party.email) && (
+                                  <div className="mt-1 space-y-0.5">
+                                    {party.mobile && (
+                                      <span className="flex items-center gap-1.5 text-xs font-medium tabular-nums text-slate-700">
+                                        <Phone aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                        {party.mobile}
+                                      </span>
+                                    )}
+                                    {party.email && (
+                                      <span className="flex min-w-0 items-center gap-1.5 text-xs lowercase text-slate-500">
+                                        <Mail aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                        <span className="truncate">{party.email}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                                 <div className="mt-0.5 text-xs text-slate-500">{party.sonWifeDaughterOf || '-'}</div>
                               </div>
-                            </div>
-                          </td>
-
-                          {/* Mobile and email */}
-                          <td className="px-3 2xl:px-4 py-4">
-                            <div className="space-y-1.5">
-                              <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                                <Phone aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
-                                {party.mobile || '-'}
-                              </span>
-                              <span className="flex items-center gap-2 text-sm lowercase text-slate-500">
-                                <Mail aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
-                                <span className="truncate">{party.email || '-'}</span>
-                              </span>
                             </div>
                           </td>
 

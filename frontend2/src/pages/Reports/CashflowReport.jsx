@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { CalendarDays, ListFilter, TrendingDown, TrendingUp, Wallet, X } from 'lucide-react'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
 import { navSections } from '../../layout/navConfig'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
@@ -257,19 +256,9 @@ const CashflowReport = () => {
 
   return (
     <div className='relative isolate min-h-screen bg-canvas'>
-      {/* National Permit waves and navbar band, in the Party section's Party blue */}
+      {/* National Permit waves, in the Party section's Party blue */}
       <PageWaves palette='blue' />
-      <NavbarBand palette='blue' compact />
       <main className='mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8'>
-        <PageTopBar
-          current='Cashflow Report'
-          scope='cashflowReport'
-          boxedMenu
-          badge='count'
-          divider
-          className='mb-5'
-        />
-
         {/* Page heading */}
         <div className='mb-5 flex flex-wrap items-center justify-between gap-4'>
           <div className='flex min-w-0 items-center gap-4'>

@@ -1,13 +1,13 @@
 import { useState, useMemo, useEffect } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
-import { ArrowDown, ArrowUp, BadgeCheck, CalendarDays, CarFront, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, FileText, Hourglass, IndianRupee, ListFilter, MessageCircle, Pencil, Phone, Plus, Trash2, TrendingUp, User, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BadgeCheck, CalendarDays, CarFront, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, FileText, Hourglass, IndianRupee, ListFilter, MessageCircle, Pencil, Phone, Plus, Trash2, TrendingUp, User, X, Search } from 'lucide-react'
 import QuickDLApplicationForm from './components/QuickDLApplicationForm'
 import ApplicationDetailModal from './components/ApplicationDetailModal'
 import MobileCardView from '../../components/MobileCardView'
 import LicenseClassFilter from '../../components/LicenseClassFilter'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import RowActionsMenu from '../../components/RowActionsMenu'
 import { navSections } from '../../layout/navConfig'
 
@@ -552,26 +552,19 @@ const DrivingLicence = () => {
     return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`
   }
 
+  // Bell alerts, shown by the sidebar's Notifications button
+  const pageAlerts = [
+    stats.llExpiringSoon > 0 && { id: `dl-ll-expiring-${stats.llExpiringSoon}`, icon: Clock, title: `${stats.llExpiringSoon} learning licence${stats.llExpiringSoon === 1 ? '' : 's'} expiring soon`, text: 'Within the next 30 days', onClick: () => { setLlExpiryFilter('30'); setLlEligibleForDLFilter('All'); setPaymentStatusFilter('All') } },
+    stats.pendingCount > 0 && { id: `dl-pending-${stats.pendingCount}`, icon: IndianRupee, tone: 'danger', title: `${stats.pendingCount} application${stats.pendingCount === 1 ? '' : 's'} with pending payment`, text: `${inr(stats.totalPending)} to collect`, onClick: () => { setPaymentStatusFilter('Pending'); setLlEligibleForDLFilter('All'); setLlExpiryFilter('All') } },
+  ].filter(Boolean);
+  usePageAlerts(pageAlerts, 'drivingLicence', 'count');
+
   return (
     <>
       <div className="relative isolate min-h-screen bg-canvas">
         {/* Same waves and navbar band as National Permit, in soft blue */}
         <PageWaves palette="sky" />
-        <NavbarBand palette="sky" compact />
         <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="Driving Licence"
-            scope="drivingLicence"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5"
-            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by DL number or name...' }}
-            alerts={[
-              stats.llExpiringSoon > 0 && { id: `dl-ll-expiring-${stats.llExpiringSoon}`, icon: Clock, title: `${stats.llExpiringSoon} learning licence${stats.llExpiringSoon === 1 ? '' : 's'} expiring soon`, text: 'Within the next 30 days', onClick: () => { setLlExpiryFilter('30'); setLlEligibleForDLFilter('All'); setPaymentStatusFilter('All') } },
-              stats.pendingCount > 0 && { id: `dl-pending-${stats.pendingCount}`, icon: IndianRupee, tone: 'danger', title: `${stats.pendingCount} application${stats.pendingCount === 1 ? '' : 's'} with pending payment`, text: `${inr(stats.totalPending)} to collect`, onClick: () => { setPaymentStatusFilter('Pending'); setLlEligibleForDLFilter('All'); setLlExpiryFilter('All') } },
-            ].filter(Boolean)}
-          />
 
           {/* Page heading */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -646,6 +639,19 @@ const DrivingLicence = () => {
             {/* New application, filters and clear */}
             <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search (was in the top bar) */}
+                <label className="group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#c3d3f0] bg-[#eef3fb] shadow-[inset_0_1px_2px_rgba(11,63,168,0.06)] transition duration-150 hover:border-[#a9c0ea] hover:bg-[#e8eefa] focus-within:border-brand focus-within:bg-[#e6eefc] focus-within:ring-4 focus-within:ring-brand/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-brand transition group-hover:text-brand-dark group-focus-within:text-brand-dark" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search by DL number or name..."
+                    aria-label="Search by DL number or name"
+                    className="h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                  />
+                </label>
+
                 {/* New Application (primary) */}
                 <button
                   type="button"

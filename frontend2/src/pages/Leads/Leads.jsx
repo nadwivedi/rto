@@ -8,11 +8,11 @@ import {
   API_URL, BUCKETS, ICON_PATHS, LEAD_STATUSES, LEAD_TYPES, SOURCES,
   followUpLabel, followUpTone, initials, isClosedStatus, statusInfo,
 } from './leadUtils'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import { navSections } from '../../layout/navConfig'
 import RowActionsMenu from '../../components/RowActionsMenu'
-import { AlarmClock, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, ListFilter, MessageSquarePlus, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
+import { AlarmClock, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, ListFilter, MessageSquarePlus, Pencil, Plus, Search, Trash2, UserPlus, Users } from 'lucide-react'
 
 // The sidebar's own Leads icon, used in the heading
 const LeadsIcon = navSections.flatMap((s) => s.items).find((i) => i.path === '/leads').icon
@@ -379,27 +379,19 @@ const Leads = () => {
 
   const pagerBtn = 'flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40'
 
+  // Bell alerts, shown by the sidebar's Notifications button
+  const pageAlerts = [
+    counts.overdue > 0 && { id: `lead-overdue-${counts.overdue}`, icon: AlarmClock, tone: 'danger', title: `${counts.overdue} follow-up${counts.overdue > 1 ? 's' : ''} overdue`, text: 'Call them first', onClick: () => L.setBucket('overdue') },
+    counts.today > 0 && { id: `lead-today-${counts.today}`, icon: CalendarDays, title: `${counts.today} follow-up${counts.today > 1 ? 's' : ''} today`, text: 'Due today', onClick: () => L.setBucket('today') },
+  ].filter(Boolean)
+  usePageAlerts(pageAlerts, 'leads', 'count')
+
   return (
     <>
     <div className='relative isolate min-h-screen bg-canvas'>
       {/* Waves and navbar band: same teal as Fitness Records */}
       <PageWaves palette='teal' />
-      <NavbarBand palette='teal' compact />
       <main className='mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8'>
-        <PageTopBar
-          current='Leads'
-          scope='leads'
-          boxedMenu
-          badge='count'
-          divider
-          className='mb-5'
-          search={{ value: L.search, onChange: (v) => { L.setSearch(v); setDraft((d) => ({ ...d, search: v })) }, placeholder: 'Search by name, phone or vehicle number...' }}
-          alerts={[
-            counts.overdue > 0 && { id: `lead-overdue-${counts.overdue}`, icon: AlarmClock, tone: 'danger', title: `${counts.overdue} follow-up${counts.overdue > 1 ? 's' : ''} overdue`, text: 'Call them first', onClick: () => L.setBucket('overdue') },
-            counts.today > 0 && { id: `lead-today-${counts.today}`, icon: CalendarDays, title: `${counts.today} follow-up${counts.today > 1 ? 's' : ''} today`, text: 'Due today', onClick: () => L.setBucket('today') },
-          ].filter(Boolean)}
-        />
-
         {/* Page heading, with Add New Lead on the right */}
         <div className='mb-5 flex flex-wrap items-center justify-between gap-4'>
           <div className='flex min-w-0 items-center gap-4'>
@@ -475,6 +467,19 @@ const Leads = () => {
         <div className='overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl'>
           <div className='border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5'>
             <div className='flex flex-wrap items-center gap-2.5'>
+              {/* Search (was in the top bar): name, phone or vehicle number */}
+              <label className='group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#b9dcd4] bg-[#eef6f4] shadow-[inset_0_1px_2px_rgba(15,85,89,0.06)] transition duration-150 hover:border-[#9fd8cb] hover:bg-[#e6f3ef] focus-within:border-[#14666b] focus-within:bg-[#e3f5ef] focus-within:ring-4 focus-within:ring-[#14666b]/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1'>
+                <Search aria-hidden='true' className='pointer-events-none absolute left-3.5 h-4 w-4 text-[#14666b] transition group-hover:text-[#0f5559] group-focus-within:text-[#0f5559]' />
+                <input
+                  type='search'
+                  value={L.search}
+                  onChange={(e) => { const v = e.target.value; L.setSearch(v); setDraft((d) => ({ ...d, search: v })) }}
+                  placeholder='Search by name, phone or vehicle number...'
+                  aria-label='Search by name, phone or vehicle number'
+                  className='h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden'
+                />
+              </label>
+
               {L.canAdd && (
                 <button
                   type='button'

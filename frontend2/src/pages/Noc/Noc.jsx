@@ -1,11 +1,11 @@
 import { useState, useMemo, useEffect } from 'react'
 import axios from 'axios'
-import { ArrowRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Eye, IndianRupee, ListFilter, Pencil, Phone, Plus, Trash2, Truck, User, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Eye, IndianRupee, ListFilter, Pencil, Phone, Plus, Trash2, Truck, User, X, Search } from 'lucide-react'
 import AddNocModal from './components/AddNocModal'
 import NocDetailModal from './components/NocDetailModal'
 import MobileCardView from '../../components/MobileCardView'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import RowActionsMenu from '../../components/RowActionsMenu'
 import { navSections } from '../../layout/navConfig'
 import { getVehicleNumberParts } from '../../utils/vehicleNoCheck'
@@ -166,25 +166,18 @@ const Noc = () => {
     { key: 'pending', title: 'Pending Payments', value: statistics.pendingPayments || 0, amount: inr(statistics.pendingPaymentAmount), icon: IndianRupee, box: 'bg-rose-100 text-rose-600' },
   ]
 
+  // Bell alerts, shown by the sidebar's Notifications button
+  const pageAlerts = [
+    statistics.pendingPayments > 0 && { id: `noc-pending-${statistics.pendingPayments}`, icon: IndianRupee, tone: 'danger', title: `${statistics.pendingPayments} NOC record${statistics.pendingPayments === 1 ? '' : 's'} with pending payment`, text: `${inr(statistics.pendingPaymentAmount)} to collect`, onClick: () => setStatusFilter('pending') },
+  ].filter(Boolean);
+  usePageAlerts(pageAlerts, 'noc', 'count');
+
   return (
     <>
       <div className="relative isolate min-h-screen bg-canvas">
         {/* Same waves and navbar band as Driving Licence, in soft blue */}
         <PageWaves palette="sky" />
-        <NavbarBand palette="sky" compact />
         <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="NOC"
-            scope="noc"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5"
-            search={{ value: searchTerm, onChange: setSearchTerm, placeholder: 'Search by vehicle no, owner...', upperCase: true }}
-            alerts={[
-              statistics.pendingPayments > 0 && { id: `noc-pending-${statistics.pendingPayments}`, icon: IndianRupee, tone: 'danger', title: `${statistics.pendingPayments} NOC record${statistics.pendingPayments === 1 ? '' : 's'} with pending payment`, text: `${inr(statistics.pendingPaymentAmount)} to collect`, onClick: () => setStatusFilter('pending') },
-            ].filter(Boolean)}
-          />
 
           {/* Page heading */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -260,6 +253,19 @@ const Noc = () => {
             {/* New NOC and filters */}
             <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search (was in the top bar) */}
+                <label className="group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#c3d3f0] bg-[#eef3fb] shadow-[inset_0_1px_2px_rgba(11,63,168,0.06)] transition duration-150 hover:border-[#a9c0ea] hover:bg-[#e8eefa] focus-within:border-brand focus-within:bg-[#e6eefc] focus-within:ring-4 focus-within:ring-brand/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-brand transition group-hover:text-brand-dark group-focus-within:text-brand-dark" />
+                  <input
+                    type="search"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value.toUpperCase())}
+                    placeholder="Search by vehicle no, owner..."
+                    aria-label="Search by vehicle no, owner"
+                    className="h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                  />
+                </label>
+
                 {/* New NOC (primary) */}
                 <button
                   type="button"

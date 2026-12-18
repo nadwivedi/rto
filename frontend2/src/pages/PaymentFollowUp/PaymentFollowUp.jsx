@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { useAuth } from '../../context/AuthContext'
 import { enforceVehicleNumberFormat } from '../../utils/vehicleNoCheck'
 import { ContactButtons, FollowUpDateTime, Icon, Modal } from '../Leads/LeadUI'
 import PartyPicker from '../../components/PartyPicker'
+import { CalendarClock, ChevronDown, Plus, Search } from 'lucide-react'
 import {
   API_URL, EMPTY_CALL, EMPTY_PAY_FORM, ICON_PATHS, PAY_STATUSES, PAY_TABS,
   addDays, balanceOf, focusNextOnEnter, followUpLabel, followUpTone, formatDate, formatTime,
@@ -89,8 +90,67 @@ const DatePicks = ({ value, onChange }) => (
   </div>
 )
 
+// Reference design: light-blue page with soft sweeps at the top right, layered blue waves along the bottom and dot grids at the sides
+const PageBackdrop = () => (
+  <div aria-hidden='true' className='pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-gradient-to-b from-[#f5f8fe] via-[#f1f5fd] to-[#eaf0fb]'>
+    {/* top-right sweeps */}
+    <svg className='absolute right-0 top-0 h-[300px] w-[70%] min-w-[520px]' viewBox='0 0 1000 300' preserveAspectRatio='none'>
+      <path d='M380 0 C 520 120, 700 170, 1000 120 L1000 0 Z' fill='#e3eafa' fillOpacity='0.7' />
+      <path d='M560 0 C 640 70, 760 110, 1000 60 L1000 0 Z' fill='#d4e0f8' fillOpacity='0.75' />
+      <path d='M700 0 C 760 60, 820 150, 760 300 L840 300 C 900 160, 860 60, 800 0 Z' fill='#c6d6f5' fillOpacity='0.55' />
+      <path d='M880 0 C 930 80, 960 150, 1000 170 L1000 0 Z' fill='#b9ccf2' fillOpacity='0.6' />
+    </svg>
+    {/* left mid sweep */}
+    <svg className='absolute left-0 top-[34%] h-[420px] w-[30%] min-w-[260px]' viewBox='0 0 400 420' preserveAspectRatio='none'>
+      <path d='M0 0 C 120 90, 260 160, 400 420 L0 420 Z' fill='#e6edfb' fillOpacity='0.65' />
+    </svg>
+    {/* dot grids */}
+    <div className='absolute left-[1.5%] top-[58%] hidden h-[110px] w-[72px] bg-[radial-gradient(#c3d1ee_1.6px,transparent_1.8px)] [background-size:18px_18px] md:block' />
+    <div className='absolute right-[1.5%] top-[62%] hidden h-[130px] w-[72px] bg-[radial-gradient(#c3d1ee_1.6px,transparent_1.8px)] [background-size:18px_18px] md:block' />
+  </div>
+)
+
+// Layered blue waves along the bottom: they stay at the bottom of the screen and sit behind the cards
+const BottomWaves = () => (
+  <div aria-hidden='true' className='pointer-events-none sticky bottom-0 -z-10 -mt-[130px] h-[130px] w-full sm:-mt-[170px] sm:h-[170px]'>
+  <svg className='h-full w-full' viewBox='0 0 1600 230' preserveAspectRatio='none'>
+    <path d='M0 60 C 220 70, 380 150, 560 230 L0 230 Z' fill='#d7e2f8' />
+    <path d='M0 105 C 180 100, 330 160, 470 230 L0 230 Z' fill='#9db6ea' />
+    <path d='M0 150 C 140 140, 270 180, 380 230 L0 230 Z' fill='#2f4fa8' />
+    <path d='M0 185 C 110 175, 220 200, 300 230 L0 230 Z' fill='#1e3a8a' />
+    <path d='M1600 40 C 1460 60, 1340 150, 1180 230 L1600 230 Z' fill='#d7e2f8' />
+    <path d='M1600 80 C 1480 95, 1370 160, 1260 230 L1600 230 Z' fill='#a3bbec' />
+    <path d='M1600 120 C 1500 130, 1420 180, 1330 230 L1600 230 Z' fill='#4565c4' />
+    <path d='M1600 170 C 1530 175, 1470 205, 1420 230 L1600 230 Z' fill='#2d4ba6' />
+  </svg>
+  </div>
+)
+
+// Calendar with a clock, on a soft blue disc (empty state)
+const EmptyCalendarArt = () => (
+  <svg aria-hidden='true' viewBox='0 0 300 170' className='h-[104px] w-[184px] sm:h-[116px] sm:w-[206px]'>
+    <ellipse cx='150' cy='128' rx='145' ry='34' fill='#dde6f8' fillOpacity='0.75' />
+    <ellipse cx='150' cy='128' rx='95' ry='20' fill='#cfdcf5' fillOpacity='0.8' />
+    <circle cx='150' cy='78' r='78' fill='#e6edfb' />
+    {/* sparkles */}
+    <path d='M58 32 l10 10 M48 60 h14' stroke='#1e45a8' strokeWidth='4' strokeLinecap='round' />
+    <path d='M242 32 l-10 10 M252 60 h-14' stroke='#1e45a8' strokeWidth='4' strokeLinecap='round' />
+    {/* calendar */}
+    <rect x='96' y='30' width='100' height='92' rx='12' fill='#ffffff' stroke='#1e45a8' strokeWidth='5' />
+    <path d='M96 54 h100' stroke='#1e45a8' strokeWidth='5' />
+    <rect x='98.5' y='32.5' width='95' height='19' rx='9' fill='#1e45a8' />
+    <rect x='116' y='18' width='8' height='24' rx='4' fill='#12307a' />
+    <rect x='168' y='18' width='8' height='24' rx='4' fill='#12307a' />
+    {[0, 1, 2].map((r) => [0, 1, 2].map((c) => (
+      <rect key={`${r}${c}`} x={110 + c * 24} y={64 + r * 18} width='16' height='11' rx='3' fill={r === 2 && c === 2 ? 'none' : '#1e45a8'} />
+    )))}
+    {/* clock */}
+    <circle cx='190' cy='112' r='28' fill='#12307a' stroke='#e6edfb' strokeWidth='4' />
+    <path d='M190 97 v16 l10 8' stroke='#ffffff' strokeWidth='5' strokeLinecap='round' strokeLinejoin='round' fill='none' />
+  </svg>
+)
+
 const PaymentFollowUp = () => {
-  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
   const isStaff = user?.type === 'staff'
@@ -301,10 +361,10 @@ const PaymentFollowUp = () => {
   }
 
   const stats = [
-    { label: 'Total Pending', value: rupees(totals.pending), note: `${counts.open ?? 0} open payments`, icon: ICON_PATHS.users, tone: 'from-blue-50 to-sky-50 border-blue-200', iconCls: 'bg-blue-600', valueCls: 'text-blue-700' },
-    { label: 'Follow-ups Today', value: counts.today ?? 0, note: `${rupees(totals.dueToday)} promised today`, icon: ICON_PATHS.calendar, tone: 'from-violet-50 to-purple-50 border-violet-200', iconCls: 'bg-violet-600', valueCls: 'text-violet-700' },
-    { label: 'Payment Overdue', value: rupees(totals.overdue), note: `${counts.payment_overdue ?? 0} parties late · ${counts.overdue ?? 0} calls missed`, icon: ICON_PATHS.clock, tone: 'from-rose-50 to-orange-50 border-rose-200', iconCls: 'bg-rose-500', valueCls: 'text-rose-700', warn: !!counts.payment_overdue },
-    { label: 'Collected', value: rupees(totals.received), note: `${counts.paid ?? 0} fully paid`, icon: ICON_PATHS.check, tone: 'from-emerald-50 to-teal-50 border-emerald-200', iconCls: 'bg-emerald-600', valueCls: 'text-emerald-700' },
+    { label: 'Total Pending', value: rupees(totals.pending), note: `${counts.open ?? 0} open payments`, icon: ICON_PATHS.users, card: 'border-[#bccff4] from-[#f2f6fe] to-[#dfe8fb]', iconBg: 'from-[#2a4bb0] to-[#132f7c]', text: 'text-ink', wave: '#a9c1f0' },
+    { label: 'Follow-ups Today', value: counts.today ?? 0, note: `${rupees(totals.dueToday)} promised today`, icon: ICON_PATHS.calendar, card: 'border-[#d3c6f5] from-[#f6f3fe] to-[#e9e1fc]', iconBg: 'from-[#8b5cf6] to-[#5b21b6]', text: 'text-[#4c1d95]', wave: '#c9b8fa' },
+    { label: 'Payment Overdue', value: rupees(totals.overdue), note: `${counts.payment_overdue ?? 0} parties late · ${counts.overdue ?? 0} calls missed`, icon: ICON_PATHS.clock, card: 'border-[#ace3d9] from-[#effaf8] to-[#d8f2ed]', iconBg: 'from-[#2bb5a0] to-[#0f766e]', text: 'text-ink', wave: '#93dccf', warn: !!counts.payment_overdue },
+    { label: 'Collected', value: rupees(totals.received), note: `${counts.paid ?? 0} fully paid`, icon: ICON_PATHS.check, card: 'border-[#ade3c2] from-[#f0faf4] to-[#d6f2e1]', iconBg: 'from-[#1f7a45] to-[#14532d]', text: 'text-ink', wave: '#9fdfb7' },
   ]
 
   const nextLabel = (item) => (isClosedPay(item.status)
@@ -313,16 +373,16 @@ const PaymentFollowUp = () => {
 
   const RowActions = ({ item }) => (
     <div className='flex items-center justify-end gap-1' onClick={(e) => e.stopPropagation()}>
-      <button type='button' onClick={() => setDetail(item)} className='inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700' title='View details and follow-up log'>
+      <button type='button' onClick={() => setDetail(item)} className='inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-[#1e45a8]' title='View details and follow-up log'>
         <Icon d={EYE_ICON} className='h-3.5 w-3.5' />View
       </button>
       {canEdit && !isClosedPay(item.status) && (
-        <button type='button' onClick={() => openCall(item)} className='rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700'>
+        <button type='button' onClick={() => openCall(item)} className='rounded-lg bg-gradient-to-r from-[#1e45a8] to-[#12307a] px-2.5 py-1.5 text-xs font-semibold text-white hover:from-[#12307a] hover:to-[#0d2463]'>
           Follow-up
         </button>
       )}
       {item.mobile && (
-        <a href={`tel:+91${item.mobile}`} className='flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-blue-50 hover:text-blue-700' aria-label='Call'>
+        <a href={`tel:+91${item.mobile}`} className='flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-blue-50 hover:text-[#1e45a8]' aria-label='Call'>
           <Icon d={ICON_PATHS.phone} />
         </a>
       )}
@@ -331,116 +391,123 @@ const PaymentFollowUp = () => {
 
   const selectedParty = parties.find((p) => p._id === partyFilter)
 
+  const addBtn = 'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1f43a6] to-[#12307a] font-semibold text-white shadow-[0_12px_22px_-14px_rgba(18,48,122,0.85)] transition duration-200 hover:-translate-y-px hover:from-[#18399a] hover:to-[#0d2463]'
+
   return (
-    <div className='min-h-screen bg-slate-50' style={{ fontFamily: "'Poppins', sans-serif" }}>
-      <main className='w-full space-y-4 px-3 pt-4 pb-10 md:space-y-5 lg:px-8 lg:pt-6'>
-        {/* Header */}
-        <section className='overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200'>
-          <div className='bg-gradient-to-r from-[#1f2a3c] via-[#27374f] to-[#314866] px-4 pt-4 text-white md:px-6'>
-            <div className='flex flex-wrap items-start justify-between gap-3'>
-              <div className='flex items-start gap-3'>
-                <button type='button' onClick={() => navigate('/')} className='mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 transition hover:bg-white/20' aria-label='Back to Home'>
-                  <Icon d={ICON_PATHS.back} className='h-5 w-5' />
-                </button>
-                <div>
-                  <h1 className='text-lg font-bold md:text-2xl'>Payment Follow-up</h1>
-                  <p className='text-xs text-slate-300 md:text-sm'>
-                    {counts.overdue ? `${counts.overdue} follow-up${counts.overdue > 1 ? 's' : ''} overdue — call them first` : 'Track who will pay, how much and when'}
-                  </p>
-                </div>
-              </div>
-              {canAdd && (
-                <button type='button' onClick={() => openAdd(selectedParty || null)} className='inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-md transition hover:bg-blue-50'>
-                  <Icon d={ICON_PATHS.plus} strokeWidth={2.5} />
-                  Add Payment Follow-up
-                </button>
-              )}
-            </div>
-
-            <div className='-mx-1 mt-4 flex gap-1 overflow-x-auto px-1 [&::-webkit-scrollbar]:hidden'>
-              {PAY_TABS.map((t) => {
-                const active = bucket === t.key
-                const n = counts[t.key] ?? 0
-                return (
-                  <button
-                    key={t.key}
-                    type='button'
-                    onClick={() => setBucket(t.key)}
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-t-lg px-3 py-1.5 text-xs font-semibold transition md:gap-1.5 md:px-4 md:py-2 md:text-sm ${active ? 'bg-white text-slate-900' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
-                  >
-                    {t.label}
-                    <span className={`rounded-full px-1.5 text-[10px] md:text-[11px] ${active ? 'bg-slate-100 text-slate-600' : t.alert && n ? 'bg-orange-500 text-white' : 'bg-white/15 text-slate-200'}`}>{n}</span>
-                  </button>
-                )
-              })}
+    <div className='relative isolate flex min-h-screen flex-col'>
+      <PageBackdrop />
+      <main className='mx-auto w-full max-w-[1400px] flex-1 space-y-3.5 px-3 pb-24 pt-4 sm:px-5 sm:pb-28 md:pt-5 lg:px-8'>
+        {/* Header: calendar icon, title, subtitle; Add on the right */}
+        <section className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='flex min-w-0 items-center gap-3 sm:gap-4'>
+            <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-[#2448ad] to-[#0f2a6b] text-white shadow-[0_10px_20px_-12px_rgba(15,42,107,0.8)] sm:h-[52px] sm:w-[52px] sm:rounded-2xl'>
+              <CalendarClock className='h-[22px] w-[22px] sm:h-[26px] sm:w-[26px]' strokeWidth={2} />
+            </span>
+            <div className='min-w-0'>
+              <h1 className='text-[20px] font-bold leading-tight tracking-tight text-[#0f1b3d] sm:text-[25px]'>Payment Follow-up</h1>
+              <p className={`text-[12.5px] sm:text-[14px] ${counts.overdue ? 'text-orange-600' : 'text-slate-700'}`}>
+                {counts.overdue ? `${counts.overdue} follow-up${counts.overdue > 1 ? 's' : ''} overdue — call them first` : 'Track who will pay, how much and when'}
+              </p>
             </div>
           </div>
-
-          <div className='p-3 md:p-5'>
-            <div className='flex flex-col gap-2 rounded-xl border-2 border-blue-200 bg-gradient-to-r from-blue-50 to-sky-50 p-3 sm:flex-row'>
-              <label className='relative block flex-1'>
-                <span className='pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400'>
-                  <Icon d={ICON_PATHS.search} className='h-5 w-5' />
-                </span>
-                <input
-                  type='search'
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder='Search party, mobile, vehicle or purpose'
-                  className='w-full rounded-lg border border-slate-300 bg-white py-3 pl-11 pr-3 text-[15px] font-medium text-slate-800 outline-none transition placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10'
-                />
-              </label>
-              <select
-                value={partyFilter}
-                onChange={(e) => {
-                  setPartyFilter(e.target.value)
-                  const next = new URLSearchParams(searchParams)
-                  if (e.target.value) next.set('party', e.target.value)
-                  else next.delete('party')
-                  setSearchParams(next, { replace: true })
-                }}
-                className='rounded-lg border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-blue-600 sm:w-64'
-              >
-                <option value=''>All parties</option>
-                {parties.map((p) => <option key={p._id} value={p._id}>{p.partyName}</option>)}
-              </select>
-            </div>
-          </div>
+          {canAdd && (
+            <button type='button' onClick={() => openAdd(selectedParty || null)} className={`${addBtn} h-10 w-full px-4 text-[13.5px] sm:w-auto`}>
+              <Plus className='h-[18px] w-[18px]' strokeWidth={2.4} />
+              Add Payment Follow-up
+            </button>
+          )}
         </section>
 
-        {/* Stats */}
-        <section className='grid grid-cols-2 gap-2.5 md:gap-4 lg:grid-cols-4'>
+        {/* Status tabs */}
+        <div role='tablist' aria-label='Payment status' className='-mx-1 flex gap-1.5 overflow-x-auto rounded-full bg-white/50 p-1 pb-2 2xl:gap-2 [&::-webkit-scrollbar]:hidden'>
+          {PAY_TABS.map((t) => {
+            const active = bucket === t.key
+            const n = counts[t.key] ?? 0
+            return (
+              <button
+                key={t.key}
+                type='button'
+                role='tab'
+                aria-selected={active}
+                onClick={() => setBucket(t.key)}
+                className={`relative inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition duration-150 2xl:h-9 2xl:px-4 ${active ? 'bg-gradient-to-r from-[#1f43a6] to-[#12307a] text-white shadow-[0_10px_20px_-12px_rgba(18,48,122,0.9)]' : 'bg-[#eef2fb] text-[#0f1b3d] hover:bg-[#e3e9f8]'}`}
+              >
+                {t.label}
+                <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold leading-none ${active ? 'bg-white/20 text-white' : t.alert && n ? 'bg-orange-500 text-white' : 'bg-[#dde5f6] text-[#334a7d]'}`}>{n}</span>
+                {active && <span aria-hidden='true' className='absolute -bottom-1 left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-[#7c9ae6]' />}
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Search and party filter */}
+        <div className='flex flex-col gap-3 sm:flex-row'>
+          <label className='relative flex h-10 min-w-0 items-center rounded-xl border border-[#d5dff3] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_20px_-16px_rgba(30,64,175,0.35)] transition focus-within:border-[#1e45a8] focus-within:ring-4 focus-within:ring-[#1e45a8]/10 sm:flex-1'>
+            <Search aria-hidden='true' className='pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-slate-600' />
+            <input
+              type='search'
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder='Search party, mobile, vehicle or purpose'
+              aria-label='Search party, mobile, vehicle or purpose'
+              className='h-full w-full min-w-0 rounded-xl bg-transparent pl-10 pr-4 text-[13.5px] text-ink placeholder:text-slate-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden'
+            />
+          </label>
+          <label className='relative flex h-10 items-center sm:w-[240px]'>
+            <span className='sr-only'>Party</span>
+            <select
+              value={partyFilter}
+              onChange={(e) => {
+                setPartyFilter(e.target.value)
+                const next = new URLSearchParams(searchParams)
+                if (e.target.value) next.set('party', e.target.value)
+                else next.delete('party')
+                setSearchParams(next, { replace: true })
+              }}
+              className='h-full w-full cursor-pointer appearance-none rounded-xl border border-[#d5dff3] bg-white pl-3.5 pr-10 text-[13.5px] font-medium text-[#0f1b3d] shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_20px_-16px_rgba(30,64,175,0.35)] outline-none transition focus:border-[#1e45a8] focus:ring-4 focus:ring-[#1e45a8]/10'
+            >
+              <option value=''>All parties</option>
+              {parties.map((p) => <option key={p._id} value={p._id}>{p.partyName}</option>)}
+            </select>
+            <ChevronDown aria-hidden='true' className='pointer-events-none absolute right-3.5 h-[18px] w-[18px] text-[#0f1b3d]' />
+          </label>
+        </div>
+
+        {/* Summary cards */}
+        <section className='grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 lg:grid-cols-4 lg:gap-4'>
           {stats.map((s) => (
-            <div key={s.label} className={`rounded-xl border-2 bg-gradient-to-r p-3 md:p-4 ${s.tone}`}>
-              <div className='flex items-center gap-3'>
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white md:h-11 md:w-11 ${s.iconCls}`}>
-                  <Icon d={s.icon} className='h-5 w-5' strokeWidth={2.2} />
-                </span>
-                <div className='min-w-0'>
-                  <p className={`truncate text-lg font-bold leading-none md:text-2xl ${s.valueCls}`}>{s.value}</p>
-                  <p className='mt-1 truncate text-xs font-semibold text-slate-700 md:text-sm'>{s.label}</p>
-                  <p className={`truncate text-[11px] font-medium ${s.warn ? 'text-rose-600' : 'text-slate-500'}`}>{s.note}</p>
-                </div>
-              </div>
+            <div key={s.label} className={`relative flex min-h-[80px] items-center gap-3 overflow-hidden rounded-2xl border bg-gradient-to-br px-3.5 py-2.5 2xl:gap-3.5 2xl:px-4 shadow-[0_14px_28px_-22px_rgba(30,64,175,0.55)] ${s.card}`}>
+              <svg aria-hidden='true' viewBox='0 0 200 90' preserveAspectRatio='none' className='pointer-events-none absolute bottom-0 right-0 h-[70%] w-[62%]'>
+                <path d='M0 90 C 60 86, 90 50, 130 46 S 180 24, 200 0 L200 90 Z' fill={s.wave} fillOpacity='0.55' />
+              </svg>
+              <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-[0_8px_16px_-10px_rgba(15,23,42,0.7)] 2xl:h-11 2xl:w-11 ${s.iconBg}`}>
+                <Icon d={s.icon} className='h-5 w-5 2xl:h-6 2xl:w-6' strokeWidth={2.4} />
+              </span>
+              <span className='relative min-w-0'>
+                <span className={`block truncate text-[20px] font-bold leading-none tracking-tight ${s.text}`}>{s.value}</span>
+                <span className={`mt-1 block text-[13.5px] font-semibold leading-snug 2xl:text-[14px] ${s.text}`}>{s.label}</span>
+                <span className={`mt-0.5 block truncate text-[11.5px] 2xl:text-[12px] ${s.warn ? 'font-semibold text-rose-600' : 'text-slate-600'}`}>{s.note}</span>
+              </span>
             </div>
           ))}
         </section>
 
         {/* List */}
-        <section className='md:rounded-2xl md:bg-white md:shadow-sm md:ring-1 md:ring-slate-200'>
+        <section className={items.length || loading ? 'md:overflow-hidden md:rounded-2xl md:border md:border-[#d5dff3] md:bg-white md:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_30px_-20px_rgba(30,64,175,0.35)]' : ''}>
           {loading && items.length === 0 ? (
             <div className='flex flex-col items-center gap-3 rounded-2xl bg-white py-20 ring-1 ring-slate-200 md:ring-0'>
-              <div className='h-9 w-9 animate-spin rounded-full border-4 border-blue-600 border-r-transparent' />
+              <div className='h-9 w-9 animate-spin rounded-full border-4 border-[#1e45a8] border-r-transparent' />
               <p className='text-sm text-slate-400'>Loading…</p>
             </div>
           ) : items.length === 0 ? (
-            <div className='flex flex-col items-center gap-2 rounded-2xl bg-white px-6 py-20 text-center ring-1 ring-slate-200 md:ring-0'>
-              <span className='flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-2xl'>₹</span>
-              <p className='font-semibold text-slate-800'>{search || partyFilter ? 'Nothing matches this search' : bucket === 'all' ? 'No payment follow-ups yet' : 'Nothing in this tab'}</p>
-              <p className='text-sm text-slate-500'>Add a party's pending payment and the date they will pay.</p>
+            <div className='flex flex-col items-center px-4 pt-2 text-center'>
+              <EmptyCalendarArt />
+              <p className='mt-2 text-[18px] font-bold tracking-tight text-[#0f1b3d] sm:text-[21px]'>{search || partyFilter ? 'Nothing matches this search' : bucket === 'all' ? 'No payment follow-ups yet' : 'Nothing in this tab'}</p>
+              <p className='mt-0.5 text-[13.5px] text-slate-700 sm:text-[14.5px]'>Add a party's pending payment and the due date they will pay.</p>
               {canAdd && (
-                <button type='button' onClick={() => openAdd(selectedParty || null)} className='mt-2 rounded-lg bg-gradient-to-r from-blue-700 to-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-md'>
-                  + Add Payment Follow-up
+                <button type='button' onClick={() => openAdd(selectedParty || null)} className={`${addBtn} mt-4 h-10 px-6 text-[14px] sm:h-11 sm:px-7 sm:text-[14.5px]`}>
+                  <Plus className='h-[18px] w-[18px]' strokeWidth={2.4} />
+                  Add Payment Follow-up
                 </button>
               )}
             </div>
@@ -450,7 +517,7 @@ const PaymentFollowUp = () => {
               <div className='hidden md:block'>
                 <table className='w-full text-left'>
                   <thead>
-                    <tr className='bg-gradient-to-r from-slate-50 to-blue-50 text-xs font-semibold uppercase tracking-wide text-slate-500 [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl'>
+                    <tr className='bg-[#eef2f8] text-xs font-semibold uppercase tracking-wide text-slate-500'>
                       <th className='py-3 pl-6 pr-3'>Party</th>
                       <th className='px-3 py-3'>Amount</th>
                       <th className='px-3 py-3'>Will Pay On</th>
@@ -465,7 +532,7 @@ const PaymentFollowUp = () => {
                       const promise = promiseLabel(item)
                       const next = nextLabel(item)
                       return (
-                        <tr key={item._id} onClick={() => setDetail(item)} className='cursor-pointer transition hover:bg-blue-50/40'>
+                        <tr key={item._id} onClick={() => setDetail(item)} className='cursor-pointer transition hover:bg-[#f3faf8]'>
                           <td className='py-3.5 pl-6 pr-3'>
                             <div className='flex items-center gap-3'>
                               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarColor(item.partyName)}`}>{initials(item.partyName)}</div>
@@ -551,6 +618,7 @@ const PaymentFollowUp = () => {
           )}
         </section>
       </main>
+      <BottomWaves />
 
       {/* ---------- Add / edit ---------- */}
       {formOpen && (

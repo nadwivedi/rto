@@ -2,14 +2,14 @@ import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
-import { ArrowDown, ArrowUp, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, Eye, FileText, Hourglass, IndianRupee, ListFilter, MessageCircle, Pencil, Phone, Plus, ShieldAlert, Trash2, Truck, User, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, CarFront, ChartPie, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, Eye, FileText, Hourglass, IndianRupee, ListFilter, MessageCircle, Pencil, Phone, Plus, ShieldAlert, Trash2, Truck, User, X, Search } from 'lucide-react'
 import { getDaysRemaining, parseFormattedDate } from '../../utils/dateHelpers'
 import IssueNewPermitModal from './components/IssueNewPermitModal'
 import EditNationalPermitModal from './components/EditNationalPermitModal'
 import NationalPermitDetailsModal from './components/NationalPermitDetailsModal'
 import MobileCardView from '../../components/MobileCardView'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
+import { usePageAlerts } from '../../layout/notificationsContext'
 import RowActionsMenu from '../../components/RowActionsMenu'
 import { navSections } from '../../layout/navConfig'
 import { getVehicleNumberParts } from '../../utils/vehicleNoCheck'
@@ -560,26 +560,19 @@ const NationalPermit = () => {
     }
   }
 
+  // Bell alerts, shown by the sidebar's Notifications button
+  const pageAlerts = [
+    stats.expiring > 0 && { id: `np-a-expiring-${stats.expiring}`, icon: Clock, title: `${stats.expiring} Part A expiring soon`, text: 'Within the next 30 days', onClick: () => setStatusFilter('partAExpiring') },
+    stats.partAExpired > 0 && { id: `np-a-expired-${stats.partAExpired}`, icon: ShieldAlert, tone: 'danger', title: `${stats.partAExpired} Part A expired`, text: 'Renew to keep the permit valid', onClick: () => setStatusFilter('partAExpired') },
+  ].filter(Boolean);
+  usePageAlerts(pageAlerts, 'nationalPermit', 'count');
+
   return (
     <>
       <div className="relative isolate min-h-screen bg-canvas">
         {/* Order Book background: blue waves and navbar band */}
         <PageWaves palette="blue" />
-        <NavbarBand palette="blue" compact />
         <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="National Permit"
-            scope="nationalPermit"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5"
-            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search by vehicle number or holder name...', upperCase: true }}
-            alerts={[
-              stats.expiring > 0 && { id: `np-a-expiring-${stats.expiring}`, icon: Clock, title: `${stats.expiring} Part A expiring soon`, text: 'Within the next 30 days', onClick: () => setStatusFilter('partAExpiring') },
-              stats.partAExpired > 0 && { id: `np-a-expired-${stats.partAExpired}`, icon: ShieldAlert, tone: 'danger', title: `${stats.partAExpired} Part A expired`, text: 'Renew to keep the permit valid', onClick: () => setStatusFilter('partAExpired') },
-            ].filter(Boolean)}
-          />
 
           {/* Page heading */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -670,6 +663,19 @@ const NationalPermit = () => {
             {/* New permit and filters */}
             <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search (was in the top bar) */}
+                <label className="group relative flex h-10 w-full min-w-0 items-center rounded-[11px] border border-[#d2cdeb] bg-[#f3f1fb] shadow-[inset_0_1px_2px_rgba(46,16,101,0.06)] transition duration-150 hover:border-[#bfb6e6] hover:bg-[#eeebf9] focus-within:border-violet-900 focus-within:bg-[#ece8fa] focus-within:ring-4 focus-within:ring-violet-900/15 sm:w-auto sm:min-w-[220px] sm:max-w-[400px] sm:flex-1">
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 h-4 w-4 text-violet-900 transition group-hover:text-indigo-950 group-focus-within:text-indigo-950" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
+                    placeholder="Search by vehicle number or holder name..."
+                    aria-label="Search by vehicle number or holder name"
+                    className="h-full w-full min-w-0 rounded-[11px] bg-transparent pl-10 pr-3 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-slate-600 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                  />
+                </label>
+
                 {/* New Permit (primary) */}
                 <button
                   type="button"
