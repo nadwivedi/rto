@@ -3,9 +3,10 @@ const STATE_CODES = new Set([
   'AN', 'AP', 'AR', 'AS', 'BR', 'CG', 'CH', 'DD', 'DL', 'DN', 'GA', 'GJ', 'HP', 'HR', 'JH', 'JK', 'KA', 'KL', 'LA', 'LD',
   'MH', 'ML', 'MN', 'MP', 'MZ', 'NL', 'OD', 'OR', 'PB', 'PY', 'RJ', 'SK', 'TG', 'TN', 'TR', 'TS', 'UA', 'UK', 'UP', 'WB'
 ])
-// SS DD [A-Z]{0,3} NNNN, e.g. CG04AB1234, MH12A1234, CG04123. Only Delhi has one-digit RTO codes (DL1CAB1234);
-// everywhere else the RTO code is two digits (WB07T6123, not WB7T6123)
-const STANDARD_VNO = /^([A-Z]{2})(\d{1,2})[A-Z]{0,3}\d{1,4}$/
+// SS DD [A-Z]{0,3} NNNN, e.g. CG04AB1234, MH12A1234, MH121234. Only Delhi has one-digit RTO codes (DL1CAB1234);
+// everywhere else the RTO code is two digits (WB07T6123, not WB7T6123).
+// The number is always 4 digits (0001-9999): MP20MZ636 is wrong and is not padded; the user must type MP20MZ0636
+const STANDARD_VNO = /^([A-Z]{2})(\d{1,2})[A-Z]{0,3}\d{4}$/
 // Bharat series, e.g. 22BH1234AB
 const BH_VNO = /^\d{2}BH\d{4}[A-Z]{1,2}$/
 const INVALID_VEHICLE_MESSAGE = 'Invalid vehicle number. Please enter a correct registration number (e.g., CG04AB1234).'
