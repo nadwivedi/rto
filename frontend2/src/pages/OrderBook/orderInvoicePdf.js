@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { hasBankDetails, upiQrDataUrl } from '../../utils/upi.js'
 import { amountInWords } from '../Quotation/quotationPdf'
-import { workName } from './orderBookUtils'
+import { workName, itemVehicle, orderVehicles } from './orderBookUtils'
 
 // The PDF font has no ₹ sign, so amounts print as "Rs. 1,234.00"
 const money = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -121,7 +121,8 @@ export const buildOrderInvoicePdf = async (order, business = {}, payment = null)
   doc.text('VEHICLE', vx + 4, y + 6)
   // Number plate: yellow with a dark border
   font('bold', 11.5, C.ink)
-  const plateText = order.vehicleNumber || '-'
+  const vehicles = orderVehicles(order)
+  const plateText = vehicles.length > 1 ? `${vehicles[0]} +${vehicles.length - 1}` : vehicles[0] || '-'
   const plateW = Math.min(doc.getTextWidth(plateText) + 8, vehW - 8)
   doc.setFillColor(...C.plate)
   doc.setDrawColor(...C.ink)
@@ -140,7 +141,8 @@ export const buildOrderInvoicePdf = async (order, business = {}, payment = null)
     head: [['#', 'Work', 'Validity', 'Status', 'Amount (Rs.)']],
     body: items.map((item, i) => [
       String(i + 1).padStart(2, '0'),
-      workName(item) + (item.type !== 'other' && item.label ? `\n${item.label}` : ''),
+      // With more than one vehicle, each line says which one it is for
+      (vehicles.length > 1 ? `${itemVehicle(order, item)} - ` : '') + workName(item) + (item.type !== 'other' && item.label ? `\n${item.label}` : ''),
       item.validFrom || item.validTo ? `${item.validFrom || '-'}\nto ${item.validTo || '-'}` : '-',
       ITEM_STATUS_TEXT[item.status] || '',
       money(item.amount),

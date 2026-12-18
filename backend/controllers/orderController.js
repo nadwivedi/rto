@@ -73,7 +73,12 @@ const nextOrderNumber = async (userId) => {
   return `ORD-${String(counter.seq).padStart(4, '0')}`
 }
 
-// Items sent from the form: [{ type, label, amount }]
+const plate = (v) => String(v || '').replace(/[\s-]/g, '').toUpperCase()
+
+// The vehicle a work is for: its own, else the order's main vehicle
+const vehicleOf = (order, item) => item.vehicleNumber || order.vehicleNumber
+
+// Items sent from the form: [{ type, label, amount, vehicleNumber }]; a blank vehicle means the order's main vehicle
 const cleanItems = (items) => {
   if (!Array.isArray(items)) return { error: 'Add at least one work item' }
   const out = []
@@ -84,7 +89,7 @@ const cleanItems = (items) => {
     if (!Number.isFinite(amount) || amount < 0) return { error: 'Each work item needs an amount (0 or more)' }
     const label = String(raw?.label || '').trim()
     if (type === 'other' && !label) return { error: 'Write the name of the work for "Other"' }
-    out.push({ ...(raw?._id && isValidId(raw._id) ? { _id: raw._id } : {}), type, label, amount })
+    out.push({ ...(raw?._id && isValidId(raw._id) ? { _id: raw._id } : {}), type, label, amount, vehicleNumber: plate(raw?.vehicleNumber) })
   }
   if (out.length === 0) return { error: 'Add at least one work item' }
   return { items: out }
@@ -128,7 +133,7 @@ exports.listOrders = async (req, res) => {
     const search = String(req.query.search || '').trim()
     if (search) {
       const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
-      filter.$or = [{ orderNumber: rx }, { vehicleNumber: rx }, { partyName: rx }, { ownerName: rx }, { mobileNumber: rx }]
+      filter.$or = [{ orderNumber: rx }, { vehicleNumber: rx }, { 'items.vehicleNumber': rx }, { partyName: rx }, { ownerName: rx }, { mobileNumber: rx }]
     }
 
     const [orders, total, summary] = await Promise.all([
@@ -200,7 +205,7 @@ exports.createOrder = async (req, res) => {
   try {
     const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, paymentMode, remarks } = req.body || {}
     if (paymentMode && !PAYMENT_MODES.includes(paymentMode)) return res.status(400).json({ success: false, message: 'Payment mode must be Cash, UPI or Bank' })
-    const vno = String(vehicleNumber || '').replace(/[\s-]/g, '').toUpperCase()
+    const vno = plate(vehicleNumber)
     if (!vno) return res.status(400).json({ success: false, message: 'Vehicle number is required' })
     if (orderDate && !DATE_RE.test(orderDate)) return res.status(400).json({ success: false, message: 'Order date must be DD-MM-YYYY' })
 
@@ -223,7 +228,7 @@ exports.createOrder = async (req, res) => {
       vehicleNumber: vno,
       ownerName: String(ownerName || '').trim(),
       mobileNumber: String(mobileNumber || '').trim(),
-      items: cleaned.items,
+      items: cleaned.items.map((i) => ({ ...i, vehicleNumber: i.vehicleNumber || vno })),
       received: got,
       // Only kept when money came in
       paymentMode: got > 0 ? paymentMode || 'Cash' : undefined,
@@ -247,6 +252,9 @@ exports.updateOrder = async (req, res) => {
     const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, paymentMode, remarks } = req.body || {}
     if (paymentMode && !PAYMENT_MODES.includes(paymentMode)) return res.status(400).json({ success: false, message: 'Payment mode must be Cash, UPI or Bank' })
 
+    const mainVehicle = vehicleNumber !== undefined ? plate(vehicleNumber) : order.vehicleNumber
+    if (!mainVehicle) return res.status(400).json({ success: false, message: 'Vehicle number is required' })
+
     if (items !== undefined) {
       const cleaned = cleanItems(items)
       if (cleaned.error) return res.status(400).json({ success: false, message: cleaned.error })
@@ -264,21 +272,19 @@ exports.updateOrder = async (req, res) => {
       const kept = new Map(order.items.map((i) => [String(i._id), i]))
       order.items = cleaned.items.map((i) => {
         const old = i._id && kept.get(String(i._id))
-        if (!old) return { type: i.type, label: i.label, amount: i.amount }
+        if (!old) return { type: i.type, label: i.label, amount: i.amount, vehicleNumber: i.vehicleNumber || mainVehicle }
+        // Finished work keeps its vehicle: its record was already made for it
         if (old.status !== 'done') {
           old.type = i.type
           old.amount = i.amount
+          old.vehicleNumber = i.vehicleNumber || mainVehicle
         }
         old.label = i.label
         return old
       })
     }
 
-    if (vehicleNumber !== undefined) {
-      const vno = String(vehicleNumber).replace(/[\s-]/g, '').toUpperCase()
-      if (!vno) return res.status(400).json({ success: false, message: 'Vehicle number is required' })
-      order.vehicleNumber = vno
-    }
+    if (vehicleNumber !== undefined) order.vehicleNumber = mainVehicle
     if (orderDate !== undefined) {
       if (orderDate && !DATE_RE.test(orderDate)) return res.status(400).json({ success: false, message: 'Order date must be DD-MM-YYYY' })
       order.orderDate = orderDate || order.orderDate
@@ -401,8 +407,11 @@ exports.markDone = async (req, res) => {
 
     let record = null
     if (section) {
+      const vehicle = vehicleOf(order, item)
+      // Owner name is for the main vehicle; another vehicle's record goes in the party's name
+      const owner = vehicle === order.vehicleNumber ? order.ownerName || order.partyName : order.partyName || order.ownerName
       const common = {
-        vehicleNumber: order.vehicleNumber,
+        vehicleNumber: vehicle,
         mobileNumber: order.mobileNumber,
         partyId: order.partyId ? String(order.partyId) : undefined,
         date: todayString()
@@ -411,7 +420,7 @@ exports.markDone = async (req, res) => {
       if (item.type === 'tax') {
         body = {
           ...common,
-          ownerName: order.ownerName || order.partyName,
+          ownerName: owner,
           receiptNo: receiptNo || '',
           taxAmount: amount,
           totalAmount: amount,
@@ -424,7 +433,7 @@ exports.markDone = async (req, res) => {
       } else if (item.type === 'insurance') {
         body = {
           ...common,
-          policyHolderName: order.ownerName || order.partyName,
+          policyHolderName: owner,
           policyNumber: policyNumber || '',
           insuranceCompany: insuranceCompany || '',
           issueDate: todayString(),
@@ -438,7 +447,7 @@ exports.markDone = async (req, res) => {
       } else {
         body = {
           ...common,
-          ownerName: order.ownerName || order.partyName,
+          ownerName: owner,
           validFrom,
           validTo,
           totalFee: amount,
@@ -494,4 +503,4 @@ exports.markDone = async (req, res) => {
   }
 }
 
-exports._test = { cleanItems, receivedLeft, runCreate, todayString }
+exports._test = { cleanItems, vehicleOf, receivedLeft, runCreate, todayString }

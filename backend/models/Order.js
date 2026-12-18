@@ -10,6 +10,8 @@ const orderItemSchema = new mongoose.Schema({
   },
   // Name of the work for 'other' (Transfer, NOC, Permit ...); optional note for the rest
   label: { type: String, trim: true, default: '' },
+  // One order can hold work for several vehicles of the same party; older items have none and use the order's vehicle
+  vehicleNumber: { type: String, uppercase: true, trim: true },
   amount: { type: Number, required: true, min: 0 },
   status: {
     type: String,
@@ -48,6 +50,7 @@ const orderSchema = new mongoose.Schema({
   orderDate: { type: String, trim: true }, // DD-MM-YYYY
   partyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Party', index: true },
   partyName: { type: String, trim: true, default: '' },
+  // Main vehicle: owner and mobile below are for this one; each work can name its own vehicle
   vehicleNumber: { type: String, required: true, uppercase: true, trim: true },
   ownerName: { type: String, trim: true, default: '' },
   mobileNumber: { type: String, trim: true, default: '' },
@@ -67,6 +70,7 @@ const orderSchema = new mongoose.Schema({
 orderSchema.index({ userId: 1, orderNumber: 1 }, { unique: true })
 orderSchema.index({ userId: 1, createdAt: -1 })
 orderSchema.index({ userId: 1, vehicleNumber: 1 })
+orderSchema.index({ userId: 1, 'items.vehicleNumber': 1 })
 
 // Totals and overall status always follow the items
 orderSchema.pre('validate', function syncTotals(next) {

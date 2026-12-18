@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ClipboardList, Send, CheckCircle2, FileText, ExternalLink, Receipt, StickyNote } from 'lucide-react'
 import { Modal } from './OrderModals'
-import { API_URL, WORK_BY_KEY, ITEM_STATUS, ORDER_STATUS, workName, rupees } from './orderBookUtils'
+import { API_URL, WORK_BY_KEY, ITEM_STATUS, ORDER_STATUS, workName, rupees, itemVehicle, orderVehicles } from './orderBookUtils'
 
 const dateTime = (value) => {
   if (!value) return ''
@@ -55,7 +55,9 @@ const ItemDetail = ({ order, item, index }) => {
           <Icon className='h-4 w-4' />
         </span>
         <div className='min-w-0 flex-1'>
-          <p className='truncate text-sm font-bold text-slate-800'>{index + 1}. {workName(item)}</p>
+          <p className='truncate text-sm font-bold text-slate-800'>
+            {index + 1}. <span className='mr-1 rounded-md bg-white px-1.5 py-0.5 font-mono text-[11px] tracking-wide text-slate-700 ring-1 ring-inset ring-slate-200'>{itemVehicle(order, item)}</span> {workName(item)}
+          </p>
           {item.type !== 'other' && item.label && <p className='truncate text-xs text-slate-500'>{item.label}</p>}
         </div>
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${st.cls}`}>{st.label}</span>
@@ -151,8 +153,12 @@ const OrderDetailModal = ({ order, onClose, onInvoice }) => {
     >
       <div className='space-y-4'>
         <div className='grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3'>
-          <Field label='Vehicle'>
-            <span className='inline-block rounded-md border-2 border-slate-800 bg-amber-300 px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-slate-900'>{order.vehicleNumber}</span>
+          <Field label={orderVehicles(order).length > 1 ? 'Vehicles' : 'Vehicle'}>
+            <span className='flex flex-wrap gap-1'>
+              {orderVehicles(order).map((v) => (
+                <span key={v} className='inline-block rounded-md border-2 border-slate-800 bg-amber-300 px-2 py-0.5 font-mono text-xs font-bold tracking-widest text-slate-900'>{v}</span>
+              ))}
+            </span>
           </Field>
           <Field label='Party'>{order.partyName}</Field>
           <Field label='Owner'>{order.ownerName}</Field>

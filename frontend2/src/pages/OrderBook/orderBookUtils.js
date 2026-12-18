@@ -15,6 +15,12 @@ export const WORK_BY_KEY = Object.fromEntries(WORK_TYPES.map((w) => [w.key, w]))
 
 export const workName = (item) => (item.type === 'other' ? item.label || 'Other work' : WORK_BY_KEY[item.type]?.label || item.type)
 
+// The vehicle a work is for: its own, else the order's main vehicle (older orders)
+export const itemVehicle = (order, item) => item.vehicleNumber || order.vehicleNumber || ''
+
+// Every vehicle in the order, main vehicle first
+export const orderVehicles = (order) => [...new Set([order.vehicleNumber, ...(order.items || []).map((i) => itemVehicle(order, i))].filter(Boolean))]
+
 export const ITEM_STATUS = {
   pending: { label: 'Not forwarded', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
   dispatched: { label: 'At RTO', cls: 'bg-amber-50 text-amber-700 ring-amber-200' },

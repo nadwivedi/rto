@@ -7,7 +7,7 @@ import PaymentModePicker from '../../components/PaymentModePicker'
 import { SectionTitle } from '../../components/FormSection'
 import { formInputCls, formLabelCls } from '../../utils/formStyles'
 import {
-  API_URL, WORK_BY_KEY, WORK_CATALOG, workName, rupees,
+  API_URL, WORK_BY_KEY, WORK_CATALOG, workName, rupees, itemVehicle,
   toInput, fromInput, todayIso, addMonthsIso, readFileAsDataUrl,
 } from './orderBookUtils'
 
@@ -170,7 +170,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
     remarks: order?.remarks || '',
   }))
   const [items, setItems] = useState(() => (order?.items?.length
-    ? order.items.map((i) => ({ _id: i._id, type: i.type, label: i.label || '', amount: String(i.amount), status: i.status }))
+    ? order.items.map((i) => ({ _id: i._id, type: i.type, label: i.label || '', amount: String(i.amount), status: i.status, vehicleNumber: i.vehicleNumber && i.vehicleNumber !== order.vehicleNumber ? i.vehicleNumber : '' }))
     : []))
   const [saving, setSaving] = useState(false)
   // Vehicle lookup in Vehicle Registration (new orders only): fills owner, mobile and party
@@ -222,7 +222,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
 
   const addWork = (w) => {
     const idx = items.length
-    setItems((list) => [...list, { type: w.type, label: w.type === 'other' ? w.label : '', amount: '' }])
+    setItems((list) => [...list, { type: w.type, label: w.type === 'other' ? w.label : '', amount: '', vehicleNumber: '' }])
     setTimeout(() => amountRefs.current[idx]?.focus(), 0)
   }
 
@@ -245,7 +245,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
       received,
       paymentMode: received > 0 ? form.paymentMode : undefined,
       partyId: form.partyId || null,
-      items: items.map((i) => ({ ...(i._id ? { _id: i._id } : {}), type: i.type, label: i.label.trim(), amount: Number(i.amount) })),
+      items: items.map((i) => ({ ...(i._id ? { _id: i._id } : {}), type: i.type, label: i.label.trim(), amount: Number(i.amount), vehicleNumber: i.vehicleNumber.replace(/[\s-]/g, '') })),
     }
     setSaving(true)
     try {
@@ -292,7 +292,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
               </span>
               <div className='min-w-0'>
                 <h2 className='truncate text-lg font-bold md:text-2xl'>{editing ? `Edit Order ${order.orderNumber}` : 'Add New Order'}</h2>
-                <p className='mt-0.5 truncate text-xs text-blue-100 md:text-sm'>All the work you took for one vehicle</p>
+                <p className='mt-0.5 truncate text-xs text-blue-100 md:text-sm'>Work for one party, one or more vehicles</p>
               </div>
             </div>
             <button type='button' onClick={onClose} className='rounded-lg p-1.5 text-white transition hover:bg-white/20 md:p-2' aria-label='Close'>
@@ -307,7 +307,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
             <SectionTitle n='1' color='bg-indigo-600'>Vehicle &amp; Party</SectionTitle>
             <div className='grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4'>
               <div className='relative'>
-                <label className={formLabelCls}>Vehicle Number <span className='text-red-500'>*</span></label>
+                <label className={formLabelCls}>Main Vehicle Number <span className='text-red-500'>*</span></label>
                 <div className='relative'>
                   <input
                     value={form.vehicleNumber}
@@ -328,6 +328,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
                 </div>
                 {lookup.state === 'found' && <p className='mt-1 text-xs font-semibold text-green-600'>✓ Vehicle found — owner details filled</p>}
                 {lookup.state === 'none' && <p className='mt-1 text-xs font-semibold text-amber-600'>Not in Vehicle Registration — enter details below</p>}
+                {(lookup.state === 'idle' || lookup.state === 'done') && <p className='mt-1 text-xs text-gray-500'>Works use this vehicle; type another number on a work for a different vehicle</p>}
                 {lookup.state === 'many' && lookup.matches.length > 0 && (
                   <div className='absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-indigo-200 bg-white shadow-xl'>
                     <p className='sticky top-0 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700'>{lookup.matches.length} vehicles match · ↑↓ and Enter to pick</p>
@@ -411,8 +412,8 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
 
             {items.length > 0 ? (
               <div className='overflow-hidden rounded-xl border border-amber-200 bg-white'>
-                <div className='hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_140px_40px] gap-2 border-b border-amber-100 bg-amber-50/60 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 md:grid'>
-                  <span>Work</span><span>Note</span><span className='text-right'>Amount (₹)</span><span />
+                <div className='hidden grid-cols-[150px_minmax(0,1.1fr)_minmax(0,1fr)_120px_40px] gap-2 border-b border-amber-100 bg-amber-50/60 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 md:grid'>
+                  <span>Vehicle</span><span>Work</span><span>Note</span><span className='text-right'>Amount (₹)</span><span />
                 </div>
                 <ul className='divide-y divide-gray-100'>
                   {items.map((it, idx) => {
@@ -420,7 +421,17 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
                     const work = WORK_BY_KEY[it.type] || WORK_BY_KEY.other
                     const Icon = work.icon
                     return (
-                      <li key={it._id || idx} className='grid grid-cols-[minmax(0,1fr)_120px_40px] items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_140px_40px]'>
+                      <li key={it._id || idx} className='grid grid-cols-[minmax(0,1fr)_120px_40px] items-center gap-2 px-3 py-2 md:grid-cols-[150px_minmax(0,1.1fr)_minmax(0,1fr)_120px_40px]'>
+                        {/* Vehicle: blank means the main vehicle, shown as the placeholder. On phones it sits under the work. */}
+                        <input
+                          value={it.vehicleNumber}
+                          disabled={locked}
+                          onChange={(e) => setItem(idx, 'vehicleNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                          placeholder={form.vehicleNumber || 'Vehicle no.'}
+                          aria-label={`Vehicle for ${workName(it)}`}
+                          title='Leave as it is for the main vehicle, or type another vehicle number'
+                          className={`${formInputCls('focus:ring-amber-500')} row-start-2 font-mono text-sm font-bold uppercase tracking-wide placeholder:font-bold placeholder:text-gray-600 disabled:bg-gray-50 disabled:text-gray-500 disabled:placeholder:text-gray-500 md:row-start-auto`}
+                        />
                         {it.type === 'other' ? (
                           <span className='relative'>
                             <Icon className='pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400' />
@@ -438,7 +449,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
                             value={it.label}
                             onChange={(e) => setItem(idx, 'label', e.target.value)}
                             placeholder='Note (optional)'
-                            className={`${formInputCls('focus:ring-amber-500')} col-span-3 row-start-2 md:col-span-1 md:row-start-auto`}
+                            className={`${formInputCls('focus:ring-amber-500')} col-span-2 row-start-2 md:col-span-1 md:row-start-auto`}
                           />
                         )}
                         <input
@@ -570,7 +581,7 @@ export const DispatchModal = ({ order, item, onClose, onSaved }) => {
   return (
     <Modal
       title={`Forward document · ${workName(item)}`}
-      subtitle={`${order.orderNumber} · ${order.vehicleNumber}`}
+      subtitle={`${order.orderNumber} · ${itemVehicle(order, item)}`}
       onClose={onClose}
       footer={(
         <>
@@ -639,7 +650,7 @@ export const DoneModal = ({ order, item, onClose, onSaved }) => {
   return (
     <Modal
       title={`${workName(item)} — work done`}
-      subtitle={`${order.orderNumber} · ${order.vehicleNumber} · ${rupees(item.amount)}`}
+      subtitle={`${order.orderNumber} · ${itemVehicle(order, item)} · ${rupees(item.amount)}`}
       onClose={onClose}
       footer={(
         <>
