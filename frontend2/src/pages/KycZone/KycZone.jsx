@@ -4,7 +4,7 @@ import { toast } from 'react-toastify'
 import { 
   Plus, ShieldCheck, FileText,
   Trash2, Edit3, Eye, Upload,
-  FileCheck, Layers, FileDown, ChevronDown, X, Car
+  FileCheck, Layers, FileDown, ChevronDown, X, Car, CheckCircle2
 } from 'lucide-react'
 import { PageWaves, NavbarBand } from '../../components/Waves'
 import PageTopBar from '../../layout/PageTopBar'
@@ -15,6 +15,52 @@ const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
 // The sidebar's own KYC Zone icon, used in the heading
 const KycIcon = navSections.flatMap((s) => s.items).find((i) => i.path === '/kyc').icon
+
+// Every document type, in the order the lists show them (the server keeps the same list)
+const DOC_LABELS = {
+  Aadhar: 'Aadhar Card',
+  PAN: 'PAN Card',
+  DrivingLicence: 'Driving Licence',
+  HazardousLicence: 'Hazardous Licence',
+  DriverPhoto: 'Driver Photo',
+  BankPassbook: 'Bank Passbook',
+  Cheque: 'Cheque',
+  ESIC: 'ESIC Certificate',
+  GST: 'GST Document',
+  Other: 'Other',
+}
+const NUMBER_HINTS = {
+  Aadhar: 'e.g. 1234 5678 9012',
+  PAN: 'e.g. ABCDE1234F',
+  DrivingLicence: 'e.g. CG0420190012345',
+  HazardousLicence: 'Licence number',
+  BankPassbook: 'Account number',
+  Cheque: 'Cheque or account number',
+  ESIC: 'ESIC number',
+  GST: 'e.g. 22AAAAA0000A1Z5',
+  Other: 'Document number',
+}
+// Tag colours in the list
+const TYPE_TAGS = {
+  Aadhar: 'bg-teal-50 text-teal-700 ring-teal-100',
+  PAN: 'bg-orange-50 text-orange-700 ring-orange-100',
+  DrivingLicence: 'bg-blue-50 text-blue-700 ring-blue-100',
+  HazardousLicence: 'bg-red-50 text-red-700 ring-red-100',
+  DriverPhoto: 'bg-violet-50 text-violet-700 ring-violet-100',
+  BankPassbook: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
+  Cheque: 'bg-sky-50 text-sky-700 ring-sky-100',
+  ESIC: 'bg-indigo-50 text-indigo-700 ring-indigo-100',
+  GST: 'bg-pink-50 text-pink-700 ring-pink-100',
+}
+const FILE_FIELD = { front: 'aadharFront', back: 'aadharBack', file: 'documentFile' }
+
+// One document in the form; key only tells the rows apart on screen
+let docSeq = 0
+const newDoc = (documentType = 'Aadhar') => ({ key: `doc${++docSeq}`, documentType, name: '', documentNumber: '', aadharFront: '', aadharBack: '', documentFile: '' })
+
+// A record's documents (older records come back with one)
+const docsOf = (r) => (r.documents && r.documents.length ? r.documents : [r])
+const docLabel = (d) => (d.documentType === 'Other' && d.name ? d.name : DOC_LABELS[d.documentType] || d.documentType)
 
 const KycZone = () => {
   const [kycRecords, setKycRecords] = useState([])
@@ -30,18 +76,13 @@ const KycZone = () => {
   
   // Form State
   const [clientName, setClientName] = useState('')
-  const [documentType, setDocumentType] = useState('Aadhar')
-  const [documentNumber, setDocumentNumber] = useState('')
   const [vehicleNumber, setVehicleNumber] = useState('')
-  const [aadharFront, setAadharFront] = useState('')
-  const [aadharBack, setAadharBack] = useState('')
-  const [documentFile, setDocumentFile] = useState('')
+  const [documents, setDocuments] = useState(() => [newDoc()])
   const [remarks, setRemarks] = useState('')
-  
-  // File upload previews/loading
-  const [uploadingFront, setUploadingFront] = useState(false)
-  const [uploadingBack, setUploadingBack] = useState(false)
-  const [uploadingFile, setUploadingFile] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  // Uploads in progress, by "documentKey:side"
+  const [uploading, setUploading] = useState({})
 
   const [previewUrl, setPreviewUrl] = useState(null)
 
@@ -52,13 +93,16 @@ const KycZone = () => {
   useEffect(() => {
     if (!isModalOpen) return
 
+    // Escape closes an open preview first, then the form
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setIsModalOpen(false)
+      if (e.key !== 'Escape') return
+      if (previewUrl) setPreviewUrl(null)
+      else setIsModalOpen(false)
     }
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isModalOpen])
+  }, [isModalOpen, previewUrl])
 
   const fetchKycRecords = async () => {
     try {
@@ -77,11 +121,13 @@ const KycZone = () => {
         setKycRecords(records)
         
         // Calculate statistics based on current full search / or from local
+        // A record counts for every document type it holds
+        const holding = (type) => records.filter((r) => docsOf(r).some((d) => d.documentType === type)).length
         const total = records.length
-        const aadhar = records.filter(r => r.documentType === 'Aadhar').length
-        const pan = records.filter(r => r.documentType === 'PAN').length
-        const gst = records.filter(r => r.documentType === 'GST').length
-        const other = records.filter(r => r.documentType === 'Other').length
+        const aadhar = holding('Aadhar')
+        const pan = holding('PAN')
+        const gst = holding('GST')
+        const other = holding('Other')
         
         setStats({ total, aadhar, pan, gst, other })
       }
@@ -93,42 +139,44 @@ const KycZone = () => {
     }
   }
 
-  const handleFileUpload = async (e, field) => {
+  const updateDoc = (key, patch) => setDocuments((list) => list.map((d) => (d.key === key ? { ...d, ...patch } : d)))
+  const removeDoc = (key) => setDocuments((list) => list.filter((d) => d.key !== key))
+  // The next document starts as a type not used yet (Aadhar, then PAN, GST, Other)
+  const addDoc = () => setDocuments((list) => {
+    const used = new Set(list.map((d) => d.documentType))
+    return [...list, newDoc(['Aadhar', 'PAN', 'GST'].find((t) => !used.has(t)) || 'Other')]
+  })
+  // Aadhar keeps front and back, the others one file: switching drops the files that no longer fit
+  const changeDocType = (doc, documentType) => updateDoc(doc.key, documentType === 'Aadhar'
+    ? { documentType, name: '', documentFile: '' }
+    : { documentType, name: documentType === 'Other' ? doc.name : '', aadharFront: '', aadharBack: '' })
+
+  const handleFileUpload = (e, doc, side) => {
     const file = e.target.files[0]
+    e.target.value = ''
     if (!file) return
+    const busyKey = `${doc.key}:${side}`
+    setUploading((u) => ({ ...u, [busyKey]: true }))
 
     const reader = new FileReader()
-    reader.onloadstart = () => {
-      if (field === 'front') setUploadingFront(true)
-      if (field === 'back') setUploadingBack(true)
-      if (field === 'file') setUploadingFile(true)
-    }
-
     reader.onloadend = async () => {
       try {
-        const base64Data = reader.result
         const payload = {
-          imageData: base64Data,
+          imageData: reader.result,
           clientName: clientName || 'Unnamed Client',
-          documentType,
-          side: field
+          documentType: doc.documentType,
+          side
         }
-
         const response = await axios.post(`${API_URL}/api/upload/kyc-document`, payload, { withCredentials: true })
         if (response.data.success) {
-          const filePath = response.data.data.path
-          if (field === 'front') setAadharFront(filePath)
-          if (field === 'back') setAadharBack(filePath)
-          if (field === 'file') setDocumentFile(filePath)
+          updateDoc(doc.key, { [FILE_FIELD[side]]: response.data.data.path })
           toast.success('Document uploaded successfully!')
         }
       } catch (error) {
         console.error('Upload failed:', error)
         toast.error('Document upload failed')
       } finally {
-        setUploadingFront(false)
-        setUploadingBack(false)
-        setUploadingFile(false)
+        setUploading((u) => { const next = { ...u }; delete next[busyKey]; return next })
       }
     }
     reader.readAsDataURL(file)
@@ -140,17 +188,18 @@ const KycZone = () => {
       toast.warning('Client Name is required')
       return
     }
+    if (Object.keys(uploading).length) {
+      toast.warning('Please wait, a document is still uploading')
+      return
+    }
 
     try {
+      setSaving(true)
       const payload = {
         clientName,
-        documentType,
-        documentNumber,
         vehicleNumber,
-        aadharFront: documentType === 'Aadhar' ? aadharFront : '',
-        aadharBack: documentType === 'Aadhar' ? aadharBack : '',
-        documentFile: documentType !== 'Aadhar' ? documentFile : '',
-        remarks
+        remarks,
+        documents: documents.map((d) => ({ documentType: d.documentType, name: d.name, documentNumber: d.documentNumber, aadharFront: d.aadharFront, aadharBack: d.aadharBack, documentFile: d.documentFile }))
       }
 
       let response
@@ -168,7 +217,9 @@ const KycZone = () => {
       }
     } catch (error) {
       console.error('Error saving KYC record:', error)
-      toast.error('Failed to save KYC record')
+      toast.error(error.response?.data?.message || 'Failed to save KYC record')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -176,13 +227,17 @@ const KycZone = () => {
     setModalMode('edit')
     setCurrentRecordId(record._id)
     setClientName(record.clientName)
-    setDocumentType(record.documentType)
-    setDocumentNumber(record.documentNumber || '')
     setVehicleNumber(record.vehicleNumber || '')
-    setAadharFront(record.aadharFront || '')
-    setAadharBack(record.aadharBack || '')
-    setDocumentFile(record.documentFile || '')
+    setDocuments(docsOf(record).map((d) => ({
+      ...newDoc(d.documentType),
+      name: d.name || '',
+      documentNumber: d.documentNumber || '',
+      aadharFront: d.aadharFront || '',
+      aadharBack: d.aadharBack || '',
+      documentFile: d.documentFile || ''
+    })))
     setRemarks(record.remarks || '')
+    setUploading({})
     setIsModalOpen(true)
   }
 
@@ -203,23 +258,17 @@ const KycZone = () => {
 
   const resetForm = () => {
     setClientName('')
-    setDocumentType('Aadhar')
-    setDocumentNumber('')
     setVehicleNumber('')
-    setAadharFront('')
-    setAadharBack('')
-    setDocumentFile('')
+    setDocuments([newDoc()])
     setRemarks('')
+    setUploading({})
     setCurrentRecordId(null)
   }
 
   // KYC document type (dropdown next to the heading and the clickable cards)
   const DOC_TYPES = [
     { value: 'All', label: 'All Documents' },
-    { value: 'Aadhar', label: 'Aadhar Card' },
-    { value: 'PAN', label: 'PAN Card' },
-    { value: 'GST', label: 'GST Document' },
-    { value: 'Other', label: 'Other Docs' },
+    ...Object.entries(DOC_LABELS).map(([value, label]) => ({ value, label: value === 'Other' ? 'Other Docs' : label })),
   ]
   // National Permit card colours: soft tint, matching icon box and wave
   const statCards = [
@@ -235,25 +284,61 @@ const KycZone = () => {
       card: 'bg-slate-50 border-slate-200', box: 'bg-slate-100 text-slate-600', wave: 'text-slate-300' },
   ]
   const openAdd = () => { setModalMode('add'); resetForm(); setIsModalOpen(true) }
-  const firstFile = (r) => (r.documentType === 'Aadhar' ? r.aadharFront || r.aadharBack : r.documentFile)
-  const typeTag = (t) => (t === 'Aadhar' ? 'bg-teal-50 text-teal-700 ring-teal-100' : t === 'PAN' ? 'bg-orange-50 text-orange-700 ring-orange-100' : t === 'GST' ? 'bg-pink-50 text-pink-700 ring-pink-100' : 'bg-slate-100 text-slate-600 ring-slate-200')
-  const fileBtn = 'inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#e3f5ef] px-2.5 py-1 text-xs font-semibold text-[#0f5559] transition hover:bg-[#c9ede1]'
+  const filesOfDoc = (d) => (d.documentType === 'Aadhar' ? [d.aadharFront, d.aadharBack] : [d.documentFile]).filter(Boolean)
+  const firstFile = (r) => docsOf(r).flatMap(filesOfDoc)[0]
+  const typeTag = (t) => TYPE_TAGS[t] || 'bg-slate-100 text-slate-600 ring-slate-200'
+  const fileBtn = 'inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#e3f5ef] px-2 py-0.5 text-[11px] font-semibold text-[#0f5559] transition hover:bg-[#c9ede1]'
 
-  // The file buttons for a record: Aadhar front/back, or the single document
-  const FileButtons = ({ record }) => (
-    record.documentType === 'Aadhar' ? (
-      <>
-        {record.aadharFront ? (
-          <button type="button" onClick={() => setPreviewUrl(record.aadharFront)} className={fileBtn} title="View Front"><Eye size={13} /> Front</button>
-        ) : <span className="text-xs italic text-slate-400">No Front</span>}
-        {record.aadharBack ? (
-          <button type="button" onClick={() => setPreviewUrl(record.aadharBack)} className={fileBtn} title="View Back"><Eye size={13} /> Back</button>
-        ) : <span className="text-xs italic text-slate-400">No Back</span>}
-      </>
-    ) : record.documentFile ? (
-      <button type="button" onClick={() => setPreviewUrl(record.documentFile)} className={fileBtn} title="View Document"><Eye size={13} /> View File</button>
-    ) : <span className="text-xs italic text-slate-400">No file</span>
+  // One line per document: type, number and its file buttons
+  const DocLines = ({ record }) => (
+    <ul className="space-y-1.5">
+      {docsOf(record).map((d, i) => (
+        <li key={d._id || i} className="flex flex-wrap items-center gap-1.5">
+          <span className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${typeTag(d.documentType)}`}>{docLabel(d)}</span>
+          {d.documentNumber && <span className="font-mono text-xs font-semibold text-slate-600">{d.documentNumber}</span>}
+          {d.documentType === 'Aadhar' ? (
+            <>
+              {d.aadharFront && <button type="button" onClick={() => setPreviewUrl(d.aadharFront)} className={fileBtn} title="View Front"><Eye size={12} /> Front</button>}
+              {d.aadharBack && <button type="button" onClick={() => setPreviewUrl(d.aadharBack)} className={fileBtn} title="View Back"><Eye size={12} /> Back</button>}
+            </>
+          ) : d.documentFile && (
+            <button type="button" onClick={() => setPreviewUrl(d.documentFile)} className={fileBtn} title="View file"><Eye size={12} /> View</button>
+          )}
+          {!filesOfDoc(d).length && <span className="text-[11px] italic text-slate-400">No file</span>}
+        </li>
+      ))}
+    </ul>
   )
+
+  // An upload box for one side of one document (called as a function so typing never loses focus)
+  const uploadBox = (doc, side, title) => {
+    const path = doc[FILE_FIELD[side]]
+    const busy = uploading[`${doc.key}:${side}`]
+    const input = <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileUpload(e, doc, side)} className="hidden" disabled={busy} />
+    return (
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-gray-700">{title}</span>
+        {path ? (
+          <div className="flex min-h-[52px] items-center gap-2 rounded-xl border-2 border-green-400 bg-green-50 px-3 py-2">
+            <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-green-600" />
+            <span className="min-w-0 flex-1 text-xs font-bold text-green-700">Uploaded</span>
+            <button type="button" onClick={() => setPreviewUrl(path)} className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-[#14666b] hover:bg-white">View</button>
+            <label className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-[#14666b] hover:bg-white">Change{input}</label>
+            <button type="button" aria-label={`Remove ${title.toLowerCase()}`} onClick={() => updateDoc(doc.key, { [FILE_FIELD[side]]: '' })} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-rose-600"><X className="h-4 w-4" /></button>
+          </div>
+        ) : (
+          <label className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 bg-white px-3 py-2 transition ${busy ? 'cursor-wait' : 'cursor-pointer hover:border-teal-400 hover:bg-[#e3f5ef]'}`}>
+            {busy ? (
+              <><span className="h-4 w-4 animate-spin rounded-full border-2 border-teal-600/30 border-t-[#14666b]" /><span className="text-xs font-semibold text-gray-500">Uploading…</span></>
+            ) : (
+              <><Upload size={18} className="text-gray-400" /><span className="text-xs font-semibold text-gray-500">Click to upload</span><span className="text-[10px] text-gray-400">Image or PDF</span></>
+            )}
+            {input}
+          </label>
+        )}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -384,25 +469,18 @@ const KycZone = () => {
                   <thead>
                     <tr className="bg-[#eef2f8] text-xs font-bold uppercase tracking-wide text-ink 2xl:text-[13px]">
                       <th className="whitespace-nowrap py-4 pl-6 pr-3">Client Name</th>
-                      <th className="whitespace-nowrap px-3 py-4">Document Type</th>
-                      <th className="whitespace-nowrap px-3 py-4">Document Number</th>
                       <th className="whitespace-nowrap px-3 py-4">Vehicle Number</th>
-                      <th className="whitespace-nowrap px-3 py-4">Preview</th>
+                      <th className="whitespace-nowrap px-3 py-4">Documents</th>
                       <th className="whitespace-nowrap px-3 py-4">Remarks</th>
                       <th className="whitespace-nowrap px-3 py-4 pr-6 text-center">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {kycRecords.map((record) => (
-                      <tr key={record._id} className="transition-colors hover:bg-[#f6f9fd]">
+                      <tr key={record._id} className="align-top transition-colors hover:bg-[#f6f9fd]">
                         <td className="py-4 pl-6 pr-3">
                           <span className="text-sm font-bold text-ink">{record.clientName}</span>
-                        </td>
-                        <td className="px-3 py-4">
-                          <span className={`inline-block rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ${typeTag(record.documentType)}`}>{record.documentType}</span>
-                        </td>
-                        <td className="px-3 py-4">
-                          <span className="font-mono text-sm font-semibold text-slate-700">{record.documentNumber || '—'}</span>
+                          {docsOf(record).length > 1 && <span className="mt-0.5 block text-xs text-slate-500">{docsOf(record).length} documents</span>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-4">
                           {record.vehicleNumber
@@ -410,10 +488,10 @@ const KycZone = () => {
                             : <span className="text-sm text-slate-300">—</span>}
                         </td>
                         <td className="px-3 py-4">
-                          <div className="flex items-center gap-1.5"><FileButtons record={record} /></div>
+                          <DocLines record={record} />
                         </td>
                         <td className="max-w-[220px] px-3 py-4">
-                          {record.remarks ? <span className="line-clamp-1 text-sm text-slate-600">{record.remarks}</span> : <span className="text-sm text-slate-300">—</span>}
+                          {record.remarks ? <span className="line-clamp-2 text-sm text-slate-600">{record.remarks}</span> : <span className="text-sm text-slate-300">—</span>}
                         </td>
                         <td className="whitespace-nowrap py-4 pl-3 pr-6">
                           <div className="flex items-center justify-center gap-1.5">
@@ -450,11 +528,7 @@ const KycZone = () => {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h3 className="truncate text-[15px] font-semibold text-ink">{record.clientName}</h3>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ring-1 ${typeTag(record.documentType)}`}>{record.documentType}</span>
-                            {record.documentNumber && <span className="font-mono text-xs font-semibold text-slate-500">{record.documentNumber}</span>}
-                            {record.vehicleNumber && <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-slate-700"><Car aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />{record.vehicleNumber}</span>}
-                          </div>
+                          {record.vehicleNumber && <span className="mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-bold text-slate-700"><Car aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />{record.vehicleNumber}</span>}
                         </div>
                         <RowActionsMenu
                           size="h-9 w-9"
@@ -466,8 +540,8 @@ const KycZone = () => {
                       </div>
                       {record.remarks && <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{record.remarks}</p>}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-b-xl border-t border-slate-100 bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] px-3.5 py-2">
-                      <FileButtons record={record} />
+                    <div className="rounded-b-xl border-t border-slate-100 bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] px-3.5 py-2.5">
+                      <DocLines record={record} />
                     </div>
                   </li>
                 ))}
@@ -571,10 +645,11 @@ const KycZone = () => {
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                      <label htmlFor="kyc-client" className="block text-xs font-semibold text-gray-700 mb-1.5">
                         Client Name <span className="text-red-500">*</span>
                       </label>
                       <input
+                        id="kyc-client"
                         type="text"
                         required
                         placeholder="Enter client's full name"
@@ -584,10 +659,11 @@ const KycZone = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                      <label htmlFor="kyc-vehicle" className="block text-xs font-semibold text-gray-700 mb-1.5">
                         Vehicle Number <span className="font-normal text-gray-400">(optional)</span>
                       </label>
                       <input
+                        id="kyc-vehicle"
                         type="text"
                         placeholder="e.g. CG04AB1234"
                         value={vehicleNumber}
@@ -595,114 +671,92 @@ const KycZone = () => {
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium font-mono uppercase tracking-wide transition"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Document Type</label>
-                      <select
-                        value={documentType}
-                        onChange={(e) => { setDocumentType(e.target.value); resetFormFiles() }}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 font-medium transition cursor-pointer"
-                      >
-                        <option value="Aadhar">Aadhar Card</option>
-                        <option value="PAN">PAN Card</option>
-                        <option value="GST">GST Document</option>
-                        <option value="Other">Other</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">Document Number</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. 1234 5678 9012"
-                        value={documentNumber}
-                        onChange={(e) => setDocumentNumber(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium font-mono transition"
-                      />
-                    </div>
                   </div>
                 </div>
 
-                {/* Section 2 — Document Upload */}
+                {/* Section 2 — Documents: as many as the client or vehicle has */}
                 <div className="bg-gradient-to-r from-[#eef2f8] via-[#eef6f4] to-[#e3f5ef] border border-slate-200 rounded-xl p-4 md:p-5">
                   <h3 className="text-sm md:text-base font-bold text-ink mb-4 flex items-center gap-2">
                     <span className="bg-[#14666b] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">2</span>
-                    Document Upload
+                    Documents
+                    <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#14666b] ring-1 ring-teal-200">{documents.length}</span>
                   </h3>
 
-                  {documentType === 'Aadhar' ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Front */}
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-2">Aadhar — Front Side</label>
-                        <label className={`flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-4 cursor-pointer transition-all ${aadharFront ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-teal-400 hover:bg-[#e3f5ef]'}`}>
-                          {uploadingFront ? (
-                            <div className="w-5 h-5 border-2 border-teal-600/30 border-t-[#14666b] rounded-full animate-spin" />
-                          ) : aadharFront ? (
+                  <div className="space-y-3">
+                    {documents.map((doc, i) => (
+                      <div key={doc.key} data-kyc-doc className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-4">
+                        <div className="mb-3 flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-bold text-ink">Document {i + 1}</span>
+                          {documents.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeDoc(doc.key)}
+                              aria-label={`Remove document ${i + 1}`}
+                              className="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                            >
+                              <Trash2 size={14} /> Remove
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <div>
+                            <label htmlFor={`${doc.key}-type`} className="block text-xs font-semibold text-gray-700 mb-1.5">Document Type</label>
+                            <select
+                              id={`${doc.key}-type`}
+                              value={doc.documentType}
+                              onChange={(e) => changeDocType(doc, e.target.value)}
+                              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 font-medium transition cursor-pointer"
+                            >
+                              {Object.entries(DOC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                          </div>
+                          {doc.documentType !== 'DriverPhoto' && <div>
+                            <label htmlFor={`${doc.key}-number`} className="block text-xs font-semibold text-gray-700 mb-1.5">Document Number</label>
+                            <input
+                              id={`${doc.key}-number`}
+                              type="text"
+                              placeholder={NUMBER_HINTS[doc.documentType]}
+                              value={doc.documentNumber}
+                              onChange={(e) => updateDoc(doc.key, { documentNumber: e.target.value })}
+                              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium font-mono transition"
+                            />
+                          </div>}
+                          {doc.documentType === 'Other' && (
+                            <div className="md:col-span-2">
+                              <label htmlFor={`${doc.key}-name`} className="block text-xs font-semibold text-gray-700 mb-1.5">Document Name</label>
+                              <input
+                                id={`${doc.key}-name`}
+                                type="text"
+                                maxLength={60}
+                                placeholder="e.g. Voter ID, Passport, RC, Driving Licence"
+                                value={doc.name}
+                                onChange={(e) => updateDoc(doc.key, { name: e.target.value })}
+                                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-600/30 focus:border-transparent bg-white text-gray-800 placeholder-gray-400 font-medium transition"
+                              />
+                            </div>
+                          )}
+                          {doc.documentType === 'Aadhar' ? (
                             <>
-                              <svg className="w-7 h-7 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                              <span className="text-xs font-bold text-green-700">Front Uploaded ✓</span>
+                              {uploadBox(doc, 'front', 'Front Side')}
+                              {uploadBox(doc, 'back', 'Back Side')}
                             </>
                           ) : (
-                            <>
-                              <Upload size={22} className="text-gray-400" />
-                              <span className="text-xs font-semibold text-gray-500">Click to upload front</span>
-                              <span className="text-[10px] text-gray-400">Image or PDF</span>
-                            </>
+                            <div className="md:col-span-2">{uploadBox(doc, 'file', `${docLabel(doc)} File`)}</div>
                           )}
-                          <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileUpload(e, 'front')} className="hidden" />
-                        </label>
+                        </div>
                       </div>
-                      {/* Back */}
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-2">Aadhar — Back Side</label>
-                        <label className={`flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-4 cursor-pointer transition-all ${aadharBack ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-teal-400 hover:bg-[#e3f5ef]'}`}>
-                          {uploadingBack ? (
-                            <div className="w-5 h-5 border-2 border-teal-600/30 border-t-[#14666b] rounded-full animate-spin" />
-                          ) : aadharBack ? (
-                            <>
-                              <svg className="w-7 h-7 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                              <span className="text-xs font-bold text-green-700">Back Uploaded ✓</span>
-                            </>
-                          ) : (
-                            <>
-                              <Upload size={22} className="text-gray-400" />
-                              <span className="text-xs font-semibold text-gray-500">Click to upload back</span>
-                              <span className="text-[10px] text-gray-400">Image or PDF</span>
-                            </>
-                          )}
-                          <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileUpload(e, 'back')} className="hidden" />
-                        </label>
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-2">
-                        {documentType} Document <span className="text-gray-400">(Image or PDF)</span>
-                      </label>
-                      <label className={`flex flex-col items-center justify-center gap-3 w-full border-2 border-dashed rounded-xl p-6 cursor-pointer transition-all ${documentFile ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-teal-400 hover:bg-[#e3f5ef]'}`}>
-                        {uploadingFile ? (
-                          <div className="w-6 h-6 border-2 border-teal-600/30 border-t-[#14666b] rounded-full animate-spin" />
-                        ) : documentFile ? (
-                          <>
-                            <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span className="text-sm font-bold text-green-700">Document Uploaded ✓</span>
-                          </>
-                        ) : (
-                          <>
-                            <Upload size={26} className="text-gray-400" />
-                            <span className="text-sm font-semibold text-gray-500">Click to upload {documentType} document</span>
-                            <span className="text-xs text-gray-400">Supports: JPG, PNG, PDF</span>
-                          </>
-                        )}
-                        <input type="file" accept="image/*,application/pdf" onChange={(e) => handleFileUpload(e, 'file')} className="hidden" />
-                      </label>
-                    </div>
-                  )}
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={addDoc}
+                    disabled={documents.length >= 20}
+                    className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-300 bg-white/70 py-2.5 text-sm font-semibold text-[#14666b] transition hover:border-teal-400 hover:bg-[#e3f5ef] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2.4} />
+                    Add another document
+                  </button>
                 </div>
 
                 {/* Remarks */}
@@ -729,7 +783,8 @@ const KycZone = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 bg-[#14666b] hover:bg-[#0f5559] text-white rounded-xl font-bold text-sm shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition-all active:scale-95 cursor-pointer"
+                  disabled={saving}
+                  className="disabled:opacity-60 flex-1 py-3 bg-[#14666b] hover:bg-[#0f5559] text-white rounded-xl font-bold text-sm shadow-[0_8px_18px_-10px_rgba(20,102,107,0.7)] transition-all active:scale-95 cursor-pointer"
                 >
                   {modalMode === 'add' ? '✓ Save KYC Record' : '✓ Update Record'}
                 </button>
@@ -740,12 +795,6 @@ const KycZone = () => {
       )}
     </>
   )
-
-  function resetFormFiles() {
-    setAadharFront('')
-    setAadharBack('')
-    setDocumentFile('')
-  }
 }
 
 export default KycZone
