@@ -22,7 +22,9 @@ export const PROVIDER_OPTIONS = [
   // API 7 first; API 3 only when API 7 fails or does not find the vehicle: given to chosen app users only
   { value: 'api73', label: 'API 7 or API 3 (fallback)', short: 'API 7 or API 3', tag: 'bg-indigo-50 text-indigo-700 border-indigo-200', button: 'hover:bg-indigo-100', userOnly: true },
   // Premium (Parzival is costly): API 8 (Surepass) first; API 3 (Parzival) only when API 8 fails or does not find the vehicle, asked twice when it finds nothing. App users only
-  { value: 'api83', label: 'API 8 + API 3 (Surepass, then Parzival) – premium', short: 'API 8 + 3 (premium)', tag: 'bg-amber-50 text-amber-700 border-amber-200', button: 'hover:bg-amber-100', userOnly: true }
+  { value: 'api83', label: 'API 8 + API 3 (Surepass, then Parzival) – premium', short: 'API 8 + 3 (premium)', tag: 'bg-amber-50 text-amber-700 border-amber-200', button: 'hover:bg-amber-100', userOnly: true },
+  // API 8 (at most 6 calls) first, Parzival (at most 2 calls) only when API 8 fails or finds nothing; then API 1 (IDSPay) for the mobile number: chosen app users only
+  { value: 'api831', label: 'API 8 + Parzival + API 1 (mobile) – premium', short: 'API 8 + 3 + 1 (premium mobile)', tag: 'bg-yellow-50 text-yellow-700 border-yellow-200', button: 'hover:bg-yellow-100', userOnly: true }
 ]
 
 // The sources an API key can use, and that everyone can be switched to at once

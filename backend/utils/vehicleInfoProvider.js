@@ -63,12 +63,17 @@ const PROVIDERS = {
   // Premium: API 8 (Surepass, with its own retries on HTTP 500 / 502 / 503) first; only when it fails or does
   // not find the vehicle, API 3 (Parzival, costly) is asked, and asked a second time when that finds nothing
   // (see FALLBACK). Given to chosen app users only, not API keys
-  api83: 'API 8 + API 3 (Surepass, then Parzival)'
+  api83: 'API 8 + API 3 (Surepass, then Parzival)',
+  // Premium with mobile: API 8 (Surepass, at most 6 calls: the first and up to 5 retries on HTTP 500 / 502 / 503)
+  // first; only when it fails or does not find the vehicle, API 3 (Parzival, at most 2 calls). Whichever found
+  // the vehicle, API 1 (IDSPay RC to Mobile) is then asked for the registered mobile number (see FALLBACK).
+  // Given to chosen app users only, not API keys
+  api831: 'API 8 + Parzival + API 1 (mobile)'
 }
 // The name of any source
 const sourceName = (source) => PROVIDERS[source] || source
 // Sources given to chosen app users only, never to API keys
-const USER_ONLY_PROVIDERS = ['api1', 'api73', 'api83']
+const USER_ONLY_PROVIDERS = ['api1', 'api73', 'api83', 'api831']
 const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => !USER_ONLY_PROVIDERS.includes(id)))
 
 // The fields every reply has, in the order the old API 1 used. Every
@@ -1268,11 +1273,12 @@ const saveApi8Lookup = ({ vehicleNumber, outcome, retries, statuses, startedAt }
   }).catch((err) => console.error('[API 8] could not save the lookup stats:', err.message))
 }
 
-const fetchFromApi8 = async (vehicleNumber) => {
+// `maxRetries` (optional): fewer or more retries than API8_MAX_RETRIES for this lookup
+const fetchFromApi8 = async (vehicleNumber, { maxRetries } = {}) => {
   const statuses = []
   const startedAt = Date.now()
   try {
-    const result = await callApi8(vehicleNumber, statuses)
+    const result = await callApi8(vehicleNumber, statuses, { maxRetries })
     saveApi8Lookup({ vehicleNumber, outcome: result.found ? 'found' : 'not_found', retries: result.retries, statuses, startedAt })
     return result
   } catch (err) {
@@ -1282,7 +1288,7 @@ const fetchFromApi8 = async (vehicleNumber) => {
 }
 
 // `statuses` gets the HTTP status of every call made (0 when there was no reply)
-const callApi8 = async (vehicleNumber, statuses) => {
+const callApi8 = async (vehicleNumber, statuses, { maxRetries = API8_MAX_RETRIES } = {}) => {
   const token = process.env.SUREPASS_TOKEN
   if (!token) throw new Error('API 8 is not set up (SUREPASS_TOKEN)')
   const url = process.env.SUREPASS_API8_URL || API8_URL
@@ -1291,7 +1297,7 @@ const callApi8 = async (vehicleNumber, statuses) => {
   const timeoutMs = Number(process.env.SUREPASS_API8_TIMEOUT_MS) || 30000
   const startedAt = Date.now()
   const timeLeft = () => API8_RETRY_BUDGET_MS - (Date.now() - startedAt)
-  const canRetry = () => retries < API8_MAX_RETRIES && timeLeft() - API8_RETRY_DELAY_MS >= API8_MIN_RETRY_MS
+  const canRetry = () => retries < maxRetries && timeLeft() - API8_RETRY_DELAY_MS >= API8_MIN_RETRY_MS
   for (;;) {
     let failedStatus = 0
     try {
@@ -1319,7 +1325,7 @@ const callApi8 = async (vehicleNumber, statuses) => {
     }
     if (!failedStatus || !canRetry()) break
     retries++
-    console.warn(`[API 8] ${vehicleNumber} HTTP ${failedStatus} - retry ${retries}/${API8_MAX_RETRIES}`)
+    console.warn(`[API 8] ${vehicleNumber} HTTP ${failedStatus} - retry ${retries}/${maxRetries}`)
     await sleep(API8_RETRY_DELAY_MS)
   }
   const raw = response.data && typeof response.data === 'object' ? response.data : {}
@@ -1824,9 +1830,10 @@ const fetchVehicleInfo = (vehicleNumber, { userId, staffId, provider, via } = {}
   })
 
 // One provider, with its own admin alerts (see fetchVehicleInfo)
-const lookupOne = async (source, vehicleNumber, { userId, via } = {}) => {
+// `options`: settings for this one provider call (API 8: { maxRetries })
+const lookupOne = async (source, vehicleNumber, { userId, via, options } = {}) => {
   try {
-    const result = await fetchFromProvider(vehicleNumber, { userId, provider: source })
+    const result = await fetchFromProvider(vehicleNumber, { userId, provider: source, options })
     // The provider answered, so any earlier "it failed" alert for it is over
     await autoResolveAlerts(`${source}:error:`)
     // Which provider(s) the reply came from, for the admin's search log (combined sources list both)
@@ -1904,16 +1911,21 @@ const fetchSequential = async (vehicleNumber, { first, then, groups }, { userId,
 // Fallback sources: `first` is asked first and its record is sent when it finds the vehicle (`then` is
 // never called). When `first` fails (down, timeout, no credits ...) or does not find the vehicle, `then`
 // is asked, up to `thenTries` times (default 1) while it fails or finds nothing, and its last answer
-// (record, "not found" or "unavailable") is what the user gets.
+// (record, "not found" or "unavailable") is what the user gets. `firstOptions` go to `first`'s call
+// (API 8: { maxRetries }). With `mobileFrom`, that source is asked for the mobile number once a record
+// was found (by `first` or `then`), like WITH_MOBILE.
 const FALLBACK = {
   api73: { first: 'api7', then: 'api3' },
   api107: { first: 'api10', then: 'api7' },
-  api83: { first: 'api8', then: 'api3', thenTries: 2 }
+  api83: { first: 'api8', then: 'api3', thenTries: 2 },
+  // API 8 at most 6 calls (1 + 5 retries), then Parzival at most 2 calls, then the IDSPay mobile
+  api831: { first: 'api8', firstOptions: { maxRetries: 5 }, then: 'api3', thenTries: 2, mobileFrom: 'api1' }
 }
 
-const fetchWithFallback = async (vehicleNumber, { first, then, thenTries = 1 }, { userId, via } = {}) => {
-  const primary = await settle(lookupOne(first, vehicleNumber, { userId, via }))
-  if (primary.status === 'fulfilled' && primary.value.found) return primary.value
+const fetchWithFallback = async (vehicleNumber, { first, firstOptions, then, thenTries = 1, mobileFrom }, { userId, via } = {}) => {
+  const withMobile = (result) => (mobileFrom && result.found ? addMobile(vehicleNumber, result, mobileFrom, { userId, via }) : result)
+  const primary = await settle(lookupOne(first, vehicleNumber, { userId, via, options: firstOptions }))
+  if (primary.status === 'fulfilled' && primary.value.found) return withMobile(primary.value)
   const why = primary.status === 'fulfilled' ? 'did not find the vehicle' : 'failed'
   console.log(`${sourceName(first)} ${why}, asking ${sourceName(then)}`)
   let second
@@ -1924,7 +1936,7 @@ const fetchWithFallback = async (vehicleNumber, { first, then, thenTries = 1 }, 
     console.log(`${sourceName(then)} ${thenWhy}, asking it again (${attempt + 1}/${thenTries})`)
   }
   if (second.status === 'rejected') throw second.reason
-  return { ...second.value, servedBy: [first, then] }
+  return withMobile({ ...second.value, servedBy: [first, then] })
 }
 
 // Record-plus-mobile sources: every detail comes from `record`; `mobileFrom` is asked only when `record`
@@ -1937,21 +1949,28 @@ const WITH_MOBILE = {
 const fetchWithMobile = async (vehicleNumber, { record, mobileFrom }, { userId, via } = {}) => {
   const main = await lookupOne(record, vehicleNumber, { userId, via })
   if (!main.found) return main
+  return addMobile(vehicleNumber, main, mobileFrom, { userId, via })
+}
 
+// A found record with `mobileFrom`'s mobile number in place of its own. `mobileFrom` failing or having no
+// mobile sends the record unchanged.
+const addMobile = async (vehicleNumber, found, mobileFrom, { userId, via } = {}) => {
+  const servedBy = found.servedBy || []
   const extra = await settle(lookupOne(mobileFrom, vehicleNumber, { userId, via }))
   const mobile = extra.status === 'fulfilled' && extra.value.found ? extra.value.data?.MOBILE_NO : null
   if (!filled(mobile)) {
-    console.log(`${sourceName(mobileFrom)} gave no mobile number, sending ${sourceName(record)}'s record as it is`)
-    return main
+    console.log(`${sourceName(mobileFrom)} gave no mobile number, sending ${servedBy.map(sourceName).join(' + ')}'s record as it is`)
+    return found
   }
-  return { ...main, data: { ...main.data, MOBILE_NO: String(mobile).trim() }, servedBy: [record, mobileFrom] }
+  console.log(`${sourceName(mobileFrom)} gave the mobile number`)
+  return { ...found, data: { ...found.data, MOBILE_NO: String(mobile).trim() }, servedBy: [...servedBy, mobileFrom] }
 }
 
-const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
+const fetchFromProvider = async (vehicleNumber, { userId, provider, options } = {}) => {
   if (provider === 'api1') return fetchFromApi1(vehicleNumber)
   if (provider === 'api3') return fetchFromApi3(vehicleNumber, { userId })
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
-  if (provider === 'api8') return fetchFromApi8(vehicleNumber)
+  if (provider === 'api8') return fetchFromApi8(vehicleNumber, options)
   if (provider === 'api9') return fetchFromApi9(vehicleNumber)
   if (provider === 'api10') return fetchFromApi10(vehicleNumber)
   return fetchFromApi7(vehicleNumber, { userId })
