@@ -108,7 +108,7 @@ exports.listSearches = async (req, res) => {
       type === 'app'
         ? []
         : ApiKeyCall.find(keyQuery)
-          .select('apiKeyId vehicleNumber source servedBy statusCode charged message ownerName makerModel durationMs createdAt')
+          .select('apiKeyId vehicleNumber source servedBy retries statusCode charged message ownerName makerModel durationMs createdAt')
           .sort({ createdAt: -1 })
           .limit(limit + 1)
           .lean()
@@ -143,7 +143,8 @@ exports.listSearches = async (req, res) => {
         message: r.message,
         ownerName: r.ownerName,
         makerModel: r.makerModel,
-        durationMs: r.durationMs
+        durationMs: r.durationMs,
+        retries: r.retries || 0
       }
       if (r.kind === 'app') {
         const user = userById.get(String(r.userId))

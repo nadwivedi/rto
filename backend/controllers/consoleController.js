@@ -267,7 +267,7 @@ exports.call = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, 'Invalid call')
     const row = await ApiKeyCall.findOne({ _id: req.params.id, consoleUserId: req.consoleUser._id })
-      .select('-response -userAgent -providerUsed -providerRemaining -servedBy -callLimit -remaining')
+      .select('-response -userAgent -providerUsed -providerRemaining -servedBy -retries -callLimit -remaining')
       .populate('apiKeyId', 'product')
       .lean()
     if (!row) return fail(res, 404, 'Call not found')

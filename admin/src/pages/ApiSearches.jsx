@@ -355,7 +355,14 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
                           <span className='text-[11px] text-gray-400 line-clamp-2 max-w-[220px]'>{row.message}</span>
                         )}
                       </td>
-                      <td className={`${td} text-right text-gray-500 tabular-nums whitespace-nowrap`}>{formatSeconds(row.durationMs)}</td>
+                      <td className={`${td} text-right text-gray-500 tabular-nums whitespace-nowrap`}>
+                        {formatSeconds(row.durationMs)}
+                        {row.retries > 0 && (
+                          <div className='text-[10px] font-semibold text-amber-600' title='API 8 asked again after HTTP 500 / 502'>
+                            {row.retries} {row.retries === 1 ? 'retry' : 'retries'}
+                          </div>
+                        )}
+                      </td>
                       <td className={`${td} text-center`}>
                         <button
                           onClick={() => viewRow(row)}
@@ -402,6 +409,11 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
                     {open.servedBy?.length > 0 && (
                       <span>
                         Answered by <span className='font-semibold'>{open.servedBy.map((s) => providerOption(s).label).join(' + ')}</span>
+                      </span>
+                    )}
+                    {open.retries > 0 && (
+                      <span className='px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-semibold'>
+                        API 8 retried {open.retries} {open.retries === 1 ? 'time' : 'times'} (HTTP 500 / 502)
                       </span>
                     )}
                   </div>

@@ -1,5 +1,6 @@
 // API 8 (Surepass RC Full). No database, no network: axios, ApiUsage and the admin alerts are stubbed.
 process.env.SUREPASS_TOKEN = 'test-token'
+process.env.API8_RETRY_DELAY_MS = '0'
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('path')
@@ -17,9 +18,12 @@ let reply
 let requests = []
 axios.post = async (url, body, config) => {
   requests.push({ url, body, config })
-  if (reply instanceof Error) throw reply
-  return reply
+  // An array is one reply per call, in order
+  const next = Array.isArray(reply) ? reply.shift() : reply
+  if (next instanceof Error) throw next
+  return next
 }
+const httpError = (status) => Object.assign(new Error(`Request failed with status code ${status}`), { response: { status, data: { success: false, status_code: status, message: 'Internal Server Error' } } })
 
 const { fetchVehicleInfo, KEY_PROVIDERS } = require('../utils/vehicleInfoProvider')
 const lookup = (vno) => fetchVehicleInfo(vno, { provider: 'api8' })
@@ -91,4 +95,54 @@ test('API 8: not set up without SUREPASS_TOKEN', async () => {
   } finally {
     process.env.SUREPASS_TOKEN = 'test-token'
   }
+})
+
+const FOUND = () => ({ status: 200, data: { success: true, status_code: 200, message_code: 'success', data: RECORD } })
+
+test('API 8: HTTP 500 and 502 are asked again; the record that comes next is sent, with the retries', async () => {
+  reply = [httpError(500), httpError(502), httpError(500), FOUND()]
+  const r = await lookup('RJ12XJ1234')
+  assert.equal(r.found, true)
+  assert.equal(r.data.OWNER_NAME, 'RAM KUMAR')
+  assert.equal(r.retries, 3)
+  assert.equal(requests.length, 4)
+  assert.equal(alerts.length, 0)
+})
+
+test('API 8: no retry when the first call works', async () => {
+  reply = FOUND()
+  const r = await lookup('RJ12XJ1234')
+  assert.equal(r.retries, 0)
+  assert.equal(requests.length, 1)
+})
+
+test('API 8: a 500 inside the reply body is asked again too', async () => {
+  reply = [{ status: 200, data: { success: false, status_code: 500, message: 'Internal Server Error' } }, FOUND()]
+  const r = await lookup('RJ12XJ1234')
+  assert.equal(r.found, true)
+  assert.equal(r.retries, 1)
+})
+
+test('API 8: 500 on all 7 calls is unavailable, with 6 retries on the error', async () => {
+  reply = Array.from({ length: 10 }, () => httpError(500))
+  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable && e.retries === 6)
+  assert.equal(requests.length, 7)
+  assert.equal(alerts.length, 1)
+})
+
+test('API 8: other errors (503, timeout, not found) are not asked again', async () => {
+  reply = [httpError(503), FOUND()]
+  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable && !e.retries)
+  assert.equal(requests.length, 1)
+
+  requests = []
+  reply = [Object.assign(new Error('timeout of 30000ms exceeded'), { code: 'ECONNABORTED' }), FOUND()]
+  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable)
+  assert.equal(requests.length, 1)
+
+  requests = []
+  reply = [{ status: 422, data: { success: false, status_code: 422, message: 'Verification Failed.', data: {} } }, FOUND()]
+  const r = await lookup('RJ12XJ0000')
+  assert.equal(r.found, false)
+  assert.equal(requests.length, 1)
 })

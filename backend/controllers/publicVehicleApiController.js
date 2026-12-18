@@ -238,7 +238,7 @@ exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, ref
       const servedBy = result.servedBy || []
       const chargedMiss = servedBy[servedBy.length - 1] === 'api8'
       if (!chargedMiss) await refund()
-      return reply(404, { success: false, message: result.message }, { vehicleNumber, charged: chargedMiss, servedBy: result.servedBy })
+      return reply(404, { success: false, message: result.message }, { vehicleNumber, charged: chargedMiss, servedBy: result.servedBy, retries: result.retries || undefined })
     }
 
     // The provider's own account quota is ours, not the customer's
@@ -253,6 +253,7 @@ exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, ref
         vehicleNumber,
         charged,
         servedBy: result.servedBy,
+        retries: result.retries || undefined,
         providerUsed: Number(_usage?.used) || undefined,
         providerRemaining: Number(_usage?.remaining) || undefined,
         response: data,
@@ -265,6 +266,7 @@ exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, ref
     await refund()
     return reply(502, { success: false, message: 'Vehicle information service is not responding. Please try again.' }, {
       vehicleNumber,
+      retries: error.retries || undefined,
       message: `Provider error: ${error.detail || error.message}`.slice(0, 300)
     })
   }

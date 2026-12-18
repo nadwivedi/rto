@@ -101,12 +101,12 @@ const lookupVehicle = async (req, res) => {
       result = await fetchVehicleInfo(cleanVno, { userId: targetUserId, staffId: req.user?.staffId, provider, via: 'User search' })
     } catch (err) {
       const { status, body } = lookupErrorReply(err)
-      await logSearch({ ...logBase, result: 'unavailable', message: String(err.detail || err.message || '').slice(0, 300), statusCode: status, replyBody: body, durationMs: Date.now() - startedAt })
+      await logSearch({ ...logBase, retries: err.retries || undefined, result: 'unavailable', message: String(err.detail || err.message || '').slice(0, 300), statusCode: status, replyBody: body, durationMs: Date.now() - startedAt })
       return res.status(status).json(body)
     }
     if (!result.found) {
       const body = { success: false, message: result.message }
-      await logSearch({ ...logBase, servedBy: result.servedBy, result: 'not_found', message: result.message, statusCode: 404, replyBody: body, durationMs: Date.now() - startedAt })
+      await logSearch({ ...logBase, servedBy: result.servedBy, retries: result.retries || undefined, result: 'not_found', message: result.message, statusCode: 404, replyBody: body, durationMs: Date.now() - startedAt })
       return res.status(404).json(body)
     }
     const parsedData = result.data
@@ -177,6 +177,7 @@ const lookupVehicle = async (req, res) => {
     await logSearch({
       ...logBase,
       servedBy: result.servedBy,
+      retries: result.retries || undefined,
       result: 'found',
       charged,
       ownerName: parsedData.OWNER_NAME || '',

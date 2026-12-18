@@ -1234,27 +1234,55 @@ const readSurepassReply = (vehicleNumber, raw, status) => {
 // (SUREPASS_TOKEN) as Authorization: Bearer. See readSurepassReply for the reply.
 const API8_URL = 'https://kyc-api.surepass.app/api/v1/rc/rc-full'
 
+// Surepass often answers HTTP 500 / 502 and the same number works a moment later, so those two are
+// asked again, up to API8_MAX_ATTEMPTS calls in all, API8_RETRY_DELAY_MS apart. Nothing else is
+// retried (a timeout, a "not found", a refused key). How many retries a lookup took is returned as
+// `retries` (also on the error when every try failed) and saved in the admin's search log only.
+const API8_RETRY_STATUSES = [500, 502]
+const API8_MAX_ATTEMPTS = Math.max(1, Number(process.env.API8_MAX_ATTEMPTS) || 7)
+const API8_RETRY_DELAY_MS = Math.max(0, Number(process.env.API8_RETRY_DELAY_MS ?? 1000) || 0)
+
 const fetchFromApi8 = async (vehicleNumber) => {
   const token = process.env.SUREPASS_TOKEN
   if (!token) throw new Error('API 8 is not set up (SUREPASS_TOKEN)')
   const url = process.env.SUREPASS_API8_URL || API8_URL
   let response
-  try {
-    response = await axios.post(url, { id_number: vehicleNumber }, {
-      timeout: Number(process.env.SUREPASS_API8_TIMEOUT_MS) || 30000,
-      validateStatus: (status) => status < 500,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }
-    })
-  } catch (err) {
-    // Network error, timeout or a 5xx from Surepass
-    console.error(`[API 8] ${vehicleNumber} -> ${url} FAILED:`, err.response
-      ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`
-      : `${err.code || ''} ${err.message}`.trim())
-    throw err
+  let retries = 0
+  for (;;) {
+    let failedStatus = 0
+    try {
+      response = await axios.post(url, { id_number: vehicleNumber }, {
+        timeout: Number(process.env.SUREPASS_API8_TIMEOUT_MS) || 30000,
+        validateStatus: (status) => status < 500,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }
+      })
+      // A 500 / 502 can also come inside a reply sent with a lower HTTP status
+      const bodyStatus = Number(response.data?.status_code) || 0
+      if (response.data?.success !== true && API8_RETRY_STATUSES.includes(bodyStatus)) failedStatus = bodyStatus
+    } catch (err) {
+      // Network error, timeout or a 5xx from Surepass
+      console.error(`[API 8] ${vehicleNumber} -> ${url} FAILED:`, err.response
+        ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`
+        : `${err.code || ''} ${err.message}`.trim())
+      if (!API8_RETRY_STATUSES.includes(err.response?.status) || retries + 1 >= API8_MAX_ATTEMPTS) {
+        err.retries = retries
+        throw err
+      }
+      failedStatus = err.response.status
+    }
+    if (!failedStatus || retries + 1 >= API8_MAX_ATTEMPTS) break
+    retries++
+    console.warn(`[API 8] ${vehicleNumber} HTTP ${failedStatus} - retry ${retries}/${API8_MAX_ATTEMPTS - 1}`)
+    await sleep(API8_RETRY_DELAY_MS)
   }
   const raw = response.data && typeof response.data === 'object' ? response.data : {}
   if (raw.success !== true) console.error(`[API 8] ${vehicleNumber} -> ${url}: HTTP ${response.status} ${replyLog(response.data)}`)
-  return readSurepassReply(vehicleNumber, raw, Number(raw.status_code || response.status) || 0)
+  try {
+    return { ...readSurepassReply(vehicleNumber, raw, Number(raw.status_code || response.status) || 0), retries }
+  } catch (err) {
+    err.retries = retries
+    throw err
+  }
 }
 
 // API 10 (KDAPI, kdapi.in): POST https://kdapi.in/api/v1/<method> (KDAPI_RC_METHOD, default rc-v1)
@@ -1775,6 +1803,8 @@ const lookupOne = async (source, vehicleNumber, { userId, via } = {}) => {
     const unavailable = new Error(UNAVAILABLE_MESSAGE)
     unavailable.providerUnavailable = true
     unavailable.detail = err.message
+    // API 8's retries on HTTP 500 / 502, for the admin's search log
+    if (err.retries) unavailable.retries = err.retries
     throw unavailable
   }
 }
