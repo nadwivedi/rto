@@ -29,13 +29,11 @@ const cleanVehicleNumber = (raw) => String(raw || '').replace(/[\s-]/g, '').toUp
 
 // The vehicle info sources an API key can be set to use (ApiKey.provider)
 // (API 2, API 5, the old API 8 (Satmat) and the API 2 + 4 / API 3 + 2 combinations were removed; their keys and users
-// were moved to API 7, see utils/migrateRemovedProviders. API 1, the Nikhil API, is back on openxx.online)
+// were moved to API 7, see utils/migrateRemovedProviders. API 1 is now IDSPay RC to Mobile, used only inside API 8 + API 1)
 // Used when a key or user has no (or a removed) provider saved
 const DEFAULT_PROVIDER = 'api7'
 
 const PROVIDERS = {
-  // Nikhil API (openxx.online): the full record in our own reply format
-  api1: 'API 1 – Nikhil API',
   api3: 'API 3 – Parzival API',
   api4: 'API 4 – PeriOne API',
   // Basic details (owner, address, chassis, mobile, PUC, policy no) from vehicleinfo.online
@@ -54,10 +52,18 @@ const PROVIDERS = {
   // API 10 (KDAPI) first; only when API 10 fails (500 / 502, timeout, no access ...) or does not find the
   // vehicle, API 7 is asked (see FALLBACK). For API keys and app users
   api107: 'API 10 + API 7 (fallback)',
-  // API 8 (Surepass) gives the whole record; only when it found the vehicle, API 1 (Nikhil) is asked
-  // and just its mobile number is used (see WITH_MOBILE). For API keys and app users
+  // API 8 (Surepass) gives the whole record; only when it found the vehicle, API 1 (IDSPay RC to Mobile)
+  // is asked for the registered mobile number (see WITH_MOBILE). For API keys and app users
   api81: 'API 8 + API 1 (mobile)'
 }
+// Sources that are only ever asked as part of a combined source, never chosen for a key or user on their own.
+// API 1 (IDSPay) gives only the mobile number, not a record. (The old API 1, the Nikhil RC API, was removed;
+// keys and users on it are moved to the default, see utils/migrateRemovedProviders.)
+const PART_SOURCES = {
+  api1: 'API 1 – RC to Mobile (IDSPay)'
+}
+// The name of any source, chosen or part of a combined one
+const sourceName = (source) => PROVIDERS[source] || PART_SOURCES[source] || source
 // Sources given to chosen app users only, never to API keys
 const USER_ONLY_PROVIDERS = ['api73']
 const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => !USER_ONLY_PROVIDERS.includes(id)))
@@ -1377,13 +1383,10 @@ const fetchFromApi10 = async (vehicleNumber) => {
   return readKdapiReply(vehicleNumber, raw, response.status)
 }
 
-// API 1 (Nikhil API, openxx.online): GET api.php?key=<key>&vno=<no>. The URL and key are fixed here (not in .env).
-// It replies with our own reply fields already (REGN_NO, OWNER_NAME, ... the old API 1 format) plus
-// _usage: { total_limit, used, remaining }. An unknown number is HTTP 200 with
-// { REGN_NO: 'Vehicle Details not Found', _usage }. Dates come as DD-MM-YYYY, STATE_CD / RTO_CD as names
-// ('Chhattisgarh', 'Korba DTO'): turned into the format the other APIs send ('28-Nov-2025', 'CG', '12').
-const API1_URL = 'https://openxx.online/rtosathi/api.php'
-const API1_KEY = 'xxnxxxxx8000'
+// Nikhil API (openxx.online) reply format, used by the Chassis to RC search below (the Nikhil vehicle number
+// API was removed). Our own reply fields already (REGN_NO, OWNER_NAME, ...) plus _usage: { total_limit, used,
+// remaining }. Dates come as DD-MM-YYYY, STATE_CD / RTO_CD as names ('Chhattisgarh', 'Korba DTO'): turned
+// into the format the other APIs send ('28-Nov-2025', 'CG', '12').
 const API1_LOW_CALLS = 5
 const API1_ACCOUNT_ERROR = /key|limit|quota|exhaust|expired|block|suspend|unauthori[sz]ed|forbidden|plan|recharge|balance|credit/i
 
@@ -1457,63 +1460,69 @@ const recordApi1Usage = async (usage, { vehicleNumber, userId, api = 'rc' } = {}
   }
 }
 
-const fetchFromApi1 = async (vehicleNumber, { userId } = {}) => {
+// API 1 (IDSPay RC to Mobile): POST <base>/Srv2/rc-to-mobile
+// { api_id, api_key, token_id, vehicle_number } -> the vehicle's registered mobile number only.
+// IDSPAY_API_ID / IDSPAY_API_KEY in .env; token_id is our own id for each request.
+// Found: HTTP 200 { status: { code: 200, type: 'success' }, data: { vehicleNumber: 'XXXXXX09' (masked), mobile } }
+// No mobile: HTTP 500 { status: { code: 500 }, error: { code: 404, message: 'No mobile number found ...' } }
+// Used only for the mobile number of API 8 + API 1 (WITH_MOBILE), so the reply is { REGN_NO, MOBILE_NO }.
+const API1_BASE_URL = 'https://javabackend.idspay.in/api/v1/prod'
+const API1_NOT_FOUND = /no mobile|not found|no record|no data/i
+
+const newIdspayTokenId = () => `RTS${Date.now()}${Math.floor(Math.random() * 1e6).toString().padStart(6, '0')}`
+
+// 'XXXXXX09' (masked) against 'HR26AB1209': every character IDSPay did not mask must match, from the end
+const sameMaskedNumber = (masked, vehicleNumber) => {
+  const a = cleanVehicleNumber(masked)
+  const b = cleanVehicleNumber(vehicleNumber)
+  if (!a || a.length > b.length) return !a
+  for (let i = 1; i <= a.length; i++) {
+    const c = a[a.length - i]
+    if (c !== 'X' && c !== '*' && c !== b[b.length - i]) return false
+  }
+  return true
+}
+
+const fetchFromApi1 = async (vehicleNumber) => {
+  const apiId = process.env.IDSPAY_API_ID
+  const apiKey = process.env.IDSPAY_API_KEY
+  if (!apiId || !apiKey) throw new Error('API 1 is not set up (IDSPAY_API_ID, IDSPAY_API_KEY)')
+  const url = `${process.env.IDSPAY_BASE_URL || API1_BASE_URL}/Srv2/rc-to-mobile`
+
   let response
   try {
-    response = await axios.get(API1_URL, {
-      params: { key: API1_KEY, vno: vehicleNumber },
+    response = await axios.post(url, { api_id: apiId, api_key: apiKey, token_id: newIdspayTokenId(), vehicle_number: vehicleNumber }, {
       timeout: 30000,
-      validateStatus: (status) => status < 500,
-      headers: { Accept: 'application/json' }
+      // Their "no mobile found" comes as HTTP 500, so every status is read here
+      validateStatus: () => true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' }
     })
   } catch (err) {
-    console.error(`[API 1] ${vehicleNumber} FAILED:`, err.response
-      ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`
-      : `${err.code || ''} ${err.message}`.trim())
+    console.error(`[API 1] ${vehicleNumber} FAILED: ${err.code || ''} ${err.message}`.trim())
     throw err
   }
 
-  let raw = response.data
-  if (typeof raw === 'string') {
-    try {
-      raw = JSON.parse(raw)
-    } catch (err) {
-      raw = null
-    }
+  const raw = response.data && typeof response.data === 'object' ? response.data : null
+  if (!raw) {
+    throw new ProviderError(`API 1: IDSPay sent a reply that is not JSON: HTTP ${response.status} ${replyLog(response.data)}`, `HTTP_${response.status}`)
   }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new ProviderError(`API 1: Nikhil API sent a reply that is not JSON: HTTP ${response.status} ${replyLog(response.data)}`, `HTTP_${response.status}`)
-  }
-  await recordApi1Usage(raw._usage, { vehicleNumber, userId })
+  const ok = response.status === 200 && (raw.status?.type === 'success' || Number(raw.status?.code) === 200)
+  const mobile = ok ? String(raw.data?.mobile ?? '').trim() : ''
 
-  // No REGN_NO at all: an error about our key / limit ({ error: '...' }), not about the vehicle
-  if (raw.REGN_NO === undefined) {
-    const message = String(raw.error || raw.message || raw.status || '').trim()
-    const remaining = toNumber(raw._usage?.remaining)
+  if (!ok || !filled(mobile)) {
+    const message = String(raw.error?.message || raw.message || raw.status?.message || '').trim()
+    if (Number(raw.error?.code) === 404 || API1_NOT_FOUND.test(message) || (ok && !filled(mobile))) {
+      console.warn(`[API 1] ${vehicleNumber} no mobile: ${message || 'empty reply'}`)
+      return { found: false, charged: null, message: 'Mobile number not found for this vehicle.' }
+    }
     console.error(`[API 1] ${vehicleNumber}: HTTP ${response.status} ${replyLog(raw)}`)
-    if (/not.?found|no record|no data/i.test(message) && !API1_ACCOUNT_ERROR.test(message)) {
-      return { found: false, charged: null, message: 'Vehicle details not found. Please check registration number.' }
-    }
-    const code = remaining !== undefined && remaining <= 0 ? 'DAILY_LIMIT_REACHED' : `HTTP_${response.status}`
-    throw new ProviderError(`API 1: Nikhil API refused the request: HTTP ${response.status} ${message || replyLog(raw)}`.trim(), code)
+    throw new ProviderError(`API 1: IDSPay refused the request: HTTP ${response.status} ${message}`.trim(), `HTTP_${response.status}`)
   }
-
-  const data = mapApi1Fields(raw, vehicleNumber)
-  // { REGN_NO: 'Vehicle Details not Found' } and nothing else
-  if (!hasVehicleDetails(data)) {
-    const invalid = /invalid/i.test(String(raw.REGN_NO))
-    return {
-      found: false,
-      charged: null,
-      message: invalid ? 'Invalid vehicle number. Please check registration number.' : 'Vehicle details not found. Please check registration number.'
-    }
+  // Never give one vehicle's mobile as another's
+  if (raw.data?.vehicleNumber && !sameMaskedNumber(raw.data.vehicleNumber, vehicleNumber)) {
+    throw new ProviderError(`API 1: IDSPay sent the mobile of ${raw.data.vehicleNumber} for ${vehicleNumber}`, 'WRONG_VEHICLE')
   }
-  // Never show one vehicle's details as another's
-  if (data.REGN_NO && cleanVehicleNumber(data.REGN_NO) !== cleanVehicleNumber(vehicleNumber)) {
-    throw new ProviderError(`API 1: Nikhil API sent details of ${data.REGN_NO} for ${vehicleNumber}`, 'WRONG_VEHICLE')
-  }
-  if (!data.REGN_NO) data.REGN_NO = vehicleNumber
-  return { found: true, data: toApi1Reply(data), charged: null }
+  return { found: true, data: { REGN_NO: vehicleNumber, MOBILE_NO: mobile }, charged: null }
 }
 
 // API 1 Chassis -> RC (Nikhil API, openxx.online/rtosathi1): GET api.php?key=<key>&chassis=<chassis no>.
@@ -1750,7 +1759,7 @@ const lookupOne = async (source, vehicleNumber, { userId, via } = {}) => {
     return { ...result, servedBy: [source] }
   } catch (err) {
     const code = alertCodeOf(err)
-    const name = PROVIDERS[source]
+    const name = sourceName(source)
     console.error(`${name} lookup failed:`, err?.response?.data || err.message)
     await raiseAlert({
       key: `${source}:error:${code}`,
@@ -1828,7 +1837,7 @@ const fetchWithFallback = async (vehicleNumber, { first, then }, { userId, via }
   const primary = await settle(lookupOne(first, vehicleNumber, { userId, via }))
   if (primary.status === 'fulfilled' && primary.value.found) return primary.value
   const why = primary.status === 'fulfilled' ? 'did not find the vehicle' : 'failed'
-  console.log(`${PROVIDERS[first]} ${why}, asking ${PROVIDERS[then]}`)
+  console.log(`${sourceName(first)} ${why}, asking ${sourceName(then)}`)
   const second = await lookupOne(then, vehicleNumber, { userId, via })
   return { ...second, servedBy: [first, then] }
 }
@@ -1847,14 +1856,14 @@ const fetchWithMobile = async (vehicleNumber, { record, mobileFrom }, { userId, 
   const extra = await settle(lookupOne(mobileFrom, vehicleNumber, { userId, via }))
   const mobile = extra.status === 'fulfilled' && extra.value.found ? extra.value.data?.MOBILE_NO : null
   if (!filled(mobile)) {
-    console.log(`${PROVIDERS[mobileFrom]} gave no mobile number, sending ${PROVIDERS[record]}'s record as it is`)
+    console.log(`${sourceName(mobileFrom)} gave no mobile number, sending ${sourceName(record)}'s record as it is`)
     return main
   }
   return { ...main, data: { ...main.data, MOBILE_NO: String(mobile).trim() }, servedBy: [record, mobileFrom] }
 }
 
 const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
-  if (provider === 'api1') return fetchFromApi1(vehicleNumber, { userId })
+  if (provider === 'api1') return fetchFromApi1(vehicleNumber)
   if (provider === 'api3') return fetchFromApi3(vehicleNumber, { userId })
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
   if (provider === 'api8') return fetchFromApi8(vehicleNumber)

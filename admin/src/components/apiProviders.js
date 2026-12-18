@@ -1,7 +1,5 @@
 // Vehicle info sources (backend utils/vehicleInfoProvider PROVIDERS): ApiKey.provider and User.rcProvider
 export const PROVIDER_OPTIONS = [
-  // Nikhil API (openxx.online): full RC record
-  { value: 'api1', label: 'API 1 – Nikhil API', short: 'API 1 (Nikhil)', tag: 'bg-violet-50 text-violet-700 border-violet-200', button: 'hover:bg-violet-100' },
   { value: 'api3', label: 'API 3 – Parzival API', short: 'Parzival API', tag: 'bg-emerald-50 text-emerald-700 border-emerald-200', button: 'hover:bg-emerald-100' },
   // Transport (commercial) vehicles only; no owner name, chassis, engine or mobile
   { value: 'api4', label: 'API 4 – PeriOne API (transport only)', short: 'PeriOne API', tag: 'bg-sky-50 text-sky-700 border-sky-200', button: 'hover:bg-sky-100' },
@@ -17,7 +15,7 @@ export const PROVIDER_OPTIONS = [
   { value: 'api10', label: 'API 10 – KDAPI', short: 'API 10 (KDAPI)', tag: 'bg-teal-50 text-teal-700 border-teal-200', button: 'hover:bg-teal-100' },
   // API 10 first; API 7 only when API 10 fails or does not find the vehicle
   { value: 'api107', label: 'API 10 + API 7 (fallback)', short: 'API 10 + 7', tag: 'bg-cyan-50 text-cyan-700 border-cyan-200', button: 'hover:bg-cyan-100' },
-  // Every detail from API 8 (Surepass); API 1 (Nikhil) is asked only when API 8 found the vehicle, for its mobile number
+  // Every detail from API 8 (Surepass); API 1 (IDSPay RC to Mobile) is asked only when API 8 found the vehicle, for the mobile number
   { value: 'api81', label: 'API 8 + API 1 (mobile)', short: 'API 8 + 1 (mobile)', tag: 'bg-green-50 text-green-700 border-green-200', button: 'hover:bg-green-100' },
   // API 7 first; API 3 only when API 7 fails or does not find the vehicle: given to chosen app users only
   { value: 'api73', label: 'API 7 or API 3 (fallback)', short: 'API 7 or API 3', tag: 'bg-indigo-50 text-indigo-700 border-indigo-200', button: 'hover:bg-indigo-100', userOnly: true }
@@ -31,6 +29,7 @@ export const DEFAULT_PROVIDER = 'api7'
 
 // Removed sources: only seen on old search logs and API key calls, never offered as a choice
 const REMOVED_OPTIONS = [
+  { value: 'api1', label: 'API 1 – Nikhil API (removed)', short: 'API 1 Nikhil (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api2', label: 'API 2 (removed)', short: 'API 2 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api5', label: 'API 5 (removed)', short: 'API 5 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api24', label: 'API 2 + API 4 (removed)', short: 'API 2 + 4 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },

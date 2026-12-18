@@ -171,7 +171,7 @@ const ApiUsage = () => {
 
             {!appOnly && (
             <p className='mb-3 text-[11px] text-gray-500'>
-              API key calls · today: API 1 (Nikhil) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api1Today)}</span>
+              API key calls · today: API 1 (Nikhil, removed) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api1Today)}</span>
               {' · '}Parzival API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api3Today)}</span>
               {' · '}PeriOne API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api4Today)}</span>
               {' · '}API 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api7Today)}</span>
@@ -181,7 +181,7 @@ const ApiUsage = () => {
               {' · '}API 10 (KDAPI) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api10Today)}</span>
               {' · '}API 10 + 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api107Today)}</span>
               {' · '}API 8 + 1 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api81Today)}</span>
-              {' · last 28 days: '}API 1 (Nikhil) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api1Last28)}</span>
+              {' · last 28 days: '}API 1 (Nikhil, removed) <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api1Last28)}</span>
               {' · '}Parzival API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api3Last28)}</span>
               {' · '}PeriOne API <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api4Last28)}</span>
               {' · '}API 7 <span className='font-semibold text-gray-800'>{formatNumber(usage?.totals?.api7Last28)}</span>
@@ -208,7 +208,7 @@ const ApiUsage = () => {
                       <th className={`${th} text-left`}>Day</th>
                       <th className={`${th} text-right`}>App</th>
                       {chassisKeys && <th className={`${th} text-right`} title='Calls made with Chassis to RC API keys'>API keys</th>}
-                      {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 1 – Nikhil API'>API 1</th>}
+                      {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 1 – Nikhil API (removed; older calls only)'>API 1 (old)</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 3 – Parzival API'>Parzival</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 4 – PeriOne API'>PeriOne</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 7 – Telegram basic details'>API 7</th>}
@@ -217,7 +217,7 @@ const ApiUsage = () => {
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 9 – RechargeKit API'>API 9</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls served by API 10 – KDAPI'>API 10</th>}
                       {!appOnly && <th className={`${th} text-right`} title='API key calls of keys set to API 10 + API 7 (fallback)'>API 10 + 7</th>}
-                      {!appOnly && <th className={`${th} text-right`} title='API key calls of keys set to API 8 + API 1 (mobile)'>API 8 + 1</th>}
+                      {!appOnly && <th className={`${th} text-right`} title='API key calls of keys set to API 8 + API 1 (mobile): record from Surepass, mobile from IDSPay RC to Mobile'>API 8 + 1</th>}
                       <th className={`${th} text-right`}>Total</th>
                       <th className={`${th} text-right`} title='Users and API keys that searched that day'>Active</th>
                     </tr>

@@ -1,7 +1,9 @@
-// API 8 + API 1 (mobile) (api81): every detail comes from API 8 (Surepass); API 1 (Nikhil) is asked only when
-// API 8 found the vehicle, and only its mobile number is used. No database, no network: axios, ApiUsage and
-// the admin alerts are stubbed. API 8 is a POST, API 1 a GET.
+// API 8 + API 1 (mobile) (api81): every detail comes from API 8 (Surepass); API 1 (IDSPay RC to Mobile) is
+// asked only when API 8 found the vehicle, for the mobile number. No database, no network: axios, ApiUsage and
+// the admin alerts are stubbed. Both are POSTs, told apart by URL.
 process.env.SUREPASS_TOKEN = 'test-token'
+process.env.IDSPAY_API_ID = 'APITEST'
+process.env.IDSPAY_API_KEY = 'test-key'
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('path')
@@ -15,15 +17,15 @@ stubModule('utils/adminAlerts.js', { raiseAlert: async () => {}, autoResolveAler
 
 const axios = require('axios')
 let api8Reply, api1Reply, api8Calls, api1Calls
-axios.post = async () => {
+axios.post = async (url) => {
+  if (url.includes('idspay')) {
+    api1Calls++
+    if (api1Reply instanceof Error) throw api1Reply
+    return api1Reply
+  }
   api8Calls++
   if (api8Reply instanceof Error) throw api8Reply
   return api8Reply
-}
-axios.get = async () => {
-  api1Calls++
-  if (api1Reply instanceof Error) throw api1Reply
-  return api1Reply
 }
 
 const { fetchVehicleInfo, KEY_PROVIDERS, PROVIDERS, USER_ONLY_PROVIDERS } = require('../utils/vehicleInfoProvider')
@@ -38,8 +40,8 @@ const API8_RECORD = {
 }
 const API8_HIT = { status: 200, data: { success: true, status_code: 200, message_code: 'success', data: API8_RECORD } }
 const API8_MISS = { status: 200, data: { success: false, status_code: 422, message_code: 'invalid_rc', message: 'Invalid RC number', data: {} } }
-// API 1 has its own (different) owner name and chassis: none of it may reach the reply except the mobile
-const API1_HIT = { status: 200, data: { REGN_NO: 'RJ12XJ1234', OWNER_NAME: 'NIKHIL OWNER', CHASI_NO: 'NIKHILCHASSIS', MOBILE_NO: '9876543210', _usage: { remaining: 50 } } }
+const API1_HIT = { status: 200, data: { status: { code: 200, type: 'success', message: 'Registered mobile number fetched successfully.' }, data: { vehicleNumber: 'XXXXXX1234', mobile: '9876543210' } } }
+const API1_MISS = { status: 500, data: { status: { code: 500, type: 'error', message: 'RC to Mobile lookup failed.' }, error: { code: 404, message: 'No mobile number found for this vehicle number', data: null } } }
 
 beforeEach(() => {
   api8Calls = 0
@@ -97,7 +99,7 @@ test('API 1 fails -> API 8 record as it is', async () => {
 })
 
 test('API 1 has no mobile -> API 8 record as it is', async () => {
-  api1Reply = { status: 200, data: { ...API1_HIT.data, MOBILE_NO: 'NA' } }
+  api1Reply = API1_MISS
   const r = await lookup()
   assert.equal(r.found, true)
   assert.equal(r.data.OWNER_NAME, 'RAM KUMAR')

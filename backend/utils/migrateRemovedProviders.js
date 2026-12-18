@@ -6,8 +6,9 @@ const { DEFAULT_PROVIDER } = require('./vehicleInfoProvider')
 // API 2 + 4 / API 3 + 2. Keys and users still on one of them, or saved before the provider field
 // existed, are moved to the default (API 7) once at startup.
 // updateMany skips validation, so these no longer being in the enums does not get in the way.
-// (API 1, the Nikhil API, was removed too but is back, so it is not moved any more)
-const REMOVED = ['api2', 'api5', 'api24', 'api32', 'localapi']
+// API 1 (the Nikhil RC API) was removed too: API 1 is now IDSPay RC to Mobile, which gives only a mobile
+// number and is used inside API 8 + API 1 (mobile), never chosen on its own.
+const REMOVED = ['api1', 'api2', 'api5', 'api24', 'api32', 'localapi']
 
 const migrateRemovedProviders = async () => {
   try {
