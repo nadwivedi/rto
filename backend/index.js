@@ -20,6 +20,8 @@ const allowedOrigins = [
   'https://rtosarthi.com',
   'https://www.rtosarthi.com',
   'https://app.rtosarthi.com',
+  'http://app2.rtosarthi.com',
+  'https://app2.rtosarthi.com',
   // API console: developers' sandbox / keys / calls
   'https://apiconsole.rtosarthi.com',
   'http://localhost:5173',
