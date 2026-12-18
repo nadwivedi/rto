@@ -7,6 +7,7 @@ import { PageWaves, NavbarBand } from '../../components/Waves'
 import PageTopBar from '../../layout/PageTopBar'
 import { navSections } from '../../layout/navConfig'
 import { getVehicleNumberParts } from '../../utils/vehicleNoCheck'
+import { PaymentModeBadge } from '../../components/PaymentModePicker'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -155,6 +156,7 @@ const MoneyReceived = () => {
                       <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Party</th>
                       <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Vehicle Number</th>
                       <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-right text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Amount</th>
+                      <th className="whitespace-nowrap px-3 2xl:px-4 py-4 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Mode</th>
                       <th className="whitespace-nowrap px-3 2xl:px-4 py-4 pr-6 text-left text-xs 2xl:text-[13px] font-semibold uppercase tracking-wider text-slate-500">Remark</th>
                     </tr>
                   </thead>
@@ -202,6 +204,11 @@ const MoneyReceived = () => {
                           {formatINR(record.amount)}
                         </td>
 
+                        {/* Payment mode; old entries saved without one show a dash */}
+                        <td className="whitespace-nowrap px-3 2xl:px-4 py-4 text-sm text-slate-400">
+                          {record.paymentMode ? <PaymentModeBadge mode={record.paymentMode} /> : '-'}
+                        </td>
+
                         {/* Remark */}
                         <td className="py-4 pl-3 2xl:pl-4 pr-5 2xl:pr-6 text-sm text-slate-500">{record.remark || '-'}</td>
                       </tr>
@@ -215,7 +222,7 @@ const MoneyReceived = () => {
                       <td className="whitespace-nowrap px-3 2xl:px-4 py-4 text-right text-[15px] font-bold tabular-nums text-emerald-600">
                         {formatINR(totalAmount)}
                       </td>
-                      <td></td>
+                      <td colSpan="2"></td>
                     </tr>
                   </tfoot>
                 </table>

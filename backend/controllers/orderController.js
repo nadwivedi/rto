@@ -193,10 +193,13 @@ exports.getOrder = async (req, res) => {
   }
 }
 
-// POST /api/orders  { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, remarks }
+const PAYMENT_MODES = ['Cash', 'UPI', 'Bank']
+
+// POST /api/orders  { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, paymentMode, remarks }
 exports.createOrder = async (req, res) => {
   try {
-    const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, remarks } = req.body || {}
+    const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, paymentMode, remarks } = req.body || {}
+    if (paymentMode && !PAYMENT_MODES.includes(paymentMode)) return res.status(400).json({ success: false, message: 'Payment mode must be Cash, UPI or Bank' })
     const vno = String(vehicleNumber || '').replace(/[\s-]/g, '').toUpperCase()
     if (!vno) return res.status(400).json({ success: false, message: 'Vehicle number is required' })
     if (orderDate && !DATE_RE.test(orderDate)) return res.status(400).json({ success: false, message: 'Order date must be DD-MM-YYYY' })
@@ -222,6 +225,8 @@ exports.createOrder = async (req, res) => {
       mobileNumber: String(mobileNumber || '').trim(),
       items: cleaned.items,
       received: got,
+      // Only kept when money came in
+      paymentMode: got > 0 ? paymentMode || 'Cash' : undefined,
       remarks: String(remarks || '').trim()
     })
 
@@ -239,7 +244,8 @@ exports.updateOrder = async (req, res) => {
     const order = await Order.findOne({ _id: req.params.id, userId: req.user.id })
     if (!order) return res.status(404).json({ success: false, message: 'Order not found' })
 
-    const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, remarks } = req.body || {}
+    const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, paymentMode, remarks } = req.body || {}
+    if (paymentMode && !PAYMENT_MODES.includes(paymentMode)) return res.status(400).json({ success: false, message: 'Payment mode must be Cash, UPI or Bank' })
 
     if (items !== undefined) {
       const cleaned = cleanItems(items)
@@ -294,6 +300,9 @@ exports.updateOrder = async (req, res) => {
       if (got < applied) return res.status(400).json({ success: false, message: `₹${applied} is already put on finished work; received cannot be less than that` })
       if (got > total) return res.status(400).json({ success: false, message: 'Received cannot be more than the order total' })
       order.received = got
+      if (got === 0) order.paymentMode = undefined
+      else if (paymentMode) order.paymentMode = paymentMode
+      else if (!order.paymentMode) order.paymentMode = 'Cash'
     } else if (order.received > total) {
       return res.status(400).json({ success: false, message: 'Order total cannot be less than the amount received' })
     }

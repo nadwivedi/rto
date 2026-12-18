@@ -11,6 +11,7 @@ const BusPermit = require('../models/BusPermit')
 const TemporaryPermit = require('../models/TemporaryPermit')
 const TemporaryPermitOtherState = require('../models/TemporaryPermitOtherState')
 const MoneyReceived = require('../models/MoneyReceived')
+const PAYMENT_MODES = ['Cash', 'UPI', 'Bank']
 const HpaHpt = require('../models/HpaHpt')
 const { logError, getUserFriendlyError } = require('../utils/errorLogger')
 
@@ -450,7 +451,14 @@ exports.getPartyStatistics = async (req, res) => {
 // Create party money received entry
 exports.createMoneyReceived = async (req, res) => {
   try {
-    const { partyId, amount, moneyReceivedDate, vehicleNumber, remark } = req.body
+    const { partyId, amount, moneyReceivedDate, vehicleNumber, paymentMode, remark } = req.body
+
+    if (paymentMode && !PAYMENT_MODES.includes(paymentMode)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Payment mode must be Cash, UPI or Bank'
+      })
+    }
 
     if (!partyId && !vehicleNumber) {
       return res.status(400).json({
@@ -501,6 +509,7 @@ exports.createMoneyReceived = async (req, res) => {
       amount: receivedAmount,
       moneyReceivedDate,
       vehicleNumber: vehicleNumber ? String(vehicleNumber).trim().toUpperCase() : undefined,
+      paymentMode: paymentMode || 'Cash',
       remark: remark ? String(remark).trim() : undefined
     })
 

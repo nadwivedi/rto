@@ -54,6 +54,8 @@ const orderSchema = new mongoose.Schema({
   items: { type: [orderItemSchema], default: [] },
   totalAmount: { type: Number, default: 0 },
   received: { type: Number, default: 0 },
+  // How the received money came in; orders saved before this was added have none
+  paymentMode: { type: String, enum: ['Cash', 'UPI', 'Bank'] },
   remarks: { type: String, trim: true, default: '' },
   status: {
     type: String,

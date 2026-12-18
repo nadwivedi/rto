@@ -26,6 +26,11 @@ const moneyReceivedSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
+  // How it was paid; entries saved before this was added have none
+  paymentMode: {
+    type: String,
+    enum: ['Cash', 'UPI', 'Bank']
+  },
   remark: {
     type: String,
     trim: true

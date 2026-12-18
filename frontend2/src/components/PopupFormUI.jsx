@@ -1,6 +1,6 @@
 import { ChevronDown, LoaderCircle } from 'lucide-react'
 
-// Building blocks of the Add / Edit Insurance popup: coloured section cards and fields with an icon on the left.
+// Building blocks of the app's form popups (Insurance, Money Received): coloured section cards and fields with an icon on the left.
 
 // Written out in full so Tailwind finds the classes
 const TONES = {
@@ -42,13 +42,13 @@ export const Field = ({ label, name, icon, required, note, hint, invalid, valid,
       : 'border-[#d7e0ef] hover:border-[#bccbe4] focus-within:border-blue-500 focus-within:ring-blue-500/10'
   return (
     <div className={className}>
-      <label htmlFor={`insurance-${name}`} className='mb-1.5 block text-[13px] font-semibold text-ink md:text-sm'>
+      <label htmlFor={`popup-${name}`} className='mb-1.5 block text-[13px] font-semibold text-ink md:text-sm'>
         {label}
         {required && <span className='text-red-500'> *</span>}
         {note && <span className='ml-1.5 text-xs font-medium text-slate-500'>{note}</span>}
       </label>
       <div className='relative'>
-        <div className={`flex h-11 items-stretch overflow-hidden rounded-xl border bg-[#eef3fb] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition focus-within:ring-4 ${state}`}>
+        <div data-field-box className={`flex h-11 items-stretch overflow-hidden rounded-xl border bg-[#eef3fb] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition focus-within:ring-4 ${state}`}>
           <span className='flex w-11 shrink-0 items-center justify-center text-[#1b3a7a]'>
             <Icon aria-hidden='true' className='h-[18px] w-[18px]' strokeWidth={2.2} />
           </span>
@@ -69,7 +69,7 @@ const control = 'h-full w-full min-w-0 rounded-l-xl border-0 bg-transparent px-3
 
 export const TextField = ({ label, icon, required, note, hint, invalid, valid, trailing, overlay, below, className, inputClass = '', ...input }) => (
   <Field {...{ label, icon, required, note, hint, invalid, valid, trailing, overlay, below, className }} name={input.name} muted={input.readOnly}>
-    <input id={`insurance-${input.name}`} type='text' required={required} {...input} className={`${control} ${inputClass}`} />
+    <input id={`popup-${input.name}`} type='text' required={required} {...input} className={`${control} ${inputClass}`} />
   </Field>
 )
 
@@ -88,7 +88,7 @@ export const MoneyField = (props) => (
 // options: ['GCV', ...] or [[value, label], ...]
 export const SelectField = ({ label, icon, required, note, hint, below, className, placeholder, options, ...select }) => (
   <Field {...{ label, icon, required, note, hint, below, className }} name={select.name}>
-    <select id={`insurance-${select.name}`} {...select} className={`${control} cursor-pointer appearance-none truncate pr-10`}>
+    <select id={`popup-${select.name}`} {...select} className={`${control} cursor-pointer appearance-none truncate pr-10`}>
       <option value=''>{placeholder}</option>
       {options.map((option) => {
         const [value, text] = Array.isArray(option) ? option : [option, option]

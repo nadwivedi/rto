@@ -14,7 +14,7 @@ import {
   Trash2, TrendingUp, TriangleAlert, Upload, User, Wallet, X,
 } from 'lucide-react'
 import AddAgentModal from './AddAgentModal'
-import { CheckOption, MoneyField, Notice, Section, SelectField, TextField } from './InsuranceFormUI'
+import { CheckOption, MoneyField, Notice, Section, SelectField, TextField } from '../../../components/PopupFormUI'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 

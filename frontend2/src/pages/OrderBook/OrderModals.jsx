@@ -3,6 +3,7 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import { X, Plus, Trash2, Upload, FileCheck2, Loader2, Search, Check, PenLine, ClipboardList } from 'lucide-react'
 import PartyPicker from '../../components/PartyPicker'
+import PaymentModePicker from '../../components/PaymentModePicker'
 import { SectionTitle } from '../../components/FormSection'
 import { formInputCls, formLabelCls } from '../../utils/formStyles'
 import {
@@ -165,6 +166,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
     mobileNumber: order?.mobileNumber || '',
     orderDate: order?.orderDate ? toInput(order.orderDate) : todayIso(),
     received: order ? String(order.received || '') : '',
+    paymentMode: order?.paymentMode || 'Cash',
     remarks: order?.remarks || '',
   }))
   const [items, setItems] = useState(() => (order?.items?.length
@@ -241,6 +243,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
       vehicleNumber: form.vehicleNumber.replace(/[\s-]/g, '').toUpperCase(),
       orderDate: fromInput(form.orderDate),
       received,
+      paymentMode: received > 0 ? form.paymentMode : undefined,
       partyId: form.partyId || null,
       items: items.map((i) => ({ ...(i._id ? { _id: i._id } : {}), type: i.type, label: i.label.trim(), amount: Number(i.amount) })),
     }
@@ -503,6 +506,14 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
                 </div>
               </div>
             </div>
+            {received > 0 && (
+              <PaymentModePicker
+                label='How was it received?'
+                value={form.paymentMode}
+                onChange={(paymentMode) => setForm((f) => ({ ...f, paymentMode }))}
+                className='mt-3 md:mt-4'
+              />
+            )}
           </div>
 
           {/* 4. Remarks */}

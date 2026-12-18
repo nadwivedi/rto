@@ -208,6 +208,7 @@ const OrderCard = ({ order, onView, onEdit, onDelete, onInvoice, onDownloadInvoi
             <p className='text-[15px] font-bold leading-tight text-ink'>{rupees(order.totalAmount)}</p>
             <p className='mt-0.5 text-[11px] text-slate-500'>
               Received {rupees(order.received)}
+              {order.received > 0 && order.paymentMode && <span className='font-semibold text-slate-600'> · {order.paymentMode}</span>}
               {order.due > 0 && <span className='block font-semibold text-rose-600'>Due {rupees(order.due)}</span>}
             </p>
           </div>

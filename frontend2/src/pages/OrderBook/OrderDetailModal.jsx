@@ -171,6 +171,7 @@ const OrderDetailModal = ({ order, onClose, onInvoice }) => {
           <div className='rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-100'>
             <p className='text-[11px] font-semibold uppercase tracking-wide text-emerald-600'>Received</p>
             <p className='text-lg font-bold text-emerald-700'>{rupees(received)}</p>
+            {received > 0 && order.paymentMode && <p className='mt-0.5 text-xs font-semibold text-emerald-700/80'>by {order.paymentMode}</p>}
           </div>
           <div className={`rounded-xl p-3 ring-1 ${due > 0 ? 'bg-rose-50 ring-rose-100' : 'bg-slate-50 ring-slate-200'}`}>
             <p className={`text-[11px] font-semibold uppercase tracking-wide ${due > 0 ? 'text-rose-600' : 'text-slate-400'}`}>Due</p>
