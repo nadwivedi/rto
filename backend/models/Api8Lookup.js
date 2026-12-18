@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 
 // One row per API 8 (Surepass RC Full) lookup, with every call made to Surepass for it, so the admin
 // can compare Surepass on its own (the first call: what one call gave before retries were added) with
-// what users get after our retries on HTTP 500 / 502. Shown in the admin's API 8 Retry Stats page.
+// what users get after our retries on HTTP 500 / 502 / 503. Shown in the admin's API 8 Retry Stats page.
 const api8LookupSchema = new mongoose.Schema(
   {
     vehicleNumber: {
@@ -11,7 +11,7 @@ const api8LookupSchema = new mongoose.Schema(
       uppercase: true
     },
     // What the user got in the end: 'found', 'not_found' (Surepass answered: no such vehicle) or
-    // 'failed' (500 / 502 on every try, a timeout, a refused key ...)
+    // 'failed' (500 / 502 / 503 on every try, a timeout, a refused key ...)
     outcome: {
       type: String,
       enum: ['found', 'not_found', 'failed'],

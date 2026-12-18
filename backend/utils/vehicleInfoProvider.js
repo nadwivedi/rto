@@ -1236,12 +1236,12 @@ const readSurepassReply = (vehicleNumber, raw, status) => {
 // (SUREPASS_TOKEN) as Authorization: Bearer. See readSurepassReply for the reply.
 const API8_URL = 'https://kyc-api.surepass.app/api/v1/rc/rc-full'
 
-// Surepass often answers HTTP 500 / 502 and the same number works a moment later, so those two are
+// Surepass often answers HTTP 500 / 502 / 503 and the same number works a moment later, so those are
 // asked again: up to API8_MAX_RETRIES retries, API8_RETRY_DELAY_MS apart, and only while the whole
 // lookup stays within API8_RETRY_BUDGET_MS (a retry gets only the time that is left). Nothing else is
 // retried (a timeout, a "not found", a refused key). How many retries a lookup took is returned as
 // `retries` (also on the error when every try failed) and saved in the admin's search log only.
-const API8_RETRY_STATUSES = [500, 502]
+const API8_RETRY_STATUSES = [500, 502, 503]
 const API8_MAX_RETRIES = Math.max(0, Number(process.env.API8_MAX_RETRIES ?? 8) || 0)
 const API8_RETRY_BUDGET_MS = Math.max(0, Number(process.env.API8_RETRY_BUDGET_MS) || 22000)
 // A retry is not started with less time than this left in the budget
@@ -1300,7 +1300,7 @@ const callApi8 = async (vehicleNumber, statuses) => {
         validateStatus: (status) => status < 500,
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }
       })
-      // A 500 / 502 can also come inside a reply sent with a lower HTTP status
+      // A 500 / 502 / 503 can also come inside a reply sent with a lower HTTP status
       const bodyStatus = Number(response.data?.status_code) || 0
       if (response.data?.success !== true && API8_RETRY_STATUSES.includes(bodyStatus)) failedStatus = bodyStatus
       statuses.push(failedStatus || response.status)
@@ -1849,7 +1849,7 @@ const lookupOne = async (source, vehicleNumber, { userId, via } = {}) => {
     const unavailable = new Error(UNAVAILABLE_MESSAGE)
     unavailable.providerUnavailable = true
     unavailable.detail = err.message
-    // API 8's retries on HTTP 500 / 502, for the admin's search log
+    // API 8's retries on HTTP 500 / 502 / 503, for the admin's search log
     if (err.retries) unavailable.retries = err.retries
     throw unavailable
   }

@@ -103,8 +103,8 @@ test('API 8: not set up without SUREPASS_TOKEN', async () => {
 
 const FOUND = () => ({ status: 200, data: { success: true, status_code: 200, message_code: 'success', data: RECORD } })
 
-test('API 8: HTTP 500 and 502 are asked again; the record that comes next is sent, with the retries', async () => {
-  reply = [httpError(500), httpError(502), httpError(500), FOUND()]
+test('API 8: HTTP 500, 502 and 503 are asked again; the record that comes next is sent, with the retries', async () => {
+  reply = [httpError(500), httpError(502), httpError(503), FOUND()]
   const r = await lookup('RJ12XJ1234')
   assert.equal(r.found, true)
   assert.equal(r.data.OWNER_NAME, 'RAM KUMAR')
@@ -134,8 +134,8 @@ test('API 8: 500 on all 9 calls is unavailable, with 8 retries on the error', as
   assert.equal(alerts.length, 1)
 })
 
-test('API 8: other errors (503, timeout, not found) are not asked again', async () => {
-  reply = [httpError(503), FOUND()]
+test('API 8: other errors (504, timeout, not found) are not asked again', async () => {
+  reply = [httpError(504), FOUND()]
   await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable && !e.retries)
   assert.equal(requests.length, 1)
 

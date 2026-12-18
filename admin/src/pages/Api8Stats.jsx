@@ -11,7 +11,7 @@ const formatNumber = (n) => Number(n || 0).toLocaleString('en-IN')
 const rate = (part, whole) => (whole ? (part / whole) * 100 : null)
 const formatRate = (value) => (value === null ? '-' : `${value.toFixed(1)}%`)
 const formatSeconds = (ms) => (ms ? `${(ms / 1000).toFixed(1)}s` : '-')
-const STATUS_NAMES = { 0: 'No reply (timeout / network)', 200: 'OK', 404: 'Not found', 422: 'No record', 500: 'Server error', 502: 'Bad gateway' }
+const STATUS_NAMES = { 0: 'No reply (timeout / network)', 200: 'OK', 404: 'Not found', 422: 'No record', 500: 'Server error', 502: 'Bad gateway', 503: 'Service unavailable' }
 
 const RANGES = [
   { id: 'today', label: 'Today', days: 1 },
@@ -97,7 +97,7 @@ const Api8Stats = () => {
         <div>
           <h1 className='text-xl sm:text-2xl font-bold text-gray-800'>API 8 Retry Stats</h1>
           <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
-            Surepass (API 8) on one call, as before, vs. what users get now that HTTP 500 / 502 are retried. Users never see the retries.
+            Surepass (API 8) on one call, as before, vs. what users get now that HTTP 500 / 502 / 503 are retried. Users never see the retries.
           </p>
         </div>
         <button
@@ -155,7 +155,7 @@ const Api8Stats = () => {
             />
             <RateCard
               title='With our retries (now)'
-              note='What users got after retrying HTTP 500 / 502'
+              note='What users got after retrying HTTP 500 / 502 / 503'
               value={finalRate}
               found={t.found}
               notFound={t.notFound}
@@ -180,7 +180,7 @@ const Api8Stats = () => {
           <div className='grid grid-cols-2 lg:grid-cols-6 gap-3 mb-3'>
             <Tile label='Searches' value={formatNumber(t.lookups)} />
             <Tile label='Surepass calls' value={formatNumber(t.hits)} note='Every hit, retries included' />
-            <Tile label='Extra calls (retries)' value={formatNumber(t.retries)} note='Free: 500s are not charged' />
+            <Tile label='Extra calls (retries)' value={formatNumber(t.retries)} note='Retried calls on 500 / 502 / 503' />
             <Tile label='Calls per search' value={(t.hits / t.lookups).toFixed(2)} />
             <Tile label='Searches retried' value={formatNumber(t.retried)} note={formatRate(rate(t.retried, t.lookups))} />
             <Tile label='Avg time' value={formatSeconds(t.durationMs / t.lookups)} note={t.retried ? `${formatSeconds(t.retriedDurationMs / t.retried)} when retried` : undefined} />

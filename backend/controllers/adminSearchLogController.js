@@ -293,7 +293,7 @@ exports.getSearch = async (req, res) => {
 
 /**
  * GET /api/admin/searches/api8-stats?from=YYYY-MM-DD&to=YYYY-MM-DD (India dates, default the last 7 days)
- * API 8 (Surepass) with and without our retries on HTTP 500 / 502. `first` is what the first call alone
+ * API 8 (Surepass) with and without our retries on HTTP 500 / 502 / 503. `first` is what the first call alone
  * gave: what a search got before retries were added (one call). `final` is what users get now.
  * `hits` is every call made to Surepass. Success = Surepass answered (found or a plain not found).
  */

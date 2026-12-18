@@ -34,7 +34,7 @@ const apiKeyCallSchema = new mongoose.Schema(
       type: [String],
       default: undefined
     },
-    // How many times API 8 (Surepass) was asked again after an HTTP 500 / 502 (admin only, never sent to the user)
+    // How many times API 8 (Surepass) was asked again after an HTTP 500 / 502 / 503 (admin only, never sent to the user)
     retries: {
       type: Number
     },
