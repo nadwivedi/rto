@@ -56,7 +56,11 @@ const PROVIDERS = {
   api107: 'API 10 + API 7 (fallback)',
   // API 8 (Surepass) gives the whole record; only when it found the vehicle, API 1 (IDSPay RC to Mobile)
   // is asked for the registered mobile number (see WITH_MOBILE). For API keys and app users
-  api81: 'API 8 + API 1 (mobile)'
+  api81: 'API 8 + API 1 (mobile)',
+  // Premium: API 8 (Surepass, with its own retries on HTTP 500 / 502 / 503) first; only when it fails or does
+  // not find the vehicle, API 3 (Parzival, costly) is asked, and asked a second time when that finds nothing
+  // (see FALLBACK). Given to chosen app users only, not API keys
+  api83: 'API 8 + API 3 (Surepass, then Parzival)'
 }
 // Sources that are only ever asked as part of a combined source, never chosen for a key or user on their own.
 // API 1 (IDSPay) gives only the mobile number, not a record. (The old API 1, the Nikhil RC API, was removed;
@@ -67,7 +71,7 @@ const PART_SOURCES = {
 // The name of any source, chosen or part of a combined one
 const sourceName = (source) => PROVIDERS[source] || PART_SOURCES[source] || source
 // Sources given to chosen app users only, never to API keys
-const USER_ONLY_PROVIDERS = ['api73']
+const USER_ONLY_PROVIDERS = ['api73', 'api83']
 const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => !USER_ONLY_PROVIDERS.includes(id)))
 
 // The fields every reply has, in the order the old API 1 used. Every
@@ -1806,7 +1810,7 @@ const alertCodeOf = (err) => {
 
 /**
  * One live lookup at a vehicle info provider: API 7 unless `provider` says 'api1', 'api3', 'api4', 'api8',
- * 'api9' or 'api10', a combined source (COMBINED: 'api47'), a fallback source (FALLBACK: 'api73', 'api107')
+ * 'api9' or 'api10', a combined source (COMBINED: 'api47'), a fallback source (FALLBACK: 'api73', 'api107', 'api83')
  * or a record-plus-mobile source (WITH_MOBILE: 'api81').
  * Resolves to { found: true, data, charged } or { found: false, message, charged }, where
  * `charged` says whether the provider used one of our credits (null when it did not say).
@@ -1903,19 +1907,28 @@ const fetchSequential = async (vehicleNumber, { first, then, groups }, { userId,
 
 // Fallback sources: `first` is asked first and its record is sent when it finds the vehicle (`then` is
 // never called). When `first` fails (down, timeout, no credits ...) or does not find the vehicle, `then`
-// is asked and its answer (record, "not found" or "unavailable") is what the user gets.
+// is asked, up to `thenTries` times (default 1) while it fails or finds nothing, and its last answer
+// (record, "not found" or "unavailable") is what the user gets.
 const FALLBACK = {
   api73: { first: 'api7', then: 'api3' },
-  api107: { first: 'api10', then: 'api7' }
+  api107: { first: 'api10', then: 'api7' },
+  api83: { first: 'api8', then: 'api3', thenTries: 2 }
 }
 
-const fetchWithFallback = async (vehicleNumber, { first, then }, { userId, via } = {}) => {
+const fetchWithFallback = async (vehicleNumber, { first, then, thenTries = 1 }, { userId, via } = {}) => {
   const primary = await settle(lookupOne(first, vehicleNumber, { userId, via }))
   if (primary.status === 'fulfilled' && primary.value.found) return primary.value
   const why = primary.status === 'fulfilled' ? 'did not find the vehicle' : 'failed'
   console.log(`${sourceName(first)} ${why}, asking ${sourceName(then)}`)
-  const second = await lookupOne(then, vehicleNumber, { userId, via })
-  return { ...second, servedBy: [first, then] }
+  let second
+  for (let attempt = 1; ; attempt++) {
+    second = await settle(lookupOne(then, vehicleNumber, { userId, via }))
+    if ((second.status === 'fulfilled' && second.value.found) || attempt >= thenTries) break
+    const thenWhy = second.status === 'fulfilled' ? 'did not find the vehicle' : 'failed'
+    console.log(`${sourceName(then)} ${thenWhy}, asking it again (${attempt + 1}/${thenTries})`)
+  }
+  if (second.status === 'rejected') throw second.reason
+  return { ...second.value, servedBy: [first, then] }
 }
 
 // Record-plus-mobile sources: every detail comes from `record`; `mobileFrom` is asked only when `record`

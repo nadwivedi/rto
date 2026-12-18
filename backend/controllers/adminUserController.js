@@ -896,6 +896,7 @@ exports.getUserStatistics = async (req, res) => {
     const rcApi107Users = await User.countDocuments({ rcProvider: 'api107' })
     const rcApi81Users = await User.countDocuments({ rcProvider: 'api81' })
     const rcApi73Users = await User.countDocuments({ rcProvider: 'api73' })
+    const rcApi83Users = await User.countDocuments({ rcProvider: 'api83' })
     // Plan fee (lifetime fee or yearly price) against the money received
     const [fees] = await User.aggregate([
       {
@@ -927,7 +928,7 @@ exports.getUserStatistics = async (req, res) => {
         rcApi1: rcApi1Users,
         rcApi3: rcApi3Users,
         rcApi4: rcApi4Users,
-        rcApi7: totalUsers - rcApi1Users - rcApi3Users - rcApi4Users - rcApi47Users - rcApi8Users - rcApi9Users - rcApi10Users - rcApi107Users - rcApi81Users - rcApi73Users,
+        rcApi7: totalUsers - rcApi1Users - rcApi3Users - rcApi4Users - rcApi47Users - rcApi8Users - rcApi9Users - rcApi10Users - rcApi107Users - rcApi81Users - rcApi73Users - rcApi83Users,
         rcApi47: rcApi47Users,
         rcApi8: rcApi8Users,
         rcApi9: rcApi9Users,
@@ -935,6 +936,7 @@ exports.getUserStatistics = async (req, res) => {
         rcApi107: rcApi107Users,
         rcApi81: rcApi81Users,
         rcApi73: rcApi73Users,
+        rcApi83: rcApi83Users,
         fees: {
           totalFee: fees?.totalFee || 0,
           paidAmount: fees?.paidAmount || 0,
