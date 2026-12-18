@@ -36,6 +36,9 @@ const cleanVehicleNumber = (raw) => String(raw || '').replace(/[\s-]/g, '').toUp
 const DEFAULT_PROVIDER = 'api7'
 
 const PROVIDERS = {
+  // IDSPay RC to Mobile: only the registered mobile number (no owner, dates ...). Given to chosen app users
+  // only, not API keys. Also asked inside API 8 + API 1 (mobile) for its mobile number.
+  api1: 'API 1 – IDSPay RC to Mobile',
   api3: 'API 3 – Parzival API',
   api4: 'API 4 – PeriOne API',
   // Basic details (owner, address, chassis, mobile, PUC, policy no) from vehicleinfo.online
@@ -62,16 +65,10 @@ const PROVIDERS = {
   // (see FALLBACK). Given to chosen app users only, not API keys
   api83: 'API 8 + API 3 (Surepass, then Parzival)'
 }
-// Sources that are only ever asked as part of a combined source, never chosen for a key or user on their own.
-// API 1 (IDSPay) gives only the mobile number, not a record. (The old API 1, the Nikhil RC API, was removed;
-// keys and users on it are moved to the default, see utils/migrateRemovedProviders.)
-const PART_SOURCES = {
-  api1: 'API 1 – IDSPay RC to Mobile'
-}
-// The name of any source, chosen or part of a combined one
-const sourceName = (source) => PROVIDERS[source] || PART_SOURCES[source] || source
+// The name of any source
+const sourceName = (source) => PROVIDERS[source] || source
 // Sources given to chosen app users only, never to API keys
-const USER_ONLY_PROVIDERS = ['api73', 'api83']
+const USER_ONLY_PROVIDERS = ['api1', 'api73', 'api83']
 const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => !USER_ONLY_PROVIDERS.includes(id)))
 
 // The fields every reply has, in the order the old API 1 used. Every
@@ -1543,7 +1540,7 @@ const recordApi1Usage = async (usage, { vehicleNumber, userId, api = 'rc' } = {}
 // IDSPAY_API_ID / IDSPAY_API_KEY / IDSPAY_TOKEN_ID in .env (the three values from the IDSPay panel).
 // Found: HTTP 200 { status: { code: 200, type: 'success' }, data: { vehicleNumber: 'XXXXXX09' (masked), mobile } }
 // No mobile: HTTP 500 { status: { code: 500 }, error: { code: 404, message: 'No mobile number found ...' } }
-// Used only for the mobile number of API 8 + API 1 (WITH_MOBILE), so the reply is { REGN_NO, MOBILE_NO }.
+// The reply is our usual record with only REGN_NO and MOBILE_NO filled ('NA' for the rest).
 const API1_BASE_URL = 'https://javabackend.idspay.in/api/v1/prod'
 const API1_NOT_FOUND = /no mobile|not found|no record|no data/i
 
@@ -1599,7 +1596,7 @@ const fetchFromApi1 = async (vehicleNumber) => {
   if (raw.data?.vehicleNumber && !sameMaskedNumber(raw.data.vehicleNumber, vehicleNumber)) {
     throw new ProviderError(`API 1: IDSPay sent the mobile of ${raw.data.vehicleNumber} for ${vehicleNumber}`, 'WRONG_VEHICLE')
   }
-  return { found: true, data: { REGN_NO: vehicleNumber, MOBILE_NO: mobile }, charged: null }
+  return { found: true, data: toApi1Reply({ REGN_NO: vehicleNumber, MOBILE_NO: mobile }), charged: null }
 }
 
 // API 1 Chassis -> RC (Nikhil API, openxx.online/rtosathi1): GET api.php?key=<key>&chassis=<chassis no>.

@@ -35,7 +35,7 @@ axios.post = async (url, body, config) => {
   return reply
 }
 
-const { fetchVehicleInfo, PROVIDERS, KEY_PROVIDERS } = require('../utils/vehicleInfoProvider')
+const { fetchVehicleInfo, PROVIDERS, KEY_PROVIDERS, USER_ONLY_PROVIDERS } = require('../utils/vehicleInfoProvider')
 const lookup = () => fetchVehicleInfo('HR26AB1209', { provider: 'api81' })
 
 beforeEach(() => {
@@ -44,10 +44,26 @@ beforeEach(() => {
   reply = idspay('9876543210')
 })
 
-test('the old Nikhil RC API is gone: API 1 can not be chosen on its own', () => {
-  assert.equal(PROVIDERS.api1, undefined)
+test('API 1 can be given to app users, never to API keys', () => {
+  assert.equal(PROVIDERS.api1, 'API 1 – IDSPay RC to Mobile')
   assert.equal(KEY_PROVIDERS.api1, undefined)
-  assert.ok(PROVIDERS.api81)
+  assert.ok(USER_ONLY_PROVIDERS.includes('api1'))
+})
+
+test('a user on API 1 alone: the mobile in our usual record, nothing else asked', async () => {
+  const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+  assert.equal(r.found, true)
+  assert.equal(r.data.REGN_NO, 'HR26AB1209')
+  assert.equal(r.data.MOBILE_NO, '9876543210')
+  assert.equal(r.data.OWNER_NAME, 'NA')
+  assert.deepEqual(r.servedBy, ['api1'])
+  assert.equal(requests.length, 1)
+})
+
+test('a user on API 1 alone, no mobile: not found', async () => {
+  reply = { status: 500, data: { status: { code: 500, type: 'error' }, error: { code: 404, message: 'No mobile number found for this vehicle number' } } }
+  const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+  assert.equal(r.found, false)
 })
 
 test('POSTs api_id, api_key, token_id and the vehicle number to Srv2/rc-to-mobile', async () => {

@@ -20,7 +20,7 @@ const RANGES = [
 ]
 
 // A logged API's name; one no longer known (or 'unknown') keeps its own id instead of the API 7 fallback
-const KNOWN = new Set(PROVIDER_OPTIONS.map((o) => o.value).concat(['api1', 'api2', 'api5', 'api24', 'api32', 'localapi']))
+const KNOWN = new Set(PROVIDER_OPTIONS.map((o) => o.value).concat(['api2', 'api5', 'api24', 'api32', 'localapi']))
 const apiOption = (value) =>
   KNOWN.has(value) ? providerOption(value) : { value, label: value, short: value, tag: 'bg-gray-50 text-gray-500 border-gray-200' }
 // The order APIs are listed in: as in the admin's provider list, then any others

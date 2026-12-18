@@ -1,5 +1,7 @@
 // Vehicle info sources (backend utils/vehicleInfoProvider PROVIDERS): ApiKey.provider and User.rcProvider
 export const PROVIDER_OPTIONS = [
+  // IDSPay RC to Mobile: only the registered mobile number, no other details: given to chosen app users only
+  { value: 'api1', label: 'API 1 – IDSPay RC to Mobile (mobile only)', short: 'API 1 (IDSPay mobile)', tag: 'bg-violet-50 text-violet-700 border-violet-200', button: 'hover:bg-violet-100', userOnly: true },
   { value: 'api3', label: 'API 3 – Parzival API', short: 'Parzival API', tag: 'bg-emerald-50 text-emerald-700 border-emerald-200', button: 'hover:bg-emerald-100' },
   // Transport (commercial) vehicles only; no owner name, chassis, engine or mobile
   { value: 'api4', label: 'API 4 – PeriOne API (transport only)', short: 'PeriOne API', tag: 'bg-sky-50 text-sky-700 border-sky-200', button: 'hover:bg-sky-100' },
@@ -31,7 +33,6 @@ export const DEFAULT_PROVIDER = 'api7'
 
 // Removed sources: only seen on old search logs and API key calls, never offered as a choice
 const REMOVED_OPTIONS = [
-  { value: 'api1', label: 'API 1 – Nikhil API (removed)', short: 'API 1 Nikhil (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api2', label: 'API 2 (removed)', short: 'API 2 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api5', label: 'API 5 (removed)', short: 'API 5 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
   { value: 'api24', label: 'API 2 + API 4 (removed)', short: 'API 2 + 4 (removed)', tag: 'bg-gray-50 text-gray-500 border-gray-200', button: 'hover:bg-gray-100' },
