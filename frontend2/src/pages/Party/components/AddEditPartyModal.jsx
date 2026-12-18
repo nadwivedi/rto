@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
+import { Check, LoaderCircle, Mail, MapPin, Phone, UserRound, UserRoundPlus, UserRoundPen, Users, X } from 'lucide-react'
+import { TextField } from '../../../components/PopupFormUI'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
@@ -91,7 +94,8 @@ const AddEditPartyModal = ({ isOpen, onClose, onSuccess, editData }) => {
     const { name, value, type, checked } = e.target
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      // Mobile keeps digits only, at most 10
+      [name]: type === 'checkbox' ? checked : name === 'mobile' ? value.replace(/\D/g, '').slice(0, 10) : value
     }))
   }
 
@@ -170,202 +174,179 @@ const AddEditPartyModal = ({ isOpen, onClose, onSuccess, editData }) => {
     }
   }
 
+  // Escape closes the popup, unless it is closing the name suggestions or a save is running
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !loading) onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, loading, onClose])
+
   if (!isOpen) return null
 
-  return (
-    <div className='fixed inset-0 bg-black/50 flex items-center justify-center z-[90] p-3 md:p-4'>
-      <div className='popup-surface bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden'>
+  const HeaderIcon = editData ? UserRoundPen : UserRoundPlus
+  const visibleSuggestions = filteredParties.slice(0, 8)
+  const mobileInvalid = formData.mobile.length > 0 && formData.mobile.length !== 10
+
+  // Rendered on the page body so the app's top bar and bottom menu can't cover it; z-[90] keeps it above the order form
+  return createPortal(
+    <div className='fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-2 sm:p-4'>
+      <div role='dialog' aria-modal='true' aria-label={editData ? 'Edit Party' : 'Add New Party'} className='flex max-h-[96vh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_30px_80px_-20px_rgba(30,58,138,0.65)]'>
         {/* Header */}
-        <div className='bg-purple-600 text-white px-4 py-3'>
-          <div className='flex items-center justify-between'>
-            <div className='flex items-center gap-2'>
-              <div className='bg-white/20 p-1.5 rounded-lg'>
-                <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' />
-                </svg>
-              </div>
-              <h3 className='text-base font-bold'>{editData ? 'Edit Party' : 'Add New Party'}</h3>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0a2a8c] via-[#1d4fd8] to-[#7c3aed] px-4 py-3.5 text-white sm:px-6 sm:py-4'>
+          <Users aria-hidden='true' className='pointer-events-none absolute -bottom-6 right-20 hidden h-28 w-28 text-white/10 sm:block' strokeWidth={1.5} />
+          <div className='relative flex items-center gap-3 sm:gap-4'>
+            <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30 sm:h-12 sm:w-12'>
+              <HeaderIcon className='h-6 w-6' />
+            </span>
+            <div className='min-w-0 flex-1'>
+              <h2 className='truncate text-lg font-bold tracking-tight sm:text-[22px]'>{editData ? 'Edit Party' : 'Add New Party'}</h2>
+              <p className='mt-0.5 text-xs text-blue-100 sm:text-sm'>{editData ? 'Update the party details' : 'A customer or company you do work for'}</p>
             </div>
-            <button
-              type='button'
-              onClick={onClose}
-              className='text-white/80 hover:text-white hover:bg-white/20 p-1.5 rounded-lg transition-all'
-            >
-              <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
-              </svg>
+            <button type='button' onClick={onClose} disabled={loading} aria-label='Close' className='flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/20 ring-1 ring-white/30 transition hover:bg-white/30 sm:h-10 sm:w-10'>
+              <X className='h-5 w-5' />
             </button>
           </div>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit}>
-          <div className='p-4 space-y-3 max-h-[65vh] overflow-y-auto'>
-            {/* Party Name */}
-            <div className='relative'>
-              <label className='block text-sm font-semibold text-gray-700 mb-1'>
-                Party Name <span className='text-red-500'>*</span>
-              </label>
-              <input
-                type='text'
-                name='partyName'
-                ref={partyNameRef}
-                value={formData.partyName}
-                onChange={(e) => {
-                  handleChange(e)
-                  if (!editData) {
-                    setShowPartySuggestions(true)
-                    setHighlightedPartyIndex(-1)
-                  }
-                }}
-                onFocus={() => { if (!editData) setShowPartySuggestions(true) }}
-                onBlur={() => setTimeout(() => setShowPartySuggestions(false), 150)}
-                onKeyDown={(e) => handlePartyNameKeyDown(e, swdRef)}
-                placeholder='Enter party/company name'
-                autoComplete='off'
-                className='w-full px-3 py-2 text-sm bg-white border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all uppercase font-semibold text-gray-800 placeholder:font-normal placeholder-gray-400'
-              />
-              {!editData && showPartySuggestions && filteredParties.length > 0 && (
-                <div className='absolute left-0 right-0 top-full mt-1 bg-white border-2 border-purple-200 rounded-lg shadow-xl z-20 max-h-40 overflow-y-auto'>
-                  <div className='px-2.5 py-1 text-[10px] font-semibold text-amber-600 bg-amber-50 border-b border-gray-100'>
-                    Similar party already exists — select to reuse
+        <form onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6'>
+            {/* Name, with existing parties of a similar name listed under it */}
+            <TextField
+              label='Party Name'
+              name='partyName'
+              icon={UserRound}
+              required
+              ref={partyNameRef}
+              value={formData.partyName}
+              onChange={(e) => {
+                handleChange(e)
+                if (!editData) {
+                  setShowPartySuggestions(true)
+                  setHighlightedPartyIndex(-1)
+                }
+              }}
+              onFocus={() => { if (!editData) setShowPartySuggestions(true) }}
+              onBlur={() => setTimeout(() => setShowPartySuggestions(false), 150)}
+              onKeyDown={(e) => handlePartyNameKeyDown(e, swdRef)}
+              placeholder='Party or company name'
+              autoComplete='off'
+              inputClass='font-semibold uppercase placeholder:font-normal placeholder:normal-case'
+              overlay={!editData && showPartySuggestions && visibleSuggestions.length > 0 && (
+                <div className='absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-amber-200 bg-white shadow-[0_18px_40px_-12px_rgba(15,23,42,0.35)]'>
+                  <p className='border-b border-amber-100 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-800'>A party with a similar name already exists. Pick it to fill its details.</p>
+                  <div className='max-h-48 overflow-y-auto p-1.5'>
+                    {visibleSuggestions.map((party, idx) => (
+                      <button
+                        type='button'
+                        key={party._id}
+                        onMouseEnter={() => setHighlightedPartyIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          handlePartySuggestionSelect(party)
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left ${idx === highlightedPartyIndex ? 'bg-blue-50' : 'hover:bg-slate-50'}`}
+                      >
+                        <span className='truncate text-sm font-semibold text-ink'>{party.partyName}</span>
+                        {party.mobile && <span className='shrink-0 font-mono text-xs text-slate-500'>{party.mobile}</span>}
+                      </button>
+                    ))}
                   </div>
-                  {filteredParties.slice(0, 8).map((party, idx) => (
-                    <button
-                      type='button'
-                      key={party._id}
-                      onMouseEnter={() => setHighlightedPartyIndex(idx)}
-                      onMouseDown={(e) => {
-                        e.preventDefault()
-                        handlePartySuggestionSelect(party)
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 transition-colors cursor-pointer border-b border-gray-100 last:border-b-0 ${
-                        idx === highlightedPartyIndex ? 'bg-purple-100' : 'hover:bg-purple-50'
-                      }`}
-                    >
-                      <div className='font-semibold text-gray-800 text-xs'>{party.partyName}</div>
-                      {party.mobile && (
-                        <div className='text-[10px] text-gray-500'>{party.mobile}</div>
-                      )}
-                    </button>
-                  ))}
                 </div>
               )}
-            </div>
+            />
 
-            {/* Son/Wife/Daughter of */}
-            <div>
-              <label className='block text-sm font-semibold text-gray-700 mb-1'>
-                S/o, W/o, D/o
-              </label>
-              <input
-                type='text'
-                name='sonWifeDaughterOf'
-                ref={swdRef}
-                value={formData.sonWifeDaughterOf}
-                onChange={handleChange}
-                onKeyDown={(e) => handleKeyDown(e, mobileRef)}
-                placeholder='Father/Husband name'
-                className='w-full px-3 py-2 text-sm bg-white border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all uppercase font-semibold text-gray-800 placeholder:font-normal placeholder-gray-400'
-              />
-            </div>
+            <TextField
+              label='S/o, W/o, D/o'
+              note='(Optional)'
+              name='sonWifeDaughterOf'
+              icon={UserRound}
+              ref={swdRef}
+              value={formData.sonWifeDaughterOf}
+              onChange={handleChange}
+              onKeyDown={(e) => handleKeyDown(e, mobileRef)}
+              placeholder='Father or husband name'
+              inputClass='uppercase placeholder:normal-case'
+            />
 
-            {/* Mobile Number */}
-            <div>
-              <label className='block text-sm font-semibold text-gray-700 mb-1'>
-                Mobile {!editData && <span className='text-red-500'>*</span>}
-              </label>
-              <input
-                type='tel'
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              <TextField
+                label='Mobile'
                 name='mobile'
+                icon={Phone}
+                required={!editData}
                 ref={mobileRef}
+                type='tel'
+                inputMode='numeric'
                 value={formData.mobile}
                 onChange={handleChange}
                 onKeyDown={(e) => handleKeyDown(e, emailRef)}
-                maxLength='10'
-                placeholder='9876543210'
-                className='w-full px-3 py-2 text-sm bg-white border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all font-semibold text-gray-800 placeholder:font-normal placeholder-gray-400'
+                placeholder='10-digit mobile'
+                invalid={mobileInvalid}
+                hint={mobileInvalid ? `${formData.mobile.length} of 10 digits` : ''}
+                inputClass='font-mono font-semibold tracking-wide placeholder:font-sans placeholder:font-normal placeholder:tracking-normal'
               />
-            </div>
-
-            {/* Email */}
-            <div>
-              <label className='block text-sm font-semibold text-gray-700 mb-1'>
-                Email
-              </label>
-              <input
-                type='email'
+              <TextField
+                label='Email'
+                note='(Optional)'
                 name='email'
+                icon={Mail}
                 ref={emailRef}
+                type='email'
                 value={formData.email}
                 onChange={handleChange}
                 onKeyDown={(e) => handleKeyDown(e, addressRef)}
-                placeholder='email@example.com'
-                className='w-full px-3 py-2 text-sm bg-white border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all font-semibold text-gray-800 placeholder:font-normal placeholder-gray-400'
+                placeholder='name@example.com'
               />
             </div>
 
-            {/* Address */}
+            {/* Address: a taller box in the same style as the fields above */}
             <div>
-              <label className='block text-sm font-semibold text-gray-700 mb-1'>
-                Address
+              <label htmlFor='popup-address' className='mb-1.5 block text-[13px] font-semibold text-ink md:text-sm'>
+                Address <span className='ml-1 text-xs font-medium text-slate-500'>(Optional)</span>
               </label>
-              <textarea
-                name='address'
-                ref={addressRef}
-                value={formData.address}
-                onChange={handleChange}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    if (saveButtonRef.current) {
-                      saveButtonRef.current.focus()
+              <div className='flex items-stretch overflow-hidden rounded-xl border border-[#d7e0ef] bg-[#eef3fb] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#bccbe4] focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10'>
+                <span className='flex w-11 shrink-0 justify-center pt-3 text-[#1b3a7a]'>
+                  <MapPin aria-hidden='true' className='h-[18px] w-[18px]' strokeWidth={2.2} />
+                </span>
+                <textarea
+                  id='popup-address'
+                  name='address'
+                  ref={addressRef}
+                  value={formData.address}
+                  onChange={handleChange}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      saveButtonRef.current?.focus()
                     }
-                  }
-                }}
-                rows='2'
-                placeholder='Complete address'
-                className='w-full px-3 py-2 text-sm bg-white border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all uppercase font-semibold text-gray-800 placeholder:font-normal placeholder-gray-400 resize-none'
-              />
+                  }}
+                  rows='2'
+                  placeholder='House, street, city'
+                  className='min-h-[72px] w-full min-w-0 resize-none rounded-l-xl border-0 bg-white px-3.5 py-2.5 text-sm uppercase text-ink outline-none placeholder:normal-case placeholder:text-slate-400'
+                />
+              </div>
             </div>
           </div>
 
-          {/* Footer */}
-          <div className='flex gap-3 px-4 py-3 bg-gray-50 border-t border-gray-200'>
-            <button
-              type='button'
-              onClick={onClose}
-              className='flex-1 px-4 py-2 text-sm font-semibold text-gray-700 bg-white border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-all'
-            >
-              Cancel
-            </button>
+          <div className='flex shrink-0 gap-2.5 border-t border-blue-100 bg-gradient-to-r from-[#eaf1ff] to-[#f1ecff] px-4 py-3 sm:justify-end sm:px-6'>
+            <button type='button' onClick={onClose} disabled={loading} className='h-11 flex-1 cursor-pointer rounded-full border border-slate-200 bg-white px-7 text-sm font-bold text-ink shadow-sm transition hover:bg-slate-50 disabled:opacity-60 sm:flex-none'>Cancel</button>
             <button
               type='submit'
               ref={saveButtonRef}
               disabled={loading}
-              className='flex-1 px-4 py-2 text-sm font-semibold text-white bg-purple-600 rounded-lg hover:bg-purple-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
+              className='flex h-11 flex-[1.5] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#1546c0] to-[#5b21d6] px-7 text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(67,56,202,0.8)] transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none'
             >
-              {loading ? (
-                <>
-                  <svg className='animate-spin h-4 w-4' fill='none' viewBox='0 0 24 24'>
-                    <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4' />
-                    <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z' />
-                  </svg>
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
-                  </svg>
-                  {editData ? 'Update Party' : 'Save Party'}
-                </>
-              )}
+              {loading ? <LoaderCircle className='h-4 w-4 animate-spin' /> : <Check className='h-4 w-4' strokeWidth={3} />}
+              {loading ? 'Saving…' : editData ? 'Update Party' : 'Save Party'}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

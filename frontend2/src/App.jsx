@@ -52,6 +52,7 @@ import Quotation from './pages/Quotation/Quotation'
 import CashflowReport from './pages/Reports/CashflowReport'
 import SpeedGovernor from './pages/SpeedGovernor/SpeedGovernor'
 import MoneyReceived from './pages/MoneyReceived/MoneyReceived'
+import Expenses from './pages/Expenses/Expenses'
 import VehicleDetails from './pages/VehicleDetails/VehicleDetails'
 import VehicleSearchHistory from './pages/VehicleDetails/VehicleSearchHistory'
 import HsrpSearch from './pages/Hsrp/HsrpSearch'
@@ -212,6 +213,7 @@ function ProtectedLayout() {
                 <Route path='/cashflow-report' element={<CashflowReport />} />
                 <Route path='/speed-governor' element={<SpeedGovernor />} />
                 <Route path='/money-received' element={<MoneyReceived />} />
+                <Route path='/expenses' element={<Expenses />} />
               </Routes>
 
             </main>

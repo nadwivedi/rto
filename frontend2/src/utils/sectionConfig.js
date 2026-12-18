@@ -45,7 +45,8 @@ const sectionGroups = [
       { key: 'renewals', label: 'Renewals', path: '/renewals', icon: '📅' },
       { key: 'paymentFollowUp', label: 'Payment Follow-up', path: '/payment-follow-up', icon: '📞' },
       { key: 'quotation', label: 'Quotation', path: '/quotation', icon: '🧾' },
-      { key: 'cashflow', label: 'Cashflow Reports', path: '/cashflow-report', icon: '💰' }
+      { key: 'cashflow', label: 'Cashflow Reports', path: '/cashflow-report', icon: '💰' },
+      { key: 'expenses', label: 'Expenses', path: '/expenses', icon: '💸' }
     ]
   }
 ]
@@ -81,7 +82,8 @@ export const sectionKeyToRoute = {
   renewals: '/renewals',
   paymentFollowUp: '/payment-follow-up',
   quotation: '/quotation',
-  cashflow: '/cashflow-report'
+  cashflow: '/cashflow-report',
+  expenses: '/expenses'
 }
 
 export const routeToSectionKey = Object.fromEntries(

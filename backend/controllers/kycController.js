@@ -1,6 +1,10 @@
 const Kyc = require('../models/Kyc')
 const { logError, getUserFriendlyError } = require('../utils/errorLogger')
 
+const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// "cg 04 ab-1234" -> "CG04AB1234"
+const plate = (value) => String(value || '').replace(/[\s-]/g, '').toUpperCase()
+
 // Get all KYC documents with search, pagination and filtering
 exports.getAllKyc = async (req, res) => {
   try {
@@ -12,10 +16,14 @@ exports.getAllKyc = async (req, res) => {
     }
 
     if (search) {
+      const rx = { $regex: escapeRegex(String(search).trim()), $options: 'i' }
       query.$or = [
-        { clientName: { $regex: search, $options: 'i' } },
-        { documentNumber: { $regex: search, $options: 'i' } }
+        { clientName: rx },
+        { documentNumber: rx }
       ]
+      // Vehicle numbers match with or without spaces and dashes
+      const vehicle = plate(search)
+      if (vehicle) query.$or.push({ vehicleNumber: { $regex: escapeRegex(vehicle), $options: 'i' } })
     }
 
     const totalRecords = await Kyc.countDocuments(query)
@@ -75,7 +83,7 @@ exports.getKycById = async (req, res) => {
 // Create new KYC document
 exports.createKyc = async (req, res) => {
   try {
-    const { clientName, documentType, documentNumber, aadharFront, aadharBack, documentFile, remarks } = req.body
+    const { clientName, documentType, documentNumber, vehicleNumber, aadharFront, aadharBack, documentFile, remarks } = req.body
 
     if (!clientName || !documentType) {
       return res.status(400).json({
@@ -89,6 +97,7 @@ exports.createKyc = async (req, res) => {
       clientName,
       documentType,
       documentNumber,
+      vehicleNumber: plate(vehicleNumber),
       aadharFront,
       aadharBack,
       documentFile,
@@ -116,7 +125,7 @@ exports.createKyc = async (req, res) => {
 // Update KYC document
 exports.updateKyc = async (req, res) => {
   try {
-    const { clientName, documentType, documentNumber, aadharFront, aadharBack, documentFile, remarks } = req.body
+    const { clientName, documentType, documentNumber, vehicleNumber, aadharFront, aadharBack, documentFile, remarks } = req.body
 
     const kyc = await Kyc.findOne({ _id: req.params.id, userId: req.user.id })
 
@@ -130,6 +139,7 @@ exports.updateKyc = async (req, res) => {
     kyc.clientName = clientName || kyc.clientName
     kyc.documentType = documentType || kyc.documentType
     kyc.documentNumber = documentNumber !== undefined ? documentNumber : kyc.documentNumber
+    kyc.vehicleNumber = vehicleNumber !== undefined ? plate(vehicleNumber) : kyc.vehicleNumber
     kyc.aadharFront = aadharFront !== undefined ? aadharFront : kyc.aadharFront
     kyc.aadharBack = aadharBack !== undefined ? aadharBack : kyc.aadharBack
     kyc.documentFile = documentFile !== undefined ? documentFile : kyc.documentFile

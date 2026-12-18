@@ -30,6 +30,8 @@ const USER_DATA_MODELS = [
   { file: 'agents', model: require('../models/Agent') },
   { file: 'payments_received', model: require('../models/PaymentReceived') },
   { file: 'money_received', model: require('../models/MoneyReceived') },
+  { file: 'expenses', model: require('../models/Expense') },
+  { file: 'expense_types', model: require('../models/ExpenseType') },
   { file: 'expense_breakdowns', model: require('../models/ExpenseBreakdown') },
   { file: 'javak', model: require('../models/Javak') },
   { file: 'kyc', model: require('../models/Kyc') },

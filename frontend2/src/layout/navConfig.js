@@ -3,7 +3,7 @@ import {
   Car, ShieldCheck, BadgeCheck, Landmark, Leaf, Briefcase, Wind, MapPin, Gauge,
   Globe2, FileText, Bus, Timer, Truck,
   IdCard, ArrowLeftRight, FileCheck2, RefreshCw, FileSignature,
-  ClipboardList, Users, Wallet, Receipt, PhoneCall, FileSpreadsheet, BarChart3, LineChart, MessageCircle, Target, UserCheck, CalendarClock,
+  ClipboardList, Users, Wallet, Receipt, PhoneCall, FileSpreadsheet, BarChart3, LineChart, MessageCircle, Target, UserCheck, CalendarClock, ReceiptIndianRupee,
 } from 'lucide-react'
 import { routeToSectionKey } from '../utils/sectionConfig'
 
@@ -65,6 +65,7 @@ export const navSections = [
     items: [
       { name: 'Party', path: '/party', icon: Users },
       { name: 'Money Received', path: '/money-received', icon: Wallet },
+      { name: 'Expenses', path: '/expenses', icon: ReceiptIndianRupee },
       { name: 'Dealer Bill', path: '/dealer-bill', icon: Receipt },
       { name: 'Cashflow Report', path: '/cashflow-report', icon: BarChart3 },
     ],
