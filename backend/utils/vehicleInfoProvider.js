@@ -1235,11 +1235,15 @@ const readSurepassReply = (vehicleNumber, raw, status) => {
 const API8_URL = 'https://kyc-api.surepass.app/api/v1/rc/rc-full'
 
 // Surepass often answers HTTP 500 / 502 and the same number works a moment later, so those two are
-// asked again, up to API8_MAX_ATTEMPTS calls in all, API8_RETRY_DELAY_MS apart. Nothing else is
+// asked again: up to API8_MAX_RETRIES retries, API8_RETRY_DELAY_MS apart, and only while the whole
+// lookup stays within API8_RETRY_BUDGET_MS (a retry gets only the time that is left). Nothing else is
 // retried (a timeout, a "not found", a refused key). How many retries a lookup took is returned as
 // `retries` (also on the error when every try failed) and saved in the admin's search log only.
 const API8_RETRY_STATUSES = [500, 502]
-const API8_MAX_ATTEMPTS = Math.max(1, Number(process.env.API8_MAX_ATTEMPTS) || 7)
+const API8_MAX_RETRIES = Math.max(0, Number(process.env.API8_MAX_RETRIES ?? 8) || 0)
+const API8_RETRY_BUDGET_MS = Math.max(0, Number(process.env.API8_RETRY_BUDGET_MS) || 22000)
+// A retry is not started with less time than this left in the budget
+const API8_MIN_RETRY_MS = 1500
 const API8_RETRY_DELAY_MS = Math.max(0, Number(process.env.API8_RETRY_DELAY_MS ?? 1000) || 0)
 
 const fetchFromApi8 = async (vehicleNumber) => {
@@ -1248,11 +1252,16 @@ const fetchFromApi8 = async (vehicleNumber) => {
   const url = process.env.SUREPASS_API8_URL || API8_URL
   let response
   let retries = 0
+  const timeoutMs = Number(process.env.SUREPASS_API8_TIMEOUT_MS) || 30000
+  const startedAt = Date.now()
+  const timeLeft = () => API8_RETRY_BUDGET_MS - (Date.now() - startedAt)
+  const canRetry = () => retries < API8_MAX_RETRIES && timeLeft() - API8_RETRY_DELAY_MS >= API8_MIN_RETRY_MS
   for (;;) {
     let failedStatus = 0
     try {
       response = await axios.post(url, { id_number: vehicleNumber }, {
-        timeout: Number(process.env.SUREPASS_API8_TIMEOUT_MS) || 30000,
+        // The first call gets the usual timeout; a retry only what is left of the budget
+        timeout: retries ? Math.min(timeoutMs, Math.max(API8_MIN_RETRY_MS, timeLeft())) : timeoutMs,
         validateStatus: (status) => status < 500,
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }
       })
@@ -1264,15 +1273,15 @@ const fetchFromApi8 = async (vehicleNumber) => {
       console.error(`[API 8] ${vehicleNumber} -> ${url} FAILED:`, err.response
         ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`
         : `${err.code || ''} ${err.message}`.trim())
-      if (!API8_RETRY_STATUSES.includes(err.response?.status) || retries + 1 >= API8_MAX_ATTEMPTS) {
+      if (!API8_RETRY_STATUSES.includes(err.response?.status) || !canRetry()) {
         err.retries = retries
         throw err
       }
       failedStatus = err.response.status
     }
-    if (!failedStatus || retries + 1 >= API8_MAX_ATTEMPTS) break
+    if (!failedStatus || !canRetry()) break
     retries++
-    console.warn(`[API 8] ${vehicleNumber} HTTP ${failedStatus} - retry ${retries}/${API8_MAX_ATTEMPTS - 1}`)
+    console.warn(`[API 8] ${vehicleNumber} HTTP ${failedStatus} - retry ${retries}/${API8_MAX_RETRIES}`)
     await sleep(API8_RETRY_DELAY_MS)
   }
   const raw = response.data && typeof response.data === 'object' ? response.data : {}

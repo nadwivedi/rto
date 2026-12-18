@@ -123,10 +123,10 @@ test('API 8: a 500 inside the reply body is asked again too', async () => {
   assert.equal(r.retries, 1)
 })
 
-test('API 8: 500 on all 7 calls is unavailable, with 6 retries on the error', async () => {
-  reply = Array.from({ length: 10 }, () => httpError(500))
-  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable && e.retries === 6)
-  assert.equal(requests.length, 7)
+test('API 8: 500 on all 9 calls is unavailable, with 8 retries on the error', async () => {
+  reply = Array.from({ length: 12 }, () => httpError(500))
+  await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable && e.retries === 8)
+  assert.equal(requests.length, 9)
   assert.equal(alerts.length, 1)
 })
 
@@ -145,4 +145,26 @@ test('API 8: other errors (503, timeout, not found) are not asked again', async 
   const r = await lookup('RJ12XJ0000')
   assert.equal(r.found, false)
   assert.equal(requests.length, 1)
+})
+
+test('API 8: retries stop when the 22 second budget is used up', async () => {
+  const realNow = Date.now
+  const realPost = axios.post
+  let now = 1_000_000
+  Date.now = () => now
+  // Each failed call takes 8 seconds: calls at 0s, 8s and 16s; at 24s nothing is left of the 22s
+  axios.post = async (url, body, config) => {
+    requests.push({ url, body, config })
+    now += 8000
+    throw httpError(502)
+  }
+  try {
+    await assert.rejects(lookup('RJ12XJ1234'), (e) => e.providerUnavailable && e.retries === 2)
+    assert.equal(requests.length, 3)
+    // A retry's timeout is only the time left (22s - 16s = 6s)
+    assert.equal(requests[2].config.timeout, 6000)
+  } finally {
+    Date.now = realNow
+    axios.post = realPost
+  }
 })
