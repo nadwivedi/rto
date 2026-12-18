@@ -3,6 +3,7 @@
 process.env.SUREPASS_TOKEN = 'test-token'
 process.env.IDSPAY_API_ID = 'APITEST'
 process.env.IDSPAY_API_KEY = 'test-key'
+process.env.IDSPAY_TOKEN_ID = 'test-token-id'
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('path')
@@ -49,7 +50,7 @@ test('the old Nikhil RC API is gone: API 1 can not be chosen on its own', () => 
   assert.ok(PROVIDERS.api81)
 })
 
-test('POSTs api_id, api_key, a new token_id and the vehicle number to Srv2/rc-to-mobile', async () => {
+test('POSTs api_id, api_key, token_id and the vehicle number to Srv2/rc-to-mobile', async () => {
   await lookup()
   await lookup()
   assert.equal(requests.length, 2)
@@ -58,8 +59,7 @@ test('POSTs api_id, api_key, a new token_id and the vehicle number to Srv2/rc-to
   assert.equal(body.api_id, 'APITEST')
   assert.equal(body.api_key, 'test-key')
   assert.equal(body.vehicle_number, 'HR26AB1209')
-  assert.ok(body.token_id)
-  assert.notEqual(requests[0].body.token_id, requests[1].body.token_id)
+  assert.equal(body.token_id, 'test-token-id')
   assert.equal(config.headers['Content-Type'], 'application/json')
 })
 
@@ -95,7 +95,7 @@ test('another vehicle\'s mobile is never used', async () => {
   assert.notEqual(r.data.MOBILE_NO, '9876543210')
 })
 
-test('not set up (no IDSPAY_API_ID / IDSPAY_API_KEY): no call, API 8 record as it is', async () => {
+test('not set up (no IDSPAY_API_ID / IDSPAY_API_KEY / IDSPAY_TOKEN_ID): no call, API 8 record as it is', async () => {
   const id = process.env.IDSPAY_API_ID
   delete process.env.IDSPAY_API_ID
   try {

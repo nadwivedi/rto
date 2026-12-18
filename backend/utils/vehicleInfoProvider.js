@@ -1540,14 +1540,12 @@ const recordApi1Usage = async (usage, { vehicleNumber, userId, api = 'rc' } = {}
 
 // API 1 (IDSPay RC to Mobile): POST <base>/Srv2/rc-to-mobile
 // { api_id, api_key, token_id, vehicle_number } -> the vehicle's registered mobile number only.
-// IDSPAY_API_ID / IDSPAY_API_KEY in .env; token_id is our own id for each request.
+// IDSPAY_API_ID / IDSPAY_API_KEY / IDSPAY_TOKEN_ID in .env (the three values from the IDSPay panel).
 // Found: HTTP 200 { status: { code: 200, type: 'success' }, data: { vehicleNumber: 'XXXXXX09' (masked), mobile } }
 // No mobile: HTTP 500 { status: { code: 500 }, error: { code: 404, message: 'No mobile number found ...' } }
 // Used only for the mobile number of API 8 + API 1 (WITH_MOBILE), so the reply is { REGN_NO, MOBILE_NO }.
 const API1_BASE_URL = 'https://javabackend.idspay.in/api/v1/prod'
 const API1_NOT_FOUND = /no mobile|not found|no record|no data/i
-
-const newIdspayTokenId = () => `RTS${Date.now()}${Math.floor(Math.random() * 1e6).toString().padStart(6, '0')}`
 
 // 'XXXXXX09' (masked) against 'HR26AB1209': every character IDSPay did not mask must match, from the end
 const sameMaskedNumber = (masked, vehicleNumber) => {
@@ -1564,12 +1562,13 @@ const sameMaskedNumber = (masked, vehicleNumber) => {
 const fetchFromApi1 = async (vehicleNumber) => {
   const apiId = process.env.IDSPAY_API_ID
   const apiKey = process.env.IDSPAY_API_KEY
-  if (!apiId || !apiKey) throw new Error('API 1 is not set up (IDSPAY_API_ID, IDSPAY_API_KEY)')
+  const tokenId = process.env.IDSPAY_TOKEN_ID
+  if (!apiId || !apiKey || !tokenId) throw new Error('API 1 is not set up (IDSPAY_API_ID, IDSPAY_API_KEY, IDSPAY_TOKEN_ID)')
   const url = `${process.env.IDSPAY_BASE_URL || API1_BASE_URL}/Srv2/rc-to-mobile`
 
   let response
   try {
-    response = await axios.post(url, { api_id: apiId, api_key: apiKey, token_id: newIdspayTokenId(), vehicle_number: vehicleNumber }, {
+    response = await axios.post(url, { api_id: apiId, api_key: apiKey, token_id: tokenId, vehicle_number: vehicleNumber }, {
       timeout: 30000,
       // Their "no mobile found" comes as HTTP 500, so every status is read here
       validateStatus: () => true,
