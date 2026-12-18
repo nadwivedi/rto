@@ -62,7 +62,7 @@ const PROVIDERS = {
 // API 1 (IDSPay) gives only the mobile number, not a record. (The old API 1, the Nikhil RC API, was removed;
 // keys and users on it are moved to the default, see utils/migrateRemovedProviders.)
 const PART_SOURCES = {
-  api1: 'API 1 – RC to Mobile (IDSPay)'
+  api1: 'API 1 – IDSPay RC to Mobile'
 }
 // The name of any source, chosen or part of a combined one
 const sourceName = (source) => PROVIDERS[source] || PART_SOURCES[source] || source
@@ -1948,4 +1948,4 @@ const fetchFromProvider = async (vehicleNumber, { userId, provider } = {}) => {
   return fetchFromApi7(vehicleNumber, { userId })
 }
 
-module.exports = { fetchVehicleInfo, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, CHASSIS_PROVIDERS, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, WITH_MOBILE, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, API1_USAGE_PROVIDER, API1_CHASSIS_USAGE_PROVIDER, mapApi1Fields, COMBINED, mapApi7Fields, mapRcFields, API9_FIELDS, API9_RTO_KEYS }
+module.exports = { fetchVehicleInfo, fetchFromApi1, fetchHsrpInfo, fetchChassisInfo, searchChassisRaw, cleanVehicleNumber, cleanChassisNumber, cleanEngineNumber, chassisProvider, chassisNeedsEngine, CHASSIS_PROVIDERS, PROVIDERS, KEY_PROVIDERS, DEFAULT_PROVIDER, USER_ONLY_PROVIDERS, FALLBACK, WITH_MOBILE, API3_USAGE_PROVIDER, API3_CHASSIS_USAGE_PROVIDER, API5_HSRP_USAGE_PROVIDER, API7_USAGE_PROVIDER, API1_USAGE_PROVIDER, API1_CHASSIS_USAGE_PROVIDER, mapApi1Fields, COMBINED, mapApi7Fields, mapRcFields, API9_FIELDS, API9_RTO_KEYS }
