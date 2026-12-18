@@ -3,8 +3,7 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import { CalendarDays, Phone, Plus, Receipt, Truck, User, Users } from 'lucide-react'
 import AddMoneyReceivedModal from '../Party/components/AddMoneyReceivedModal'
-import { PageWaves, NavbarBand } from '../../components/Waves'
-import PageTopBar from '../../layout/PageTopBar'
+import { PageWaves } from '../../components/Waves'
 import { navSections } from '../../layout/navConfig'
 import { getVehicleNumberParts } from '../../utils/vehicleNoCheck'
 import { PaymentModeBadge } from '../../components/PaymentModePicker'
@@ -60,19 +59,9 @@ const MoneyReceived = () => {
   return (
     <>
       <div className="relative isolate min-h-screen bg-canvas">
-        {/* National Permit waves and navbar band, in the Party section's Party blue */}
+        {/* National Permit waves, in the Party section's Party blue */}
         <PageWaves palette="blue" />
-        <NavbarBand palette="blue" compact />
         <main className="mx-auto max-w-[1400px] px-3 py-4 pb-8 sm:px-5 md:py-6 lg:px-8">
-          <PageTopBar
-            current="Money Received"
-            scope="moneyReceived"
-            boxedMenu
-            badge="count"
-            divider
-            className="mb-5"
-          />
-
           {/* Page heading */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">

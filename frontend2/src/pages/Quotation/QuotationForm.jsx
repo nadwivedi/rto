@@ -199,13 +199,13 @@ const QuotationForm = ({ form, setForm, editing, nextNumber, parties, saving, on
               </div>
 
               <div ref={itemsRef} className='overflow-hidden rounded-xl border border-[#d7e0ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]'>
-                <div className='hidden grid-cols-[36px_minmax(0,1fr)_72px_110px_110px_60px] items-center gap-1 bg-[#eef3fb] px-2 py-2 text-[11px] font-bold uppercase tracking-wide text-[#1b3a7a] md:grid'>
+                <div className='hidden grid-cols-[36px_minmax(0,1fr)_128px_64px_100px_100px_60px] items-center gap-1 bg-[#eef3fb] px-2 py-2 text-[11px] font-bold uppercase tracking-wide text-[#1b3a7a] md:grid'>
                   <span className='text-center'>#</span><span className='px-2'>Description</span>
-                  <span className='px-2'>Qty</span><span className='px-2'>Rate (₹)</span><span className='px-2 text-right'>Amount</span><span />
+                  <span className='px-2'>Vehicle No.</span><span className='px-2'>Qty</span><span className='px-2'>Rate (₹)</span><span className='px-2 text-right'>Amount</span><span />
                 </div>
                 <ul className='divide-y divide-[#e8eef8]'>
                   {form.items.map((it, i) => (
-                    <li key={i} className='group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-1 px-2 py-2 transition hover:bg-[#f5f8fd] md:grid-cols-[36px_minmax(0,1fr)_72px_110px_110px_60px] md:py-1'>
+                    <li key={i} className='group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-1 px-2 py-2 transition hover:bg-[#f5f8fd] md:grid-cols-[36px_minmax(0,1fr)_128px_64px_100px_100px_60px] md:py-1'>
                       <span className='row-span-3 self-start pt-2 text-center text-xs font-bold text-slate-400 md:row-span-1 md:self-center md:pt-0'>{i + 1}</span>
                       <input data-desc={i} className={`${cellInput} font-medium`} value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} placeholder='Description of work' />
                       <div className='flex items-center justify-end md:order-last'>
@@ -216,7 +216,8 @@ const QuotationForm = ({ form, setForm, editing, nextNumber, parties, saving, on
                           <X className='h-4 w-4' />
                         </button>
                       </div>
-                      <div className='col-span-2 grid grid-cols-[70px_1fr] gap-1 md:contents'>
+                      <div className='col-span-2 grid grid-cols-[minmax(0,1.7fr)_48px_minmax(0,1fr)] gap-1 md:contents'>
+                        <input className={`${cellInput} font-semibold uppercase md:tracking-wide placeholder:font-normal placeholder:normal-case placeholder:tracking-normal`} value={it.vehicleNumber || ''} onChange={(e) => setItem(i, 'vehicleNumber', enforceVehicleNumberFormat(it.vehicleNumber || '', e.target.value))} placeholder='Vehicle no.' autoComplete='off' aria-label='Vehicle number' />
                         <input className={`${cellInput} text-center`} value={it.qty} onChange={(e) => setItem(i, 'qty', numInput(e.target.value))} placeholder='1' inputMode='decimal' aria-label='Quantity' />
                         <input className={`${cellInput} text-right`} value={it.rate} onChange={(e) => setItem(i, 'rate', numInput(e.target.value))} onKeyDown={onRateKey(i)} placeholder='0' inputMode='decimal' aria-label='Rate' enterKeyHint='next' />
                       </div>

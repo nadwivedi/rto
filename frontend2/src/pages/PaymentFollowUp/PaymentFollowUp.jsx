@@ -6,7 +6,8 @@ import { useAuth } from '../../context/AuthContext'
 import { enforceVehicleNumberFormat } from '../../utils/vehicleNoCheck'
 import { ContactButtons, FollowUpDateTime, Icon, Modal } from '../Leads/LeadUI'
 import PartyPicker from '../../components/PartyPicker'
-import { CalendarClock, ChevronDown, Plus, Search } from 'lucide-react'
+import { BellRing, Briefcase, CalendarCheck, CalendarClock, CalendarDays, CarFront, Check, ChevronDown, Clock, HandCoins, IndianRupee, Info, LoaderCircle, Phone, Plus, Search, User, X } from 'lucide-react'
+import { Section, TextField } from '../../components/PopupFormUI'
 import {
   API_URL, EMPTY_CALL, EMPTY_PAY_FORM, ICON_PATHS, PAY_STATUSES, PAY_TABS,
   addDays, balanceOf, focusNextOnEnter, followUpLabel, followUpTone, formatDate, formatTime,
@@ -71,7 +72,7 @@ const DATE_PICKS = [
   { label: '15 days', v: () => addDays(15) },
   { label: '1 month', v: () => addDays(30) },
 ]
-const DatePicks = ({ value, onChange }) => (
+const DatePicks = ({ value, onChange, blue }) => (
   <div className='mt-2 flex flex-wrap gap-1.5'>
     {DATE_PICKS.map((q) => {
       const v = q.v()
@@ -81,7 +82,7 @@ const DatePicks = ({ value, onChange }) => (
           type='button'
           tabIndex={-1}
           onClick={() => onChange(v)}
-          className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${value === v ? 'bg-violet-600 text-white' : 'bg-stone-100 text-stone-600 hover:bg-violet-50 hover:text-violet-700'}`}
+          className={blue ? `${blueChip} ${value === v ? blueChipOn : blueChipOff}` : `rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${value === v ? 'bg-violet-600 text-white' : 'bg-stone-100 text-stone-600 hover:bg-violet-50 hover:text-violet-700'}`}
         >
           {q.label}
         </button>
@@ -89,6 +90,61 @@ const DatePicks = ({ value, onChange }) => (
     })}
   </div>
 )
+
+// ---------- Add / edit popup, laid out like the Add New Insurance popup ----------
+const blueChip = 'cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition'
+const blueChipOn = 'bg-[#1d4fd8] text-white shadow-sm'
+const blueChipOff = 'bg-[#eef3fb] text-[#1b3a7a] ring-1 ring-inset ring-[#d7e0ef] hover:bg-[#e2ebfb]'
+const popupLabel = 'mb-1.5 block text-[13px] font-semibold text-ink md:text-sm'
+const popupTextArea = 'min-h-[92px] w-full rounded-xl border border-[#d7e0ef] bg-white px-3.5 py-2.5 text-sm text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition placeholder:text-slate-400 hover:border-[#bccbe4] focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10'
+const FOLLOW_DAYS = [['Today', 0], ['Tomorrow', 1], ['3 days', 3], ['1 week', 7], ['2 weeks', 14], ['1 month', 30]]
+const FOLLOW_TIMES = [['Any time', ''], ['10 AM', '10:00'], ['12 PM', '12:00'], ['3 PM', '15:00'], ['5 PM', '17:00'], ['7 PM', '19:00']]
+
+const BlueChips = ({ options, value, onChange }) => (
+  <div className='mt-2 flex flex-wrap gap-1.5'>
+    {options.map(([label, v]) => (
+      <button key={label} type='button' tabIndex={-1} onClick={() => onChange(v)} className={`${blueChip} ${value === v ? blueChipOn : blueChipOff}`}>{label}</button>
+    ))}
+  </div>
+)
+
+const InsuranceStylePopup = ({ title, subtitle, onClose, onKeyDown, footer, children }) => {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className='fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-2 sm:p-3 md:p-5' onClick={onClose}>
+      <div role='dialog' aria-modal='true' aria-label={title} onClick={(e) => e.stopPropagation()} className='flex max-h-[96vh] w-full max-w-[860px] flex-col overflow-hidden rounded-2xl bg-[#f7faff] shadow-[0_30px_80px_-20px_rgba(30,58,138,0.65)] md:rounded-[20px]'>
+        <div className='relative shrink-0 overflow-hidden bg-gradient-to-r from-[#0a2a8c] via-[#1d4fd8] to-[#7c3aed] px-3.5 py-3 text-white sm:px-5 md:px-7 md:py-4'>
+          <HandCoins aria-hidden='true' className='pointer-events-none absolute -bottom-7 right-[27%] hidden h-36 w-36 text-white/10 md:block' strokeWidth={1.5} />
+          <div className='relative flex items-center gap-3 md:gap-5'>
+            <span className='relative flex h-11 w-11 shrink-0 items-center justify-center md:h-[68px] md:w-[68px]'>
+              <CalendarClock aria-hidden='true' className='absolute inset-0 h-full w-full fill-[#2f7df6]/60 text-[#7fd4ff] drop-shadow-[0_0_10px_rgba(96,190,255,0.75)]' strokeWidth={1.5} />
+            </span>
+            <div className='min-w-0 flex-1'>
+              <h2 className='truncate text-base font-bold tracking-tight sm:text-xl md:text-[26px] md:leading-8'>{title}</h2>
+              <p className='mt-0.5 hidden truncate text-sm text-blue-100 sm:block md:text-[15px]'>{subtitle}</p>
+            </div>
+            <button type='button' onClick={onClose} aria-label='Close' className='flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/20 ring-1 ring-white/30 transition hover:bg-white/30 md:h-11 md:w-11'>
+              <X className='h-5 w-5' />
+            </button>
+          </div>
+        </div>
+        <div onKeyDown={onKeyDown} className='min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-4 md:p-5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#8fb2f3] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-2'>
+          {children}
+        </div>
+        <div className='flex shrink-0 items-center justify-between gap-3 border-t border-blue-100 bg-gradient-to-r from-[#eaf1ff] to-[#f1ecff] px-3 py-3 sm:px-5'>
+          <p className='hidden items-center gap-2 text-[13px] text-[#1b3a7a] md:flex'>
+            <Info className='h-4 w-4 shrink-0' /> Make sure all details are correct before saving.
+          </p>
+          {footer}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 // Reference design: light-blue page with soft sweeps at the top right, layered blue waves along the bottom and dot grids at the sides
 const PageBackdrop = () => (
@@ -624,72 +680,84 @@ const PaymentFollowUp = () => {
 
       {/* ---------- Add / edit ---------- */}
       {formOpen && (
-        <Modal
+        <InsuranceStylePopup
           title={editingId ? 'Edit Payment Follow-up' : 'Add Payment Follow-up'}
+          subtitle={form.partyName ? `For ${form.partyName}` : 'Who owes how much, and when they will pay'}
           onClose={() => setFormOpen(false)}
           onKeyDown={focusNextOnEnter(handleSave)}
           footer={
-            <div className='flex gap-2'>
-              <button type='button' onClick={() => setFormOpen(false)} className='flex-1 rounded-xl bg-stone-100 py-2.5 text-sm font-bold text-stone-600 hover:bg-stone-200'>Cancel</button>
-              <button type='button' onClick={handleSave} disabled={saving} className='flex-1 rounded-xl bg-violet-600 py-2.5 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-50'>
+            <div className='flex w-full gap-2.5 md:w-auto'>
+              <button type='button' onClick={() => setFormOpen(false)} className='h-11 flex-1 cursor-pointer rounded-full border border-slate-200 bg-white px-7 text-sm font-bold text-ink shadow-sm transition hover:bg-slate-50 md:flex-none'>Cancel</button>
+              <button type='button' onClick={handleSave} disabled={saving} className='flex h-11 flex-[1.5] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#1546c0] to-[#5b21d6] px-6 text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(67,56,202,0.8)] transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 disabled:cursor-not-allowed disabled:opacity-60 md:flex-none'>
+                {saving ? <LoaderCircle className='h-4 w-4 animate-spin' /> : <Check className='h-4 w-4' strokeWidth={3} />}
                 {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Save'}
               </button>
             </div>
           }
         >
-          <div className='space-y-3.5'>
-            <div>
-              <label className={labelCls}>Party *</label>
-              <PartyPicker parties={parties} value={form.partyId ? { partyId: form.partyId, partyName: form.partyName } : null} onPick={pickParty} autoFocus={!editingId} />
+          <Section tone='blue' icon={User} title='Party & Amount' subtitle='Who owes the money, and how much'>
+            <div className='sm:col-span-2'>
+              <label className={popupLabel}>Party <span className='text-red-500'>*</span></label>
+              <PartyPicker parties={parties} value={form.partyId ? { partyId: form.partyId, partyName: form.partyName } : null} onPick={pickParty} />
               {partyPending > 0 && (
                 <button
                   type='button'
                   tabIndex={-1}
                   onClick={() => setForm((f) => ({ ...f, amount: String(partyPending) }))}
-                  className='mt-1.5 text-[11px] font-semibold text-violet-700 hover:underline'
+                  className='mt-1.5 cursor-pointer text-xs font-semibold text-[#1d4fd8] hover:underline'
                 >
                   Party balance in software: {rupees(partyPending)} — use this amount
                 </button>
               )}
             </div>
-            <div className='grid grid-cols-2 gap-3'>
-              <div>
-                <label className={labelCls}>Amount to Collect (₹) *</label>
-                <input className={inputCls} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: amountInput(e.target.value) }))} placeholder='e.g. 5000' inputMode='decimal' enterKeyHint='next' />
-              </div>
-              <div>
-                <label className={labelCls}>Mobile</label>
-                <input className={inputCls} value={form.mobile} onChange={(e) => setForm((f) => ({ ...f, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) }))} placeholder='10-digit number' inputMode='numeric' enterKeyHint='next' />
-              </div>
-            </div>
-            <div>
-              <label className={labelCls}>Party Will Pay On</label>
-              <input type='date' className={inputCls} value={form.promiseDate} onChange={(e) => setForm((f) => ({ ...f, promiseDate: e.target.value }))} enterKeyHint='next' />
-              <DatePicks value={form.promiseDate} onChange={(v) => setForm((f) => ({ ...f, promiseDate: v, nextFollowUpDate: f.nextFollowUpDate && f.nextFollowUpDate !== todayISO() ? f.nextFollowUpDate : v }))} />
-            </div>
-            <div className='grid grid-cols-2 gap-3'>
-              <div>
-                <label className={labelCls}>Vehicle No.</label>
-                <input className={`${inputCls} uppercase`} value={form.vehicleNumber} onChange={(e) => setForm((f) => ({ ...f, vehicleNumber: enforceVehicleNumberFormat(f.vehicleNumber, e.target.value) }))} placeholder='Optional' enterKeyHint='next' />
-              </div>
-              <div>
-                <label className={labelCls}>For (work)</label>
-                <input className={inputCls} value={form.purpose} onChange={(e) => setForm((f) => ({ ...f, purpose: e.target.value }))} placeholder='e.g. Fitness + Tax' enterKeyHint='next' />
-              </div>
-            </div>
-            <FollowUpDateTime
-              label={editingId ? 'Next Follow-up (date & time)' : 'First Follow-up (date & time)'}
-              date={form.nextFollowUpDate}
-              time={form.nextFollowUpTime}
-              onDate={(v) => setForm((f) => ({ ...f, nextFollowUpDate: v, nextFollowUpTime: v ? f.nextFollowUpTime : '' }))}
-              onTime={(v) => setForm((f) => ({ ...f, nextFollowUpTime: v }))}
+            <TextField name='pf-amount' label='Amount to Collect (₹)' required icon={IndianRupee} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: amountInput(e.target.value) }))} placeholder='e.g. 5000' inputMode='decimal' enterKeyHint='next' inputClass='font-semibold' />
+            <TextField name='pf-mobile' label='Mobile Number' icon={Phone} type='tel' value={form.mobile} onChange={(e) => setForm((f) => ({ ...f, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) }))} placeholder='10-digit number' inputMode='numeric' enterKeyHint='next' />
+          </Section>
+
+          <Section tone='green' icon={CalendarCheck} title='Payment Details' subtitle='When they will pay, and for which work'>
+            <TextField
+              name='pf-promise'
+              label='Party Will Pay On'
+              icon={CalendarDays}
+              type='date'
+              value={form.promiseDate}
+              onChange={(e) => setForm((f) => ({ ...f, promiseDate: e.target.value }))}
+              enterKeyHint='next'
+              className='sm:col-span-2'
+              below={<DatePicks blue value={form.promiseDate} onChange={(v) => setForm((f) => ({ ...f, promiseDate: v, nextFollowUpDate: f.nextFollowUpDate && f.nextFollowUpDate !== todayISO() ? f.nextFollowUpDate : v }))} />}
             />
-            <div>
-              <label className={labelCls}>Notes</label>
-              <textarea className={`${inputCls} min-h-[70px]`} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} placeholder='Anything to remember about this payment' />
+            <TextField name='pf-vehicle' label='Vehicle No.' note='optional' icon={CarFront} value={form.vehicleNumber} onChange={(e) => setForm((f) => ({ ...f, vehicleNumber: enforceVehicleNumberFormat(f.vehicleNumber, e.target.value) }))} placeholder='CG04AB1234' enterKeyHint='next' autoComplete='off' inputClass='font-semibold uppercase tracking-wide placeholder:font-normal placeholder:normal-case placeholder:tracking-normal' />
+            <TextField name='pf-purpose' label='For (work)' icon={Briefcase} value={form.purpose} onChange={(e) => setForm((f) => ({ ...f, purpose: e.target.value }))} placeholder='e.g. Fitness + Tax' enterKeyHint='next' />
+          </Section>
+
+          <Section tone='violet' icon={BellRing} title={editingId ? 'Next Follow-up' : 'First Follow-up'} subtitle='When to call the party next, and anything to remember'>
+            <TextField
+              name='pf-next-date'
+              label='Follow-up Date'
+              icon={CalendarClock}
+              type='date'
+              value={form.nextFollowUpDate}
+              onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, nextFollowUpDate: v, nextFollowUpTime: v ? f.nextFollowUpTime : '' })) }}
+              enterKeyHint='next'
+              below={<BlueChips options={FOLLOW_DAYS.map(([l, d]) => [l, d ? addDays(d) : todayISO()])} value={form.nextFollowUpDate} onChange={(v) => setForm((f) => ({ ...f, nextFollowUpDate: v, nextFollowUpTime: v ? f.nextFollowUpTime : '' }))} />}
+            />
+            <TextField
+              name='pf-next-time'
+              label='Follow-up Time'
+              icon={Clock}
+              type='time'
+              value={form.nextFollowUpTime}
+              onChange={(e) => setForm((f) => ({ ...f, nextFollowUpTime: e.target.value }))}
+              disabled={!form.nextFollowUpDate}
+              enterKeyHint='next'
+              below={form.nextFollowUpDate && <BlueChips options={FOLLOW_TIMES} value={form.nextFollowUpTime} onChange={(v) => setForm((f) => ({ ...f, nextFollowUpTime: v }))} />}
+            />
+            <div className='sm:col-span-2'>
+              <label htmlFor='pf-notes' className={popupLabel}>Notes</label>
+              <textarea id='pf-notes' className={popupTextArea} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} placeholder='Anything to remember about this payment' />
             </div>
-          </div>
-        </Modal>
+          </Section>
+        </InsuranceStylePopup>
       )}
 
       {/* ---------- Log follow-up ---------- */}

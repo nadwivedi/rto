@@ -28,7 +28,7 @@ export const plusDays = (iso, n) => {
 
 export const itemAmount = (it) => round2((Number(it.qty === '' ? 1 : it.qty) || 0) * (Number(it.rate) || 0))
 
-export const EMPTY_ITEM = { description: '', qty: '1', rate: '' }
+export const EMPTY_ITEM = { description: '', vehicleNumber: '', qty: '1', rate: '' }
 export const emptyForm = () => ({
   partyId: '', partyName: '', mobile: '', address: '', vehicleNumber: '',
   quotationDate: todayISO(), validUntil: addDays(15), subject: '',

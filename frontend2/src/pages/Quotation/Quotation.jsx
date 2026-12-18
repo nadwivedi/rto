@@ -240,7 +240,7 @@ const Quotation = () => {
       // Older quotations kept the vehicle on the item
       vehicleNumber: q.vehicleNumber || q.items.find((it) => it.vehicleNumber)?.vehicleNumber || '',
       quotationDate: q.quotationDate, validUntil: q.validUntil || '', subject: q.subject || '',
-      items: q.items.map((it) => ({ description: it.description, qty: String(it.qty), rate: String(it.rate) })),
+      items: q.items.map((it) => ({ description: it.description, vehicleNumber: it.vehicleNumber || '', qty: String(it.qty), rate: String(it.rate) })),
       discountMode: 'amount', discountInput: q.discount ? String(q.discount) : '', notes: q.notes || '', terms: q.terms || '',
     })
     setView(null)
