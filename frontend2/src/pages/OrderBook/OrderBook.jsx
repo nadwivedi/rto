@@ -4,13 +4,14 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import {
   Plus, Search, Send, CheckCircle2, Undo2, Pencil, Trash2, FileText, ExternalLink,
-  PackageOpen, Truck, Clock, IndianRupee, ChevronLeft, ChevronRight, Receipt, Download, Eye, ClipboardList, FolderClock, ArrowRight, ChevronDown,
+  PackageOpen, Truck, Clock, IndianRupee, ChevronLeft, ChevronRight, Receipt, Download, Eye, ClipboardList, FolderClock, ChevronDown,
   Car, CalendarDays, Phone, EllipsisVertical,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { PageWaves } from '../../components/Waves'
 import { usePageAlerts } from '../../layout/notificationsContext'
 import { OrderFormModal, DispatchModal, DoneModal, Modal } from './OrderModals'
+import StatCard from '../Dashboard/StatCard'
 import { API_URL, WORK_BY_KEY, ITEM_STATUS, workName, rupees, itemVehicle, orderVehicles } from './orderBookUtils'
 import { buildOrderInvoicePdf, orderInvoiceFileName } from './orderInvoicePdf'
 import OrderDetailModal from './OrderDetailModal'
@@ -261,15 +262,6 @@ const OrderCard = ({ order, onView, onEdit, onDelete, onInvoice, onDownloadInvoi
   )
 }
 
-// A soft curve across the right of each summary card, in the card's own colour
-const CardWave = ({ className }) => (
-  <svg aria-hidden='true' className={`pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-3/4 ${className}`} viewBox='0 0 300 100' preserveAspectRatio='none'>
-    <path d='M300 0 H150 C 196 30, 214 70, 300 82 Z' fill='currentColor' opacity='0.22' />
-    <path d='M300 0 H210 C 240 24, 258 50, 300 58 Z' fill='currentColor' opacity='0.18' />
-    <path d='M120 0 C 172 34, 206 78, 300 92' fill='none' stroke='#ffffff' strokeWidth='6' opacity='0.55' />
-  </svg>
-)
-
 const OrderBook = () => {
   const { user } = useAuth()
   const canAdd = user?.type !== 'staff' || user?.permissions?.add !== false
@@ -381,16 +373,12 @@ const OrderBook = () => {
     }
   }
 
-  // card: tinted background and border; box: the icon square; arrow: the round arrow on the right
+  // Dashboard card design in the Order Book's own colours; the first three filter the works by status
   const tiles = [
-    { label: 'Not Forwarded', value: summary?.items?.pending ?? 0, icon: Clock, filter: 'pending',
-      card: 'bg-[#f2f6ff] border-blue-100', box: 'bg-blue-100 text-brand', arrow: 'text-brand', wave: 'text-blue-300' },
-    { label: 'At RTO', value: summary?.items?.dispatched ?? 0, icon: FolderClock, filter: 'dispatched',
-      card: 'bg-[#fff7f0] border-orange-100', box: 'bg-orange-100 text-orange-600', arrow: 'text-orange-600', wave: 'text-orange-300' },
-    { label: 'Work Done', value: summary?.items?.done ?? 0, icon: CheckCircle2, filter: 'done',
-      card: 'bg-[#effbf5] border-emerald-100', box: 'bg-emerald-100 text-emerald-600', arrow: 'text-emerald-600', wave: 'text-emerald-300' },
-    { label: 'Pending Work Value', value: rupees(summary?.pendingValue), icon: IndianRupee, filter: null,
-      card: 'bg-[#f7f3ff] border-violet-100', box: 'bg-gradient-to-br from-violet-500 to-violet-600 text-white shadow-md shadow-violet-500/25', arrow: 'text-violet-600', wave: 'text-violet-300' },
+    { label: 'Not Forwarded', value: summary?.items?.pending ?? 0, icon: Clock, filter: 'pending', accent: 'indigo' },
+    { label: 'At RTO', value: summary?.items?.dispatched ?? 0, icon: FolderClock, filter: 'dispatched', accent: 'gold' },
+    { label: 'Work Done', value: summary?.items?.done ?? 0, icon: CheckCircle2, filter: 'done', accent: 'teal' },
+    { label: 'Pending Work Value', value: rupees(summary?.pendingValue), icon: IndianRupee, filter: null, accent: 'fuchsia' },
   ]
 
   // Bell alerts from the counts above: work still to send to the RTO, and work waiting there
@@ -442,29 +430,17 @@ const OrderBook = () => {
 
         <section className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
           {tiles.map((t) => {
-            const Icon = t.icon
-            const active = t.filter && itemStatus === t.filter
+            const active = Boolean(t.filter) && itemStatus === t.filter
             return (
-              <button
+              <StatCard
                 key={t.label}
-                type='button'
-                disabled={!t.filter}
-                onClick={() => { setItemStatus(active ? '' : t.filter); setPage(1) }}
-                aria-pressed={t.filter ? Boolean(active) : undefined}
-                className={`group relative isolate flex h-full items-center gap-3 overflow-hidden rounded-2xl border p-3.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-14px_rgba(15,23,42,0.25)] transition duration-200 disabled:cursor-default sm:gap-3.5 sm:p-4 ${t.card} ${active ? 'ring-2 ring-brand ring-offset-2 ring-offset-canvas' : 'enabled:hover:-translate-y-px enabled:hover:shadow-[0_10px_24px_-14px_rgba(15,23,42,0.35)]'}`}
-              >
-                <CardWave className={t.wave} />
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${t.box}`}>
-                  <Icon className='h-5 w-5 sm:h-[22px] sm:w-[22px]' strokeWidth={2.2} />
-                </span>
-                <span className='min-w-0 flex-1'>
-                  <span className='block truncate text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl'>{summary ? t.value : '…'}</span>
-                  <span className='mt-0.5 block truncate text-xs font-medium text-slate-500 sm:text-[13px]'>{t.label}</span>
-                </span>
-                <span className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 ring-1 ring-slate-200/70 transition group-enabled:group-hover:translate-x-0.5 sm:flex ${t.arrow}`}>
-                  <ArrowRight className='h-4 w-4' />
-                </span>
-              </button>
+                label={t.label}
+                icon={t.icon}
+                accent={t.accent}
+                value={summary ? t.value : '…'}
+                active={active}
+                onClick={t.filter ? () => { setItemStatus(active ? '' : t.filter); setPage(1) } : undefined}
+              />
             )
           })}
         </section>

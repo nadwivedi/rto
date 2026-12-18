@@ -3,6 +3,7 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import { X, Plus, Trash2, Upload, FileCheck2, Loader2, Search, Check, PenLine, ClipboardList } from 'lucide-react'
 import PartyPicker from '../../components/PartyPicker'
+import AddEditPartyModal from '../Party/components/AddEditPartyModal'
 import PaymentModePicker from '../../components/PaymentModePicker'
 import { SectionTitle } from '../../components/FormSection'
 import { formInputCls, formLabelCls } from '../../utils/formStyles'
@@ -161,8 +162,6 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
   const [parties, setParties] = useState([])
   const [form, setForm] = useState(() => ({
     partyId: partyIdOf(order),
-    vehicleNumber: order?.vehicleNumber || '',
-    ownerName: order?.ownerName || '',
     mobileNumber: order?.mobileNumber || '',
     orderDate: order?.orderDate ? toInput(order.orderDate) : todayIso(),
     received: order ? String(order.received || '') : '',
@@ -170,12 +169,14 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
     remarks: order?.remarks || '',
   }))
   const [items, setItems] = useState(() => (order?.items?.length
-    ? order.items.map((i) => ({ _id: i._id, type: i.type, label: i.label || '', amount: String(i.amount), status: i.status, vehicleNumber: i.vehicleNumber && i.vehicleNumber !== order.vehicleNumber ? i.vehicleNumber : '' }))
+    ? order.items.map((i) => ({ _id: i._id, type: i.type, label: i.label || '', amount: String(i.amount), status: i.status, vehicleNumber: itemVehicle(order, i) }))
     : []))
   const [saving, setSaving] = useState(false)
-  // Vehicle lookup in Vehicle Registration (new orders only): fills owner, mobile and party
-  const [lookup, setLookup] = useState({ state: editing ? 'done' : 'idle', matches: [], index: 0 })
+  const [addingParty, setAddingParty] = useState(false)
+  // Each work's vehicle is looked up in Vehicle Registration: plate -> 'loading' | 'found' | 'none'
+  const [lookups, setLookups] = useState({})
   const amountRefs = useRef({})
+  const vehicleRefs = useRef({})
 
   useEffect(() => {
     axios.get(`${API_URL}/api/parties`, { params: { all: 'true' }, withCredentials: true })
@@ -183,34 +184,27 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
       .catch(() => {})
   }, [])
 
-  const applyVehicle = (v) => {
-    const pid = partyIdOf(v)
-    setForm((f) => ({
-      ...f,
-      vehicleNumber: plateOf(v) || f.vehicleNumber,
-      ownerName: v.ownerName || f.ownerName,
-      mobileNumber: v.mobileNumber || f.mobileNumber,
-      partyId: f.partyId || pid,
-    }))
-    setLookup({ state: 'found', matches: [], index: 0 })
+  // A found vehicle fills party, owner and mobile when they are still empty
+  const lookUpVehicle = async (raw) => {
+    const q = raw.replace(/[\s-]/g, '').toUpperCase()
+    if (q.length < 4 || lookups[q]) return
+    setLookups((l) => ({ ...l, [q]: 'loading' }))
+    try {
+      const res = await axios.get(`${API_URL}/api/vehicle-registrations/search/${encodeURIComponent(q)}`, { withCredentials: true })
+      const list = res.data?.multiple ? res.data.data || [] : [res.data?.data].filter(Boolean)
+      const v = list.find((x) => plateOf(x).replace(/[\s-]/g, '').toUpperCase() === q)
+      setLookups((l) => ({ ...l, [q]: v ? 'found' : 'none' }))
+      if (!v) return
+      const pid = partyIdOf(v)
+      setForm((f) => ({
+        ...f,
+        partyId: f.partyId || pid,
+        mobileNumber: f.mobileNumber || v.mobileNumber || '',
+      }))
+    } catch {
+      setLookups((l) => ({ ...l, [q]: 'none' }))
+    }
   }
-
-  useEffect(() => {
-    const q = form.vehicleNumber.replace(/[\s-]/g, '')
-    if (lookup.state === 'found' || lookup.state === 'done') return
-    if (q.length < 4) { setLookup({ state: 'idle', matches: [], index: 0 }); return }
-    const t = setTimeout(async () => {
-      setLookup((l) => ({ ...l, state: 'loading' }))
-      try {
-        const res = await axios.get(`${API_URL}/api/vehicle-registrations/search/${encodeURIComponent(q)}`, { withCredentials: true })
-        if (res.data?.multiple) setLookup({ state: 'many', matches: res.data.data || [], index: 0 })
-        else if (res.data?.data) applyVehicle(res.data.data)
-      } catch {
-        setLookup({ state: 'none', matches: [], index: 0 })
-      }
-    }, 350)
-    return () => clearTimeout(t)
-  }, [form.vehicleNumber]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = useMemo(() => items.reduce((s, i) => s + (Number(i.amount) || 0), 0), [items])
   const received = Number(form.received) || 0
@@ -220,27 +214,42 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
   const setItem = (idx, k, v) => setItems((list) => list.map((it, i) => (i === idx ? { ...it, [k]: v } : it)))
   const isAdded = (w) => items.some((i) => i.type === w.type && (w.type !== 'other' || i.label === w.label))
 
+  // A new work starts with the vehicle of the work above it; the cursor goes to the vehicle box when there is none yet
   const addWork = (w) => {
     const idx = items.length
-    setItems((list) => [...list, { type: w.type, label: w.type === 'other' ? w.label : '', amount: '', vehicleNumber: '' }])
-    setTimeout(() => amountRefs.current[idx]?.focus(), 0)
+    const vehicleNumber = items[idx - 1]?.vehicleNumber || ''
+    setItems((list) => [...list, { type: w.type, label: w.type === 'other' ? w.label : '', amount: '', vehicleNumber }])
+    setTimeout(() => (vehicleNumber ? amountRefs.current[idx] : vehicleRefs.current[idx])?.focus(), 0)
   }
 
   const pickParty = (p) => setForm((f) => (p
-    ? { ...f, partyId: p._id, ownerName: f.ownerName || p.partyName || '', mobileNumber: f.mobileNumber || p.mobile || '' }
+    ? { ...f, partyId: p._id, mobileNumber: p.mobile || f.mobileNumber }
     : { ...f, partyId: '' }))
   const selectedParty = parties.find((p) => p._id === form.partyId)
 
+  // A party made with the + button joins the list and is picked straight away
+  const partyAdded = (p) => {
+    if (!p?._id) return
+    setParties((list) => [...list.filter((x) => x._id !== p._id), p])
+    pickParty(p)
+  }
+
   const save = async () => {
-    if (!form.vehicleNumber.trim()) return toast.error('Enter the vehicle number')
+    if (!form.partyId) return toast.error('Select the party, or add a new one with +')
     if (items.length === 0) return toast.error('Add at least one work')
+    const noVehicle = items.findIndex((i) => !i.vehicleNumber.trim())
+    if (noVehicle >= 0) {
+      vehicleRefs.current[noVehicle]?.focus()
+      return toast.error(`Enter the vehicle number for ${workName(items[noVehicle])}`)
+    }
     if (items.some((i) => i.amount === '' || Number(i.amount) < 0)) return toast.error('Enter the amount for every work')
     if (items.some((i) => i.type === 'other' && !i.label.trim())) return toast.error('Write the name of the "Other work"')
     if (receivedTooMuch) return toast.error('Received cannot be more than the order total')
 
     const body = {
       ...form,
-      vehicleNumber: form.vehicleNumber.replace(/[\s-]/g, '').toUpperCase(),
+      // The first work's vehicle is the order's main one
+      vehicleNumber: items[0].vehicleNumber,
       orderDate: fromInput(form.orderDate),
       received,
       paymentMode: received > 0 ? form.paymentMode : undefined,
@@ -263,22 +272,13 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') {
-        if (lookup.state === 'many') setLookup((l) => ({ ...l, state: 'idle', matches: [] }))
-        else onClose()
-      }
+      if (addingParty) return
+      if (e.key === 'Escape') onClose()
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save() }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   })
-
-  const onVehicleKey = (e) => {
-    if (lookup.state !== 'many' || !lookup.matches.length) return
-    if (e.key === 'ArrowDown') { e.preventDefault(); setLookup((l) => ({ ...l, index: Math.min(l.index + 1, l.matches.length - 1) })) }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setLookup((l) => ({ ...l, index: Math.max(l.index - 1, 0) })) }
-    if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); applyVehicle(lookup.matches[lookup.index]) }
-  }
 
   return (
     <div className='fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-2 md:p-4' role='dialog' aria-modal='true'>
@@ -302,71 +302,31 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
         </div>
 
         <div className='flex-1 overflow-y-auto p-3 md:p-6'>
-          {/* 1. Vehicle & party */}
+          {/* 1. Party and date; vehicles are asked on each work */}
           <div className='mb-4 rounded-xl border-2 border-indigo-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-3 md:mb-6 md:p-6'>
-            <SectionTitle n='1' color='bg-indigo-600'>Vehicle &amp; Party</SectionTitle>
-            <div className='grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4'>
-              <div className='relative'>
-                <label className={formLabelCls}>Main Vehicle Number <span className='text-red-500'>*</span></label>
-                <div className='relative'>
-                  <input
-                    value={form.vehicleNumber}
-                    autoFocus={!editing}
-                    autoComplete='off'
-                    onChange={(e) => {
-                      setForm((f) => ({ ...f, vehicleNumber: e.target.value.toUpperCase().replace(/\s+/g, '') }))
-                      if (!editing) setLookup((l) => ({ ...l, state: 'idle' }))
-                    }}
-                    onKeyDown={onVehicleKey}
-                    placeholder='e.g. CG04AB1234'
-                    className={`${formInputCls('focus:ring-indigo-500')} pr-9 font-mono font-bold uppercase tracking-wider ${lookup.state === 'found' ? '!border-green-500' : ''}`}
-                  />
-                  <span className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2'>
-                    {lookup.state === 'loading' && <Loader2 className='h-4 w-4 animate-spin text-indigo-500' />}
-                    {lookup.state === 'found' && <Check className='h-5 w-5 text-green-600' />}
-                  </span>
-                </div>
-                {lookup.state === 'found' && <p className='mt-1 text-xs font-semibold text-green-600'>✓ Vehicle found — owner details filled</p>}
-                {lookup.state === 'none' && <p className='mt-1 text-xs font-semibold text-amber-600'>Not in Vehicle Registration — enter details below</p>}
-                {(lookup.state === 'idle' || lookup.state === 'done') && <p className='mt-1 text-xs text-gray-500'>Works use this vehicle; type another number on a work for a different vehicle</p>}
-                {lookup.state === 'many' && lookup.matches.length > 0 && (
-                  <div className='absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-indigo-200 bg-white shadow-xl'>
-                    <p className='sticky top-0 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700'>{lookup.matches.length} vehicles match · ↑↓ and Enter to pick</p>
-                    {lookup.matches.map((v, idx) => (
-                      <button
-                        key={v._id}
-                        type='button'
-                        onMouseEnter={() => setLookup((l) => ({ ...l, index: idx }))}
-                        onClick={() => applyVehicle(v)}
-                        className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm ${idx === lookup.index ? 'bg-indigo-50' : 'hover:bg-gray-50'}`}
-                      >
-                        <span className='font-mono font-bold text-gray-800'>{plateOf(v)}</span>
-                        <span className='truncate text-xs text-gray-500'>{v.ownerName || 'N/A'}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+            <SectionTitle n='1' color='bg-indigo-600'>Party &amp; Date</SectionTitle>
+            {/* One row: date, party (with + to add one) and mobile */}
+            <div className='grid grid-cols-1 gap-3 md:grid-cols-[170px_minmax(0,1fr)_190px] md:gap-4'>
               <div>
                 <label className={formLabelCls}>Order Date</label>
                 <input type='date' value={form.orderDate} onChange={set('orderDate')} className={formInputCls('focus:ring-indigo-500')} />
               </div>
-              <div className='md:col-span-2'>
-                <label className={formLabelCls}>Party <span className='font-normal text-gray-400'>(optional)</span></label>
-                <div className='flex gap-2'>
-                  <div className='flex-1'>
-                    <PartyPicker parties={parties} value={selectedParty ? { partyId: selectedParty._id, partyName: selectedParty.partyName } : null} onPick={pickParty} />
-                  </div>
-                  {form.partyId && (
-                    <button type='button' onClick={() => pickParty(null)} className='shrink-0 rounded-lg border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-600 hover:bg-gray-100'>
-                      No party
-                    </button>
-                  )}
-                </div>
-              </div>
               <div>
-                <label className={formLabelCls}>Owner Name</label>
-                <input value={form.ownerName} onChange={set('ownerName')} placeholder='Vehicle owner' className={`${formInputCls('focus:ring-indigo-500')} font-semibold`} />
+                <label className={formLabelCls}>Party <span className='text-red-500'>*</span></label>
+                <div className='flex gap-2'>
+                  <div className='min-w-0 flex-1'>
+                    <PartyPicker parties={parties} autoFocus={!editing} value={selectedParty ? { partyId: selectedParty._id, partyName: selectedParty.partyName } : null} onPick={pickParty} />
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() => setAddingParty(true)}
+                    title='Add a new party'
+                    aria-label='Add a new party'
+                    className='flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30'
+                  >
+                    <Plus className='h-5 w-5' strokeWidth={2.5} />
+                  </button>
+                </div>
               </div>
               <div>
                 <label className={formLabelCls}>Mobile</label>
@@ -422,16 +382,26 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
                     const Icon = work.icon
                     return (
                       <li key={it._id || idx} className='grid grid-cols-[minmax(0,1fr)_120px_40px] items-center gap-2 px-3 py-2 md:grid-cols-[150px_minmax(0,1.1fr)_minmax(0,1fr)_120px_40px]'>
-                        {/* Vehicle: blank means the main vehicle, shown as the placeholder. On phones it sits under the work. */}
-                        <input
-                          value={it.vehicleNumber}
-                          disabled={locked}
-                          onChange={(e) => setItem(idx, 'vehicleNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                          placeholder={form.vehicleNumber || 'Vehicle no.'}
-                          aria-label={`Vehicle for ${workName(it)}`}
-                          title='Leave as it is for the main vehicle, or type another vehicle number'
-                          className={`${formInputCls('focus:ring-amber-500')} row-start-2 font-mono text-sm font-bold uppercase tracking-wide placeholder:font-bold placeholder:text-gray-600 disabled:bg-gray-50 disabled:text-gray-500 disabled:placeholder:text-gray-500 md:row-start-auto`}
-                        />
+                        {/* Vehicle for this work; checked in Vehicle Registration when the box is left. On phones it sits under the work. */}
+                        <span className='relative row-start-2 md:row-start-auto'>
+                          <input
+                            ref={(el) => { vehicleRefs.current[idx] = el }}
+                            value={it.vehicleNumber}
+                            disabled={locked}
+                            autoFocus={!editing && idx === 0 && !it.vehicleNumber}
+                            onChange={(e) => setItem(idx, 'vehicleNumber', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                            onBlur={(e) => lookUpVehicle(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); amountRefs.current[idx]?.focus() } }}
+                            placeholder='CG04AB1234'
+                            aria-label={`Vehicle for ${workName(it)}`}
+                            aria-required='true'
+                            className={`${formInputCls('focus:ring-amber-500', !it.vehicleNumber)} pr-7 font-mono text-sm font-bold uppercase tracking-wide placeholder:font-normal placeholder:text-gray-400 disabled:bg-gray-50 disabled:text-gray-500 ${lookups[it.vehicleNumber] === 'found' ? '!border-green-500' : ''}`}
+                          />
+                          <span className='pointer-events-none absolute right-2 top-1/2 -translate-y-1/2'>
+                            {lookups[it.vehicleNumber] === 'loading' && <Loader2 className='h-3.5 w-3.5 animate-spin text-amber-500' />}
+                            {lookups[it.vehicleNumber] === 'found' && <Check aria-label='Found in Vehicle Registration' className='h-4 w-4 text-green-600' />}
+                          </span>
+                        </span>
                         {it.type === 'other' ? (
                           <span className='relative'>
                             <Icon className='pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400' />
@@ -555,6 +525,7 @@ export const OrderFormModal = ({ order, onClose, onSaved }) => {
           </div>
         </div>
       </div>
+      {addingParty && <AddEditPartyModal isOpen onClose={() => setAddingParty(false)} onSuccess={partyAdded} />}
     </div>
   )
 }

@@ -78,6 +78,9 @@ const plate = (v) => String(v || '').replace(/[\s-]/g, '').toUpperCase()
 // The vehicle a work is for: its own, else the order's main vehicle
 const vehicleOf = (order, item) => item.vehicleNumber || order.vehicleNumber
 
+// First vehicle named on the works sent, used as the order's main vehicle when none is sent
+const firstItemVehicle = (items) => (Array.isArray(items) ? plate(items.find((i) => plate(i?.vehicleNumber))?.vehicleNumber) : '')
+
 // Items sent from the form: [{ type, label, amount, vehicleNumber }]; a blank vehicle means the order's main vehicle
 const cleanItems = (items) => {
   if (!Array.isArray(items)) return { error: 'Add at least one work item' }
@@ -205,7 +208,7 @@ exports.createOrder = async (req, res) => {
   try {
     const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, paymentMode, remarks } = req.body || {}
     if (paymentMode && !PAYMENT_MODES.includes(paymentMode)) return res.status(400).json({ success: false, message: 'Payment mode must be Cash, UPI or Bank' })
-    const vno = plate(vehicleNumber)
+    const vno = plate(vehicleNumber) || firstItemVehicle(items)
     if (!vno) return res.status(400).json({ success: false, message: 'Vehicle number is required' })
     if (orderDate && !DATE_RE.test(orderDate)) return res.status(400).json({ success: false, message: 'Order date must be DD-MM-YYYY' })
 
@@ -252,7 +255,7 @@ exports.updateOrder = async (req, res) => {
     const { partyId, vehicleNumber, ownerName, mobileNumber, orderDate, items, received, paymentMode, remarks } = req.body || {}
     if (paymentMode && !PAYMENT_MODES.includes(paymentMode)) return res.status(400).json({ success: false, message: 'Payment mode must be Cash, UPI or Bank' })
 
-    const mainVehicle = vehicleNumber !== undefined ? plate(vehicleNumber) : order.vehicleNumber
+    const mainVehicle = plate(vehicleNumber) || firstItemVehicle(items) || order.vehicleNumber
     if (!mainVehicle) return res.status(400).json({ success: false, message: 'Vehicle number is required' })
 
     if (items !== undefined) {
@@ -284,7 +287,7 @@ exports.updateOrder = async (req, res) => {
       })
     }
 
-    if (vehicleNumber !== undefined) order.vehicleNumber = mainVehicle
+    order.vehicleNumber = mainVehicle
     if (orderDate !== undefined) {
       if (orderDate && !DATE_RE.test(orderDate)) return res.status(400).json({ success: false, message: 'Order date must be DD-MM-YYYY' })
       order.orderDate = orderDate || order.orderDate
