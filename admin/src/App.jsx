@@ -14,6 +14,7 @@ import Export from './pages/Export';
 import Alerts from './pages/Alerts';
 import Logs from './pages/Logs';
 import ApiSearches from './pages/ApiSearches';
+import Api8Stats from './pages/Api8Stats';
 import ApiReport from './pages/ApiReport';
 import ChassisSearch from './pages/ChassisSearch';
 import ConsoleUsers from './pages/ConsoleUsers';
@@ -171,6 +172,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ApiSearches />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/api8-stats"
+                element={
+                  <ProtectedRoute>
+                    <Api8Stats />
                   </ProtectedRoute>
                 }
               />

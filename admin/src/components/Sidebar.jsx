@@ -12,6 +12,7 @@ import {
   Terminal,
   LayoutDashboard,
   Newspaper,
+  Repeat,
   ScrollText,
   ScanLine,
   Search,
@@ -42,6 +43,7 @@ const NAV_ITEMS = [
 const MORE_ITEMS = [
   { to: '/api-report', label: 'API Report', icon: BarChart3 },
   { to: '/api-searches', label: 'API Searches', icon: Search },
+  { to: '/api8-stats', label: 'API 8 Retry Stats', icon: Repeat },
   { to: '/chassis-search', label: 'Search RC by Chassis', icon: ScanLine },
   { to: '/blogs', label: 'Manage Blogs', icon: Newspaper },
   { to: '/vehicle-registrations', label: 'Vehicle Registrations', icon: Car },

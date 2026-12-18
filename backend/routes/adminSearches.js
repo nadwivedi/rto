@@ -9,6 +9,8 @@ router.use(adminAuthMiddleware)
 router.get('/', adminSearchLogController.listSearches)
 // Searches per API: in total and day by day, for a date range
 router.get('/report', adminSearchLogController.getReport)
+// API 8 (Surepass): success on the first call vs after our retries on HTTP 500 / 502
+router.get('/api8-stats', adminSearchLogController.getApi8Stats)
 router.get('/:kind/:id', adminSearchLogController.getSearch)
 
 module.exports = router

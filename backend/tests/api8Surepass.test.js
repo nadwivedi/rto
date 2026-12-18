@@ -11,6 +11,10 @@ const stubModule = (rel, exports) => {
   require.cache[file] = { id: file, filename: file, loaded: true, exports }
 }
 stubModule('models/ApiUsage.js', { findOneAndUpdate: async () => {} })
+// Each lookup's stats (models/Api8Lookup), saved only when the database is connected
+const saved = []
+stubModule('models/Api8Lookup.js', { create: async (doc) => { saved.push(doc) } })
+Object.defineProperty(require('mongoose').connection, 'readyState', { get: () => 1, configurable: true })
 stubModule('utils/adminAlerts.js', { raiseAlert: async (a) => { alerts.push(a) }, autoResolveAlerts: async () => {} })
 
 const axios = require('axios')
@@ -36,7 +40,7 @@ const RECORD = {
   owner_entity_type: 'INDIVIDUAL', rto_code: 'RJ12', response_metadata: { masked_chassis: false, masked_engine: false, masked_owner_name: false }
 }
 
-beforeEach(() => { alerts.length = 0; requests = [] })
+beforeEach(() => { alerts.length = 0; requests = []; saved.length = 0 })
 
 test('API 8 can be chosen for API keys', () => {
   assert.equal(KEY_PROVIDERS.api8, 'API 8 – Surepass API')
@@ -167,4 +171,29 @@ test('API 8: retries stop when the 22 second budget is used up', async () => {
     Date.now = realNow
     axios.post = realPost
   }
+})
+
+test('API 8: every lookup is saved for the admin stats (first call vs after retries)', async () => {
+  reply = [httpError(500), httpError(502), FOUND()]
+  await lookup('RJ12XJ1234')
+  assert.equal(saved.length, 1)
+  assert.equal(saved[0].outcome, 'found')
+  assert.equal(saved[0].firstOutcome, 'failed')
+  assert.equal(saved[0].attempts, 3)
+  assert.equal(saved[0].retries, 2)
+  assert.deepEqual(saved[0].statuses, [500, 502, 200])
+
+  saved.length = 0
+  reply = { status: 422, data: { success: false, status_code: 422, message: 'Verification Failed.', data: {} } }
+  await lookup('RJ12XJ0000')
+  assert.equal(saved[0].outcome, 'not_found')
+  assert.equal(saved[0].firstOutcome, 'not_found')
+  assert.deepEqual(saved[0].statuses, [422])
+
+  saved.length = 0
+  reply = Array.from({ length: 12 }, () => httpError(500))
+  await assert.rejects(lookup('RJ12XJ1234'))
+  assert.equal(saved[0].outcome, 'failed')
+  assert.equal(saved[0].attempts, 9)
+  assert.equal(saved[0].retries, 8)
 })

@@ -1,7 +1,9 @@
 const axios = require('axios')
+const mongoose = require('mongoose')
 const ApiUsage = require('../models/ApiUsage')
+const Api8Lookup = require('../models/Api8Lookup')
 const { raiseAlert, autoResolveAlerts } = require('./adminAlerts')
-const { withLogContext } = require('./logContext')
+const { withLogContext, getLogContext } = require('./logContext')
 
 const toNumber = (value) => {
   const n = Number(value)
@@ -1246,7 +1248,40 @@ const API8_RETRY_BUDGET_MS = Math.max(0, Number(process.env.API8_RETRY_BUDGET_MS
 const API8_MIN_RETRY_MS = 1500
 const API8_RETRY_DELAY_MS = Math.max(0, Number(process.env.API8_RETRY_DELAY_MS ?? 1000) || 0)
 
+// Each API 8 lookup is saved (models/Api8Lookup) for the admin's API 8 Retry Stats page
+const saveApi8Lookup = ({ vehicleNumber, outcome, retries, statuses, startedAt }) => {
+  if (!statuses.length) return
+  // Only with a database (never in tests); a failed save never fails the search
+  if (mongoose.connection.readyState !== 1) return
+  const context = getLogContext() || {}
+  Api8Lookup.create({
+    vehicleNumber,
+    outcome,
+    firstOutcome: retries > 0 ? 'failed' : outcome,
+    attempts: statuses.length,
+    retries,
+    statuses,
+    durationMs: Date.now() - startedAt,
+    userId: context.userId,
+    via: context.via
+  }).catch((err) => console.error('[API 8] could not save the lookup stats:', err.message))
+}
+
 const fetchFromApi8 = async (vehicleNumber) => {
+  const statuses = []
+  const startedAt = Date.now()
+  try {
+    const result = await callApi8(vehicleNumber, statuses)
+    saveApi8Lookup({ vehicleNumber, outcome: result.found ? 'found' : 'not_found', retries: result.retries, statuses, startedAt })
+    return result
+  } catch (err) {
+    saveApi8Lookup({ vehicleNumber, outcome: 'failed', retries: err.retries || 0, statuses, startedAt })
+    throw err
+  }
+}
+
+// `statuses` gets the HTTP status of every call made (0 when there was no reply)
+const callApi8 = async (vehicleNumber, statuses) => {
   const token = process.env.SUREPASS_TOKEN
   if (!token) throw new Error('API 8 is not set up (SUREPASS_TOKEN)')
   const url = process.env.SUREPASS_API8_URL || API8_URL
@@ -1268,7 +1303,9 @@ const fetchFromApi8 = async (vehicleNumber) => {
       // A 500 / 502 can also come inside a reply sent with a lower HTTP status
       const bodyStatus = Number(response.data?.status_code) || 0
       if (response.data?.success !== true && API8_RETRY_STATUSES.includes(bodyStatus)) failedStatus = bodyStatus
+      statuses.push(failedStatus || response.status)
     } catch (err) {
+      statuses.push(Number(err.response?.status) || 0)
       // Network error, timeout or a 5xx from Surepass
       console.error(`[API 8] ${vehicleNumber} -> ${url} FAILED:`, err.response
         ? `HTTP ${err.response.status} ${replyLog(err.response.data)}`

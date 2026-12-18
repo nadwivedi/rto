@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
 const RcSearchLog = require('../models/RcSearchLog')
 const ApiKeyCall = require('../models/ApiKeyCall')
+const Api8Lookup = require('../models/Api8Lookup')
 const ApiKey = require('../models/ApiKey')
 const User = require('../models/User')
 const Employee = require('../models/Employee')
@@ -284,6 +285,73 @@ exports.getSearch = async (req, res) => {
     res.json({
       success: true,
       data: { response: row.response || null, replyBody: row.replyBody || null, statusCode: row.statusCode || null }
+    })
+  } catch (error) {
+    sendError(res, req, error)
+  }
+}
+
+/**
+ * GET /api/admin/searches/api8-stats?from=YYYY-MM-DD&to=YYYY-MM-DD (India dates, default the last 7 days)
+ * API 8 (Surepass) with and without our retries on HTTP 500 / 502. `first` is what the first call alone
+ * gave: what a search got before retries were added (one call). `final` is what users get now.
+ * `hits` is every call made to Surepass. Success = Surepass answered (found or a plain not found).
+ */
+exports.getApi8Stats = async (req, res) => {
+  try {
+    const today = istToday()
+    const toDay = req.query.to || today
+    const fromDay = req.query.from || addDays(toDay, -6)
+    const from = istDayStart(fromDay)
+    const to = istDayStart(toDay)
+    if (!from || !to) return badRequest(res, 'Invalid date')
+    if (from > to) return badRequest(res, 'The start date is after the end date')
+    if (to - from > 366 * 86400000) return badRequest(res, 'Choose at most one year')
+    const match = { createdAt: { $gte: from, $lt: new Date(to.getTime() + 86400000) } }
+
+    const is = (field, value) => ({ $cond: [{ $eq: [field, value] }, 1, 0] })
+    const counts = {
+      lookups: { $sum: 1 },
+      hits: { $sum: '$attempts' },
+      retries: { $sum: '$retries' },
+      retried: { $sum: { $cond: [{ $gt: ['$retries', 0] }, 1, 0] } },
+      firstFound: { $sum: is('$firstOutcome', 'found') },
+      firstNotFound: { $sum: is('$firstOutcome', 'not_found') },
+      firstFailed: { $sum: is('$firstOutcome', 'failed') },
+      found: { $sum: is('$outcome', 'found') },
+      notFound: { $sum: is('$outcome', 'not_found') },
+      failed: { $sum: is('$outcome', 'failed') },
+      durationMs: { $sum: { $ifNull: ['$durationMs', 0] } },
+      retriedDurationMs: { $sum: { $cond: [{ $gt: ['$retries', 0] }, { $ifNull: ['$durationMs', 0] }, 0] } }
+    }
+    const day = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Kolkata' } }
+
+    const [totals, days, byRetries, statuses] = await Promise.all([
+      Api8Lookup.aggregate([{ $match: match }, { $group: { _id: null, ...counts } }]),
+      Api8Lookup.aggregate([{ $match: match }, { $group: { _id: day, ...counts } }, { $sort: { _id: -1 } }]),
+      Api8Lookup.aggregate([
+        { $match: match },
+        { $group: { _id: '$retries', lookups: { $sum: 1 }, failed: { $sum: is('$outcome', 'failed') } } },
+        { $sort: { _id: 1 } }
+      ]),
+      Api8Lookup.aggregate([
+        { $match: match },
+        { $unwind: '$statuses' },
+        { $group: { _id: '$statuses', calls: { $sum: 1 } } },
+        { $sort: { calls: -1 } }
+      ])
+    ])
+    const clean = ({ _id, ...rest }) => rest
+    res.json({
+      success: true,
+      data: {
+        from: fromDay,
+        to: toDay,
+        totals: totals[0] ? clean(totals[0]) : null,
+        days: days.map((d) => ({ day: d._id, ...clean(d) })),
+        byRetries: byRetries.map((r) => ({ retries: r._id, lookups: r.lookups, failed: r.failed })),
+        statuses: statuses.map((s) => ({ status: s._id, calls: s.calls }))
+      }
     })
   } catch (error) {
     sendError(res, req, error)
