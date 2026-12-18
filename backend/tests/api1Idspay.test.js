@@ -44,10 +44,10 @@ beforeEach(() => {
   reply = idspay('9876543210')
 })
 
-test('API 1 can be given to app users, never to API keys', () => {
+test('API 1 can be given to API keys and app users', () => {
   assert.equal(PROVIDERS.api1, 'API 1 – IDSPay RC to Mobile')
-  assert.equal(KEY_PROVIDERS.api1, undefined)
-  assert.ok(USER_ONLY_PROVIDERS.includes('api1'))
+  assert.equal(KEY_PROVIDERS.api1, 'API 1 – IDSPay RC to Mobile')
+  assert.ok(!USER_ONLY_PROVIDERS.includes('api1'))
 })
 
 test('a user on API 1 alone: the mobile in our usual record, nothing else asked', async () => {

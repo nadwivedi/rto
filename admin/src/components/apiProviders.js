@@ -1,7 +1,7 @@
 // Vehicle info sources (backend utils/vehicleInfoProvider PROVIDERS): ApiKey.provider and User.rcProvider
 export const PROVIDER_OPTIONS = [
-  // IDSPay RC to Mobile: only the registered mobile number, no other details: given to chosen app users only
-  { value: 'api1', label: 'API 1 – IDSPay RC to Mobile (mobile only)', short: 'API 1 (IDSPay mobile)', tag: 'bg-violet-50 text-violet-700 border-violet-200', button: 'hover:bg-violet-100', userOnly: true },
+  // IDSPay RC to Mobile: only the registered mobile number, no other details. For API keys and app users
+  { value: 'api1', label: 'API 1 – IDSPay RC to Mobile (mobile only)', short: 'API 1 (IDSPay mobile)', tag: 'bg-violet-50 text-violet-700 border-violet-200', button: 'hover:bg-violet-100' },
   { value: 'api3', label: 'API 3 – Parzival API', short: 'Parzival API', tag: 'bg-emerald-50 text-emerald-700 border-emerald-200', button: 'hover:bg-emerald-100' },
   // Transport (commercial) vehicles only; no owner name, chassis, engine or mobile
   { value: 'api4', label: 'API 4 – PeriOne API (transport only)', short: 'PeriOne API', tag: 'bg-sky-50 text-sky-700 border-sky-200', button: 'hover:bg-sky-100' },

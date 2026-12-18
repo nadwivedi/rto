@@ -36,8 +36,8 @@ const cleanVehicleNumber = (raw) => String(raw || '').replace(/[\s-]/g, '').toUp
 const DEFAULT_PROVIDER = 'api7'
 
 const PROVIDERS = {
-  // IDSPay RC to Mobile: only the registered mobile number (no owner, dates ...). Given to chosen app users
-  // only, not API keys. Also asked inside API 8 + API 1 (mobile) for its mobile number.
+  // IDSPay RC to Mobile: only the registered mobile number (no owner, dates ...). For API keys and app users.
+  // Also asked inside API 8 + API 1 (mobile) and API 8 + Parzival + API 1 for its mobile number.
   api1: 'API 1 – IDSPay RC to Mobile',
   api3: 'API 3 – Parzival API',
   api4: 'API 4 – PeriOne API',
@@ -73,7 +73,7 @@ const PROVIDERS = {
 // The name of any source
 const sourceName = (source) => PROVIDERS[source] || source
 // Sources given to chosen app users only, never to API keys
-const USER_ONLY_PROVIDERS = ['api1', 'api73', 'api83', 'api831']
+const USER_ONLY_PROVIDERS = ['api73', 'api83', 'api831']
 const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id]) => !USER_ONLY_PROVIDERS.includes(id)))
 
 // The fields every reply has, in the order the old API 1 used. Every
