@@ -25,9 +25,9 @@ const APIS = {
   api1: {
     label: 'API 1 (IDSPay mobile)',
     company: 'IDSPay',
-    retried: 'HTTP 500 / 502 / 503 / 504 / 429, non-JSON replies and dropped connections',
+    retried: '"no mobile found" (404), HTTP 500 / 502 / 503 / 504 / 429, non-JSON replies and dropped connections',
     answered: 'mobile found or "no mobile found"',
-    statusNames: { 404: 'No mobile found (sent as HTTP 500)' }
+    statusNames: { 404: 'No mobile found (retried)' }
   }
 }
 
@@ -208,6 +208,11 @@ const Api8Stats = () => {
                 <span className='font-semibold'>{formatNumber(recovered)}</span> searches saved by retries
                 {t.firstFailed > 0 && <> ({formatRate(rate(recovered, t.firstFailed))} of first-call failures)</>}
               </div>
+              {t.found > t.firstFound && (
+                <div className='text-[11px] text-gray-600 mt-1'>
+                  <span className='font-semibold'>{formatNumber(t.found - t.firstFound)}</span> more {api === 'api1' ? 'mobiles' : 'vehicles'} found than on the first call
+                </div>
+              )}
               <div className='text-[11px] text-gray-400 mt-1'>Success = {name} answered ({info.answered})</div>
             </div>
           </div>

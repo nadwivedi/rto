@@ -188,9 +188,8 @@ test('always failing: 1 call + 7 retries, then unavailable (the API 8 record sti
   } finally { restore() }
 })
 
-test('"no mobile found", a refusal or another vehicle\'s mobile is never asked again', async () => {
+test('a refusal or another vehicle\'s mobile is never asked again', async () => {
   for (const r of [
-    { status: 500, data: { status: { code: 500 }, error: { code: 404, message: 'No mobile number found for this vehicle number' } } },
     { status: 401, data: { status: { code: 401, type: 'error', message: 'Invalid API key' } } },
     idspay('9876543210', 'XXXXXX77')
   ]) {
@@ -199,6 +198,26 @@ test('"no mobile found", a refusal or another vehicle\'s mobile is never asked a
     await fetchVehicleInfo('HR26AB1209', { provider: 'api1' }).catch(() => {})
     assert.equal(requests.length, 1)
   }
+})
+
+test('"no mobile found" (error 404 in an HTTP 500, or HTTP 404) is asked again: the mobile often comes on a later call', async () => {
+  const NO_MOBILE = { status: 500, data: { status: { code: 500 }, error: { code: 404, message: 'No mobile number found for this vehicle number' } } }
+  const HTTP_404 = { status: 404, data: { status: { code: 404, type: 'error', message: 'Not Found' } } }
+  setReplies([NO_MOBILE, HTTP_404, NO_MOBILE, NO_MOBILE, idspay('9876543210')])
+  try {
+    const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+    assert.equal(r.found, true)
+    assert.equal(r.data.MOBILE_NO, '9876543210')
+    assert.equal(requests.length, 5)
+    assert.equal(alerts.length, 0)
+  } finally { restore() }
+  // Still no mobile after 1 call + 7 retries: a plain miss, no alert
+  requests = []
+  reply = NO_MOBILE
+  const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+  assert.equal(r.found, false)
+  assert.equal(requests.length, 8)
+  assert.equal(alerts.length, 0)
 })
 
 test('every API 1 lookup is saved for the admin Retry Stats page, as api1', async () => {
@@ -219,7 +238,8 @@ test('every API 1 lookup is saved for the admin Retry Stats page, as api1', asyn
   reply = { status: 500, data: { status: { code: 500 }, error: { code: 404, message: 'No mobile number found for this vehicle number' } } }
   await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
   assert.equal(saved[0].outcome, 'not_found')
-  assert.deepEqual(saved[0].statuses, [404])
+  assert.equal(saved[0].firstOutcome, 'not_found')
+  assert.deepEqual(saved[0].statuses, [404, 404, 404, 404, 404, 404, 404, 404])
 
   saved.length = 0
   setReplies([IDSPAY_500])
