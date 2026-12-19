@@ -80,13 +80,15 @@ const KEY_PROVIDERS = Object.fromEntries(Object.entries(PROVIDERS).filter(([id])
 // API's reply is turned into exactly these fields, so a customer gets the same JSON from all of them.
 // The permit fields after PERMIT_ISSUE_DATE and PURCHASE_DT / SALE_AMT are filled where the API
 // sends them (VEHICLE_AGE .. OWNERSHIP_CHANGE came from the removed API 2). IS_COMMERCIAL is 'TRUE' / 'FALSE'.
+// PERMIT_* is the vehicle's own (state / regular) permit; RC_NP_NO / RC_NP_UPTO / RC_NP_ISSUED_BY its
+// National Permit authorisation, a separate document with its own number and validity.
 const API1_FIELDS = [
   'REGN_NO', 'REGN_DT', 'REGN_UPTO', 'OWNER_NAME', 'F_NAME', 'STATE_CD', 'RTO_CD', 'PRESENT_ADDRESS',
   'PERMANENT_ADDRESS', 'MOBILE_NO', 'CHASI_NO', 'ENG_NO', 'MAKER_DESC', 'MAKER_MODEL', 'BODY_TYPE_DESC',
   'FUEL_DESC', 'COLOR', 'FIT_UPTO', 'INSURANCE_COMP', 'INSURANCE_UPTO', 'MANU_MONTH_YR', 'POLICY_NO',
   'PUC_UPTO', 'INS_POLICY_NO', 'FINANCER_DETAILS', 'PERMIT_NO', 'PERMIT_ISSUE_DATE',
   'PERMIT_TYPE', 'PERMIT_CATEGORY', 'PERMIT_VALID_FROM', 'PERMIT_VALID_UPTO', 'PERMIT_ISSUING_AUTHORITY', 'RC_NP_NO',
-  'REGISTERED_AT', 'STATUS_AS_ON', 'PUCC_UPTO', 'PUCC_NO', 'STATUS', 'VEHICLE_SURRENDERED_TO_DEALER',
+  'RC_NP_UPTO', 'RC_NP_ISSUED_BY', 'REGISTERED_AT', 'STATUS_AS_ON', 'PUCC_UPTO', 'PUCC_NO', 'STATUS', 'VEHICLE_SURRENDERED_TO_DEALER',
   'CURRENTADD_STATENAME', 'CURRENTADD_DISTRICTCODE', 'CURRENTADD_PINCODE', 'VEHICLE_CLASS',
   'VEHICLE_CATEGORY', 'SEATING_CAPACITY', 'SLEEPER_CAPACITY', 'STANDING_CAPACITY', 'OWNER_SERIAL_NO',
   'UNLADEN_WEIGHT', 'LADEN_WEIGHT', 'WHEELBASE', 'NO_OF_CYLINDERS', 'CUBIC_CAPACITY', 'FUEL_NORMS',
@@ -97,7 +99,7 @@ const API1_FIELDS = [
 
 const RC_DATE_FIELDS = [
   'REGN_DT', 'REGN_UPTO', 'FIT_UPTO', 'INSURANCE_UPTO', 'PUC_UPTO', 'PUCC_UPTO',
-  'PERMIT_ISSUE_DATE', 'PERMIT_VALID_FROM', 'PERMIT_VALID_UPTO', 'TAX_UPTO'
+  'PERMIT_ISSUE_DATE', 'PERMIT_VALID_FROM', 'PERMIT_VALID_UPTO', 'RC_NP_UPTO', 'TAX_UPTO'
 ]
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -542,7 +544,49 @@ const API4_FIELDS = {
   PERMIT_TYPE: 'rcPermitType',
   PERMIT_VALID_FROM: 'rcPermitValidFrom',
   PERMIT_VALID_UPTO: 'rcPermitValidUpto',
-  RC_NP_NO: 'rcNpNo'
+  PERMIT_ISSUING_AUTHORITY: 'rcPermitIssuingAuthority',
+  RC_NP_NO: 'rcNpNo',
+  RC_NP_UPTO: 'rcNpUpto',
+  RC_NP_ISSUED_BY: 'rcNpIssuedBy'
+}
+
+// PeriOne's rcPermitDetails: one entry per permit, permitKind REGULAR_PERMIT (the vehicle's own / state
+// permit) or NATIONAL_PERMIT (the National Permit authorisation), e.g.
+// { permitKind: 'NATIONAL_PERMIT', rcPermitNo: 'NP/NL/99/102026/116568', rcPermitValidUpto: '24-Nov-2027',
+//   rcPermitIssuingAuthority: 'STA', rcPermitType: null }
+const API4_PERMIT_KINDS = {
+  REGULAR_PERMIT: {
+    PERMIT_NO: 'rcPermitNo',
+    PERMIT_TYPE: 'rcPermitType',
+    PERMIT_ISSUE_DATE: 'rcPermitIssueDt',
+    PERMIT_VALID_FROM: 'rcPermitValidFrom',
+    PERMIT_VALID_UPTO: 'rcPermitValidUpto',
+    PERMIT_ISSUING_AUTHORITY: 'rcPermitIssuingAuthority'
+  },
+  NATIONAL_PERMIT: {
+    RC_NP_NO: 'rcPermitNo',
+    RC_NP_UPTO: 'rcPermitValidUpto',
+    RC_NP_ISSUED_BY: 'rcPermitIssuingAuthority'
+  }
+}
+
+const mapApi4Permits = (details, data) => {
+  if (!Array.isArray(details)) return
+  for (const entry of details) {
+    if (!entry || typeof entry !== 'object') continue
+    const fields = API4_PERMIT_KINDS[String(entry.permitKind || '').trim().toUpperCase()]
+    if (!fields) continue
+    const byName = new Map(Object.entries(entry).map(([k, v]) => [k.toLowerCase(), v]))
+    // A permit entry replaces that kind's top-level fields whole, so one permit's number never sits next to another's date
+    const values = {}
+    for (const [field, name] of Object.entries(fields)) {
+      const value = byName.get(name.toLowerCase())
+      if (isReal(value)) values[field] = String(value).trim().replace(/\s{2,}/g, ' ')
+    }
+    if (!Object.keys(values).length) continue
+    for (const field of Object.keys(fields)) delete data[field]
+    Object.assign(data, values)
+  }
 }
 
 const mapApi4Fields = (raw) => {
@@ -553,6 +597,7 @@ const mapApi4Fields = (raw) => {
     if (!isReal(value)) continue
     data[field] = typeof value === 'string' ? value.trim().replace(/\s{2,}/g, ' ') : value
   }
+  mapApi4Permits(byName.get('rcpermitdetails'), data)
   // rcVhType: T = transport, N = non-transport
   const type = String(byName.get('rcvhtype') || '').trim().toUpperCase()
   if (type === 'T' || type === 'N') data.IS_COMMERCIAL = type === 'T' ? 'TRUE' : 'FALSE'
@@ -880,6 +925,8 @@ const RC_FIELDS = {
   PERMIT_VALID_UPTO: ['permit_valid_upto', 'permit_upto', 'permit_validity_upto', 'permit_valid_till', 'permit_expiry_date'],
   PERMIT_ISSUING_AUTHORITY: ['permit_issuing_authority', 'permit_issued_by', 'permit_authority'],
   RC_NP_NO: ['national_permit_number', 'national_permit_no', 'np_number', 'rc_np_no'],
+  RC_NP_UPTO: ['national_permit_upto', 'national_permit_valid_upto', 'np_upto', 'np_valid_upto', 'rc_np_upto'],
+  RC_NP_ISSUED_BY: ['national_permit_issued_by', 'np_issued_by', 'rc_np_issued_by'],
   REGISTERED_AT: ['reg_authority', 'registered_at', 'registration_authority', 'rto_name'],
   STATUS_AS_ON: ['status_as_on'],
   STATUS: ['status', 'rc_status'],
@@ -1948,7 +1995,10 @@ const COMBINED = {
       ['FIT_UPTO'],
       ['TAX_UPTO'],
       ['PUCC_UPTO', 'PUC_UPTO', 'PUCC_NO'],
-      ['STATUS']
+      ['STATUS'],
+      // PeriOne has the state permit and the National Permit separately (rcPermitDetails)
+      ['PERMIT_VALID_UPTO', 'PERMIT_NO', 'PERMIT_TYPE', 'PERMIT_ISSUE_DATE', 'PERMIT_VALID_FROM', 'PERMIT_ISSUING_AUTHORITY'],
+      ['RC_NP_UPTO', 'RC_NP_NO', 'RC_NP_ISSUED_BY']
     ]
   }
 }

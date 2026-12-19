@@ -94,6 +94,7 @@ Only successful calls use up your limit.
 | `PERMIT_NO` / `PERMIT_TYPE` / `PERMIT_CATEGORY` | Permit number / type (e.g. Tourist Permit) / category |
 | `PERMIT_ISSUE_DATE` / `PERMIT_VALID_FROM` / `PERMIT_VALID_UPTO` | Permit issued on / valid from / valid up to |
 | `PERMIT_ISSUING_AUTHORITY` | Who issued the permit (e.g. STATE TRANSPORT AUTHORITY) |
+| `RC_NP_NO` / `RC_NP_UPTO` / `RC_NP_ISSUED_BY` | National Permit authorisation number / valid up to / issued by (separate from the state permit above) |
 | `BLACKLIST_STATUS` / `NOC_DETAILS` | Blacklist / NOC |
 | `UNLADEN_WEIGHT` / `LADEN_WEIGHT` / `WHEELBASE` | Weights (kg) / wheelbase (mm) |
 | `IS_COMMERCIAL` | `TRUE` for a transport (commercial) vehicle, `FALSE` for a private one |

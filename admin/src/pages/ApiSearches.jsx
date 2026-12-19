@@ -50,6 +50,8 @@ const FIELD_LABELS = {
   PERMIT_NO: 'Permit No',
   PERMIT_TYPE: 'Permit Type',
   PERMIT_VALID_UPTO: 'Permit Upto',
+  RC_NP_NO: 'National Permit No',
+  RC_NP_UPTO: 'National Permit Upto',
   MANU_MONTH_YR: 'Manufactured',
   SEATING_CAPACITY: 'Seats',
   CUBIC_CAPACITY: 'CC',

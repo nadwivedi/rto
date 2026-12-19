@@ -30,7 +30,8 @@ import {
   Save,
   Receipt,
   Leaf,
-  Route
+  Route,
+  Globe
 } from 'lucide-react'
 
 import { useAuth } from '../../context/AuthContext'
@@ -130,6 +131,42 @@ const has = (value) => value !== undefined && value !== null && !/^(|na|n\/a)$/i
 const formatRupees = (value) => {
   const n = Number(value)
   return Number.isFinite(n) ? `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : String(value)
+}
+
+// National Permit (RC_NP_*): its own document, shown on top of the validity tiles when the API sent it
+const NationalPermitCard = ({ no, upto, issuedBy, expired }) => {
+  const known = has(upto)
+  const tone = !known
+    ? { card: 'from-slate-700 to-slate-600', chip: 'bg-white/20 text-white', label: 'Validity not sent' }
+    : expired
+      ? { card: 'from-rose-700 to-rose-600', chip: 'bg-white text-rose-700', label: 'Expired' }
+      : { card: 'from-indigo-700 to-blue-600', chip: 'bg-white text-indigo-700', label: 'Valid' }
+  return (
+    <section className={`rounded-2xl bg-gradient-to-r p-4 text-white shadow-md sm:p-5 ${tone.card}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+            <Globe className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">National Permit</p>
+            <p className="break-all font-mono text-base font-bold tracking-wide sm:text-lg">{has(no) ? no : 'Number not sent'}</p>
+          </div>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${tone.chip}`}>{tone.label}</span>
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-white/20 pt-3 text-sm">
+        <div>
+          <dt className="text-[11px] text-white/70">Valid upto</dt>
+          <dd className="font-bold">{known ? upto : '—'}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-white/70">Issued by</dt>
+          <dd className="font-bold">{has(issuedBy) ? issuedBy : '—'}</dd>
+        </div>
+      </dl>
+    </section>
+  )
 }
 
 const VehicleDetails = () => {
@@ -443,7 +480,7 @@ const VehicleDetails = () => {
 💰 *Tax Upto:* ${vehicleData.TAX_UPTO || 'NA'}
 🌱 *PUC Upto:* ${vehicleData.PUCC_UPTO || vehicleData.PUC_UPTO || 'NA'}
 🏦 *Financer:* ${vehicleData.FINANCER_DETAILS || 'NA'}
-📜 *Permit No:* ${vehicleData.PERMIT_NO || 'NA'}${vehicleData.PERMIT_TYPE && vehicleData.PERMIT_TYPE !== 'NA' ? ` (${vehicleData.PERMIT_TYPE})` : ''}${vehicleData.PERMIT_VALID_UPTO && vehicleData.PERMIT_VALID_UPTO !== 'NA' ? ` · Upto ${vehicleData.PERMIT_VALID_UPTO}` : ''}
+${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `🇮🇳 *National Permit:* ${vehicleData.RC_NP_NO || 'NA'}${has(vehicleData.RC_NP_UPTO) ? ` · Upto ${vehicleData.RC_NP_UPTO}` : ''}\n` : ''}📜 *State Permit No:* ${vehicleData.PERMIT_NO || 'NA'}${vehicleData.PERMIT_TYPE && vehicleData.PERMIT_TYPE !== 'NA' ? ` (${vehicleData.PERMIT_TYPE})` : ''}${vehicleData.PERMIT_VALID_UPTO && vehicleData.PERMIT_VALID_UPTO !== 'NA' ? ` · Upto ${vehicleData.PERMIT_VALID_UPTO}` : ''}
 ━━━━━━━━━━━━━━━━━━━━
 📍 *Address:* ${vehicleData.PRESENT_ADDRESS || vehicleData.PERMANENT_ADDRESS || 'NA'}`
 
@@ -453,7 +490,7 @@ const VehicleDetails = () => {
 
   const handleShareWhatsApp = () => {
     if (!vehicleData) return
-    const summary = `*VEHICLE RC DETAILS: ${vehicleData.REGN_NO || ''}*\nOwner: ${vehicleData.OWNER_NAME || 'NA'}\nModel: ${vehicleData.MAKER_MODEL || 'NA'}\nFitness: ${vehicleData.FIT_UPTO || 'NA'}\nInsurance: ${vehicleData.INSURANCE_UPTO || 'NA'}\nTax: ${vehicleData.TAX_UPTO || 'NA'}\nPUC: ${vehicleData.PUCC_UPTO || vehicleData.PUC_UPTO || 'NA'}\nPermit: ${vehicleData.PERMIT_VALID_UPTO || 'NA'}`
+    const summary = `*VEHICLE RC DETAILS: ${vehicleData.REGN_NO || ''}*\nOwner: ${vehicleData.OWNER_NAME || 'NA'}\nModel: ${vehicleData.MAKER_MODEL || 'NA'}\nFitness: ${vehicleData.FIT_UPTO || 'NA'}\nInsurance: ${vehicleData.INSURANCE_UPTO || 'NA'}\nTax: ${vehicleData.TAX_UPTO || 'NA'}\nPUC: ${vehicleData.PUCC_UPTO || vehicleData.PUC_UPTO || 'NA'}\nState Permit: ${vehicleData.PERMIT_VALID_UPTO || 'NA'}${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `\nNational Permit: ${vehicleData.RC_NP_NO || 'NA'} (Upto ${vehicleData.RC_NP_UPTO || 'NA'})` : ''}`
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`, '_blank')
   }
 
@@ -914,6 +951,11 @@ const VehicleDetails = () => {
               </div>
             </div>
 
+            {/* National Permit on top, when the API sent one */}
+            {(has(v.RC_NP_NO) || has(v.RC_NP_UPTO)) && (
+              <NationalPermitCard no={v.RC_NP_NO} upto={v.RC_NP_UPTO} issuedBy={v.RC_NP_ISSUED_BY} expired={isExpired(v.RC_NP_UPTO)} />
+            )}
+
             {/* Validity tiles */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <ValidityTile icon={Shield} label="Insurance" date={v.INSURANCE_UPTO} expired={isExpired(v.INSURANCE_UPTO)} okText="Covered" hint={v.INSURANCE_COMP} />
@@ -922,7 +964,7 @@ const VehicleDetails = () => {
               <ValidityTile icon={Leaf} label="PUC" date={pucUpto} expired={isExpired(pucUpto)} hint={v.PUCC_NO ? `PUCC ${v.PUCC_NO}` : undefined} />
               <ValidityTile
                 icon={Route}
-                label="Permit"
+                label="State Permit"
                 date={v.PERMIT_VALID_UPTO}
                 expired={isExpired(v.PERMIT_VALID_UPTO)}
                 hint={[v.PERMIT_TYPE, v.PERMIT_NO].filter(has).join(' · ') || undefined}
@@ -1012,9 +1054,18 @@ const VehicleDetails = () => {
                 {has(v.PREV_NCB) && <Row label="Previous NCB" value={`${v.PREV_NCB}%`} />}
               </Panel>
 
-              <Panel icon={FileText} title="Financer & Permit" tone="from-orange-500 to-amber-500" badge="Hypothecation" badgeTone="bg-orange-50 text-orange-700 ring-orange-200">
-                <Row stacked label="Financer / bank" value={v.FINANCER_DETAILS || 'No hypothecation (cash)'} />
-                <Row label="Permit no" value={v.PERMIT_NO} />
+              <Panel icon={FileText} title="Financer" tone="from-orange-500 to-amber-500" badge="Hypothecation" badgeTone="bg-orange-50 text-orange-700 ring-orange-200">
+                <Row stacked label="Financer / bank" value={has(v.FINANCER_DETAILS) ? v.FINANCER_DETAILS : 'No hypothecation (cash)'} />
+              </Panel>
+
+              <Panel
+                icon={Route}
+                title="State Permit"
+                tone="from-amber-600 to-orange-500"
+                badge={!has(v.PERMIT_VALID_UPTO) ? undefined : isExpired(v.PERMIT_VALID_UPTO) ? 'Expired' : 'Valid'}
+                badgeTone={isExpired(v.PERMIT_VALID_UPTO) ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}
+              >
+                <Row label="Permit no" value={v.PERMIT_NO} mono />
                 <Row label="Permit type" value={v.PERMIT_TYPE} />
                 {has(v.PERMIT_CATEGORY) && <Row label="Permit category" value={v.PERMIT_CATEGORY} />}
                 <Row label="Permit issue date" value={v.PERMIT_ISSUE_DATE} />
@@ -1031,7 +1082,6 @@ const VehicleDetails = () => {
                 {v.PERMIT_ISSUING_AUTHORITY && v.PERMIT_ISSUING_AUTHORITY !== 'NA' && (
                   <Row stacked label="Permit issued by" value={v.PERMIT_ISSUING_AUTHORITY} />
                 )}
-                <Row label="National permit" value={v.RC_NP_NO} />
               </Panel>
 
               <Panel icon={Award} title="Legal Status" tone="from-slate-600 to-slate-500">

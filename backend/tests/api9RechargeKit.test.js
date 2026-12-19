@@ -141,8 +141,8 @@ test('API 9: the real RechargeKit reply fills the usual fields, nothing left in 
   }
   for (const [field, value] of Object.entries(expected)) assert.equal(r.data[field], value, field)
   assert.equal(r.data.EXTRA_DETAILS, undefined)
-  // Same 69 fields, same order as every other API
-  assert.equal(Object.keys(r.data).length, 69)
+  // Same 71 fields, same order as every other API
+  assert.equal(Object.keys(r.data).length, 71)
   assert.equal(Object.keys(r.data)[0], 'REGN_NO')
 })
 
