@@ -31,12 +31,14 @@ import {
   Receipt,
   Leaf,
   Route,
-  Globe
+  Globe,
+  Layers
 } from 'lucide-react'
 
 import { useAuth } from '../../context/AuthContext'
 import RcFormModal from '../forms/components/RcFormModal'
 import { HistoryCard } from './historyUi'
+import BulkRcSearch from './BulkRcSearch'
 import { saveVehicleRecords } from '../../utils/saveVehicleRecords'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
@@ -187,7 +189,10 @@ const VehicleDetails = () => {
   const [savingRecords, setSavingRecords] = useState(false)
 
   const [vehicleNo, setVehicleNo] = useState('')
+  // 'single' = one vehicle, 'bulk' = many vehicles (pasted / from Excel) with auto retry
+  const [mode, setMode] = useState(() => (searchParams.get('mode') === 'bulk' ? 'bulk' : 'single'))
   const [loading, setLoading] = useState(false)
+  const [retryNote, setRetryNote] = useState('') // shown while a busy / failed lookup is tried again
   const [vehicleData, setVehicleData] = useState(null)
   const [dataSourceMeta, setDataSourceMeta] = useState(null) // { isLiveApi: boolean, isSavedData: boolean, lastSearchedAt: string }
   const [copiedField, setCopiedField] = useState(null)
@@ -313,14 +318,50 @@ const VehicleDetails = () => {
     }
 
     setLoading(true)
+    setRetryNote('')
     setVehicleData(null)
     setDataSourceMeta(null)
 
+    // Auto retry: when the RTO server is busy, times out or has no answer this time, try again after a short wait.
+    // Failed lookups do not use a search. Before a retry the history is checked, so a lookup that did go through
+    // (but whose reply was lost) is shown at once and never charged twice.
+    const MAX_TRIES = 3
+    const startedAt = Date.now() - 1000
+    const lookupWithRetry = async () => {
+      for (let attempt = 1; ; attempt++) {
+        if (attempt > 1) {
+          try {
+            const chk = await axios.get(`${API_URL}/api/vehicle-info/history/check/${encodeURIComponent(vnoToSearch)}`, { withCredentials: true })
+            if (chk.data?.found && new Date(chk.data.data.lastSearchedAt).getTime() >= startedAt) {
+              const full = await axios.get(`${API_URL}/api/vehicle-info/history/${chk.data.data._id}`, { withCredentials: true })
+              if (full.data?.success && full.data.data) return { data: { success: true, data: full.data.data } }
+            }
+          } catch {
+            // history check is only a shortcut
+          }
+        }
+        try {
+          return await axios.get(`${API_URL}/api/vehicle-info/lookup?vno=${encodeURIComponent(vnoToSearch)}`, {
+            withCredentials: true,
+            timeout: 90000
+          })
+        } catch (err) {
+          const status = err.response?.status
+          const body = err.response?.data || {}
+          const msg = body.message || ''
+          const retryable =
+            !body.limitExhausted &&
+            !/invalid vehicle number/i.test(msg) &&
+            (!status || status === 404 || status === 408 || status === 429 || status >= 500)
+          if (!retryable || attempt >= MAX_TRIES) throw err
+          setRetryNote(`${status === 404 ? 'No answer from RTO' : 'RTO server busy'} — trying again automatically (${attempt + 1}/${MAX_TRIES})…`)
+          await new Promise((r) => setTimeout(r, attempt * 4000))
+        }
+      }
+    }
+
     try {
-      const response = await axios.get(
-        `${API_URL}/api/vehicle-info/lookup?vno=${encodeURIComponent(vnoToSearch)}`,
-        { withCredentials: true }
-      )
+      const response = await lookupWithRetry()
 
       if (response.data.success && response.data.data) {
         setVehicleData(response.data.data)
@@ -366,7 +407,23 @@ const VehicleDetails = () => {
       }
     } finally {
       setLoading(false)
+      setRetryNote('')
     }
+  }
+
+  // Bulk result row -> open it in the full details view (data already loaded, no API call)
+  const handleViewBulkItem = (item) => {
+    setVehicleData(item.data)
+    setVehicleNo(item.vno)
+    setDataSourceMeta({
+      isLiveApi: item.status === 'success',
+      isSavedData: item.status === 'saved',
+      _id: item.historyId,
+      vehicleNumber: item.vno,
+      lastSearchedAt: new Date().toISOString()
+    })
+    setMode('single')
+    if (resultsTopRef.current) resultsTopRef.current.scrollIntoView({ behavior: 'smooth' })
   }
 
   // Load Saved Details from Database Record (ZERO API CALLS)
@@ -688,8 +745,18 @@ ${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `🇮🇳 *National
                   <span className={`h-1.5 w-1.5 rounded-full ${quotaDot} ${quota.rcSearchRemaining <= 0 ? 'animate-pulse' : ''}`} />
                   {quota.rcSearchRemaining} searches left
                 </span>
-                <span className="text-[11px] text-slate-400">
-                  Used <b className="text-slate-200">{quota.rcSearchCount}</b> of <b className="text-slate-200">{quota.rcSearchLimit}</b>
+                <span className="flex flex-col gap-1 text-[11px] text-slate-400">
+                  <span>
+                    Used <b className="text-slate-200">{quota.rcSearchCount}</b> of <b className="text-slate-200">{quota.rcSearchLimit}</b>
+                  </span>
+                  {quota.rcSearchLimit > 0 && (
+                    <span className="h-1 w-24 overflow-hidden rounded-full bg-white/10">
+                      <span
+                        className={`block h-full rounded-full ${quotaDot}`}
+                        style={{ width: `${Math.min(100, (quota.rcSearchCount / quota.rcSearchLimit) * 100)}%` }}
+                      />
+                    </span>
+                  )}
                 </span>
                 {!vehicleData && rcFormTypes.length > 0 && (
                   <button
@@ -703,13 +770,46 @@ ${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `🇮🇳 *National
               </div>
             </div>
 
+            {/* Single / Bulk switch */}
+            <div className="mt-4 inline-flex rounded-xl bg-white/10 p-1 ring-1 ring-white/10">
+              {[
+                { key: 'single', label: 'Single search', icon: Search },
+                { key: 'bulk', label: 'Bulk search', icon: Layers }
+              ].map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setMode(key)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                    mode === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                  {key === 'bulk' && (
+                    <span className={`rounded px-1 py-px text-[9px] font-bold uppercase ${mode === key ? 'bg-blue-600 text-white' : 'bg-blue-500/30 text-blue-100'}`}>
+                      Auto retry
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {mode === 'bulk' && (
+              <p className="mt-3 max-w-2xl text-xs text-slate-300">
+                Paste many vehicle numbers or upload an Excel with a <b className="font-mono text-white">vehicleNumber</b> column. Each vehicle is searched one by one and
+                tried again automatically if the RTO server is busy — failed tries don't use a search.
+              </p>
+            )}
+
             {/* Search */}
+            {mode === 'single' && (
             <form
               onSubmit={(e) => {
                 e.preventDefault()
                 handleLiveSearch()
               }}
-              className="mt-4 flex flex-col gap-2 sm:flex-row"
+              className="mt-3 flex flex-col gap-2 sm:flex-row"
             >
               <div className="flex h-12 flex-1 items-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-white/20 transition focus-within:ring-4 focus-within:ring-blue-500/40">
                 <span className="flex h-full select-none flex-col items-center justify-center bg-blue-800 px-2.5 text-[10px] font-black leading-tight text-white">
@@ -748,9 +848,10 @@ ${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `🇮🇳 *National
                 {loading ? 'Searching RTO...' : 'Get Details'}
               </button>
             </form>
+            )}
 
             {/* Earlier lookup check (from database, no API call) */}
-            {prevSearch && (
+            {mode === 'single' && prevSearch && (
               <div className="mt-2.5 text-xs">
                 {prevSearch.status === 'checking' && (
                   <p className="flex items-center gap-1.5 text-slate-400">
@@ -805,21 +906,39 @@ ${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `🇮🇳 *National
           </div>
         )}
 
+        {/* ───── Bulk search (kept mounted so a running batch survives switching tabs) ───── */}
+        <div className={mode === 'bulk' ? '' : 'hidden'}>
+          <BulkRcSearch
+            quota={quota}
+            setQuota={setQuota}
+            onView={handleViewBulkItem}
+            onDone={() => fetchHistory(1, historySearch)}
+          />
+        </div>
+
         {/* Loading */}
-        {loading && (
-          <div className="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-xs ring-1 ring-slate-200">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <RefreshCw className="h-5 w-5 animate-spin" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Fetching details from RTO…</p>
-              <p className="text-xs text-slate-500">Registration, owner, fitness, insurance and tax records</p>
+        {mode === 'single' && loading && (
+          <div className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-slate-200">
+            <div className="flex items-center gap-4 p-5">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${retryNote ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600'}`}>
+                <RefreshCw className="h-5 w-5 animate-spin" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900">Fetching details from RTO…</p>
+                <p className={`text-xs ${retryNote ? 'font-medium text-amber-700' : 'text-slate-500'}`}>
+                  {retryNote || 'Registration, owner, fitness, insurance and tax records'}
+                </p>
+              </div>
             </div>
+            <div className="h-1 w-full overflow-hidden bg-slate-100">
+              <div className={`h-full w-1/3 animate-[rcload_1.4s_ease-in-out_infinite] rounded-full ${retryNote ? 'bg-amber-400' : 'bg-blue-500'}`} />
+            </div>
+            <style>{'@keyframes rcload{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}'}</style>
           </div>
         )}
 
         {/* ───── Results ───── */}
-        {vehicleData && !loading && (
+        {mode === 'single' && vehicleData && !loading && (
           <div ref={printRef} className="space-y-4">
             {/* Summary card */}
             <div className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-slate-200">
@@ -1136,17 +1255,26 @@ ${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `🇮🇳 *National
         )}
 
         {/* Empty state */}
-        {!vehicleData && !loading && (
-          <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-slate-200 sm:p-5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-500 text-white shadow-sm">
-              <Car className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Search a vehicle or open a saved one</p>
-              <p className="text-xs text-slate-500">
-                Type a registration number above for live RTO details, or open any vehicle from Recent Searches — saved ones don't use a search.
-              </p>
+        {mode === 'single' && !vehicleData && !loading && (
+          <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-slate-200 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="flex items-center gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-500 text-white shadow-sm">
+                <Car className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-slate-900">Search a vehicle or open a saved one</p>
+                <p className="text-xs text-slate-500">
+                  Type a registration number above for live RTO details, or open any vehicle from Recent Searches — saved ones don't use a search.
+                </p>
+              </div>
             </div>
+            <button
+              onClick={() => setMode('bulk')}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 sm:self-auto"
+            >
+              <Layers className="h-4 w-4" />
+              Many vehicles? Bulk search
+            </button>
           </div>
         )}
 
