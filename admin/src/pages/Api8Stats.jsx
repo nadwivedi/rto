@@ -11,7 +11,25 @@ const formatNumber = (n) => Number(n || 0).toLocaleString('en-IN')
 const rate = (part, whole) => (whole ? (part / whole) * 100 : null)
 const formatRate = (value) => (value === null ? '-' : `${value.toFixed(1)}%`)
 const formatSeconds = (ms) => (ms ? `${(ms / 1000).toFixed(1)}s` : '-')
-const STATUS_NAMES = { 0: 'No reply (timeout / network)', 200: 'OK', 404: 'Not found', 422: 'No record', 500: 'Server error', 502: 'Bad gateway', 503: 'Service unavailable' }
+const STATUS_NAMES = { 0: 'No reply (timeout / network)', 200: 'OK', 404: 'Not found', 422: 'No record', 429: 'Too many requests', 500: 'Server error', 502: 'Bad gateway', 503: 'Service unavailable', 504: 'Gateway timeout' }
+
+// The APIs whose retries are saved. `retried`: what is asked again, `answered`: what counts as success.
+const APIS = {
+  api8: {
+    label: 'API 8 (Surepass)',
+    company: 'Surepass',
+    retried: 'HTTP 500 / 502 / 503',
+    answered: 'vehicle found or a plain not found',
+    statusNames: {}
+  },
+  api1: {
+    label: 'API 1 (IDSPay mobile)',
+    company: 'IDSPay',
+    retried: 'HTTP 500 / 502 / 503 / 504 / 429, non-JSON replies and dropped connections',
+    answered: 'mobile found or "no mobile found"',
+    statusNames: { 404: 'No mobile found (sent as HTTP 500)' }
+  }
+}
 
 const RANGES = [
   { id: 'today', label: 'Today', days: 1 },
@@ -51,6 +69,7 @@ const Tile = ({ label, value, note }) => (
 )
 
 const Api8Stats = () => {
+  const [api, setApi] = useState('api8')
   const [range, setRange] = useState('7')
   const [customFrom, setCustomFrom] = useState(istDay(-6))
   const [customTo, setCustomTo] = useState(istDay())
@@ -68,7 +87,7 @@ const Api8Stats = () => {
     setLoading(true)
     setError('')
     try {
-      const params = new URLSearchParams({ from, to })
+      const params = new URLSearchParams({ from, to, api })
       const response = await fetch(`${BACKEND_URL}/api/admin/searches/api8-stats?${params}`, { credentials: 'include' })
       const json = await response.json()
       if (id !== requestId.current) return
@@ -79,13 +98,16 @@ const Api8Stats = () => {
     } finally {
       if (id === requestId.current) setLoading(false)
     }
-  }, [from, to])
+  }, [from, to, api])
 
   useEffect(() => {
     if (from && to) load()
   }, [load, from, to])
 
-  const t = stats?.totals
+  const info = APIS[api]
+  const name = info.company
+  // A reply for the other API is not shown while the new one loads
+  const t = stats?.api === api ? stats.totals : null
   const firstRate = t ? rate(successOf(t, true), t.lookups) : null
   const finalRate = t ? rate(successOf(t, false), t.lookups) : null
   const recovered = t ? successOf(t, false) - successOf(t, true) : 0
@@ -95,9 +117,9 @@ const Api8Stats = () => {
     <div>
       <div className='flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-3 sm:mb-4'>
         <div>
-          <h1 className='text-xl sm:text-2xl font-bold text-gray-800'>API 8 Retry Stats</h1>
+          <h1 className='text-xl sm:text-2xl font-bold text-gray-800'>Retry Stats</h1>
           <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
-            Surepass (API 8) on one call, as before, vs. what users get now that HTTP 500 / 502 / 503 are retried. Users never see the retries.
+            {info.label} on one call, as before, vs. what users get now that {info.retried} are retried. Users never see the retries.
           </p>
         </div>
         <button
@@ -111,6 +133,20 @@ const Api8Stats = () => {
 
       {/* Date range */}
       <div className='bg-white rounded-xl shadow-sm border border-gray-100 p-3 mb-3 flex flex-wrap items-center gap-2'>
+        <div className='inline-flex rounded-lg border border-gray-300 overflow-hidden' role='group' aria-label='API'>
+          {Object.entries(APIS).map(([id, a]) => (
+            <button
+              key={id}
+              onClick={() => setApi(id)}
+              aria-pressed={api === id}
+              className={`px-3 py-1.5 text-xs font-semibold cursor-pointer border-r border-gray-300 last:border-r-0 ${
+                api === id ? 'bg-gray-800 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
         <div className='inline-flex rounded-lg border border-gray-300 overflow-hidden' role='group' aria-label='Dates'>
           {RANGES.map((r) => (
             <button
@@ -135,18 +171,18 @@ const Api8Stats = () => {
 
       {error && <p className='text-sm text-red-600 mb-3'>{error}</p>}
 
-      {loading && !stats ? (
+      {loading && !t ? (
         <div className='h-48 bg-white rounded-xl border border-gray-100 animate-pulse' />
       ) : !t ? (
         <div className='bg-white rounded-xl shadow-sm border border-gray-100 p-6 text-center text-sm text-gray-500'>
-          No API 8 searches in these dates. Stats are saved from the moment retries went live.
+          No {info.label} searches in these dates. Stats are saved from the moment retries went live.
         </div>
       ) : (
         <>
           {/* Before vs now */}
           <div className='grid grid-cols-1 md:grid-cols-3 gap-3 mb-3'>
             <RateCard
-              title='Surepass alone (old method)'
+              title={`${name} alone (old method)`}
               note='What the first call gave: one call per search, no retry'
               value={firstRate}
               found={t.firstFound}
@@ -155,7 +191,7 @@ const Api8Stats = () => {
             />
             <RateCard
               title='With our retries (now)'
-              note='What users got after retrying HTTP 500 / 502 / 503'
+              note={`What users got after retrying ${info.retried}`}
               value={finalRate}
               found={t.found}
               notFound={t.notFound}
@@ -172,15 +208,15 @@ const Api8Stats = () => {
                 <span className='font-semibold'>{formatNumber(recovered)}</span> searches saved by retries
                 {t.firstFailed > 0 && <> ({formatRate(rate(recovered, t.firstFailed))} of first-call failures)</>}
               </div>
-              <div className='text-[11px] text-gray-400 mt-1'>Success = Surepass answered (vehicle found or a plain not found)</div>
+              <div className='text-[11px] text-gray-400 mt-1'>Success = {name} answered ({info.answered})</div>
             </div>
           </div>
 
           {/* Calls made */}
           <div className='grid grid-cols-2 lg:grid-cols-6 gap-3 mb-3'>
             <Tile label='Searches' value={formatNumber(t.lookups)} />
-            <Tile label='Surepass calls' value={formatNumber(t.hits)} note='Every hit, retries included' />
-            <Tile label='Extra calls (retries)' value={formatNumber(t.retries)} note='Retried calls on 500 / 502 / 503' />
+            <Tile label={`${name} calls`} value={formatNumber(t.hits)} note='Every hit, retries included' />
+            <Tile label='Extra calls (retries)' value={formatNumber(t.retries)} note={`Retried: ${info.retried}`} />
             <Tile label='Calls per search' value={(t.hits / t.lookups).toFixed(2)} />
             <Tile label='Searches retried' value={formatNumber(t.retried)} note={formatRate(rate(t.retried, t.lookups))} />
             <Tile label='Avg time' value={formatSeconds(t.durationMs / t.lookups)} note={t.retried ? `${formatSeconds(t.retriedDurationMs / t.retried)} when retried` : undefined} />
@@ -216,9 +252,9 @@ const Api8Stats = () => {
               </table>
             </div>
 
-            {/* What Surepass answered, call by call */}
+            {/* What the API answered, call by call */}
             <div className='bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden'>
-              <div className='px-3 py-2 border-b border-gray-100 text-sm font-semibold text-gray-700'>Surepass replies, every call</div>
+              <div className='px-3 py-2 border-b border-gray-100 text-sm font-semibold text-gray-700'>{name} replies, every call</div>
               <table className='w-full'>
                 <thead className='bg-gray-50'>
                   <tr>
@@ -232,7 +268,7 @@ const Api8Stats = () => {
                     <tr key={s.status}>
                       <td className={td}>
                         <span className='font-semibold'>{s.status || '-'}</span>{' '}
-                        <span className='text-gray-500'>{STATUS_NAMES[s.status] || ''}</span>
+                        <span className='text-gray-500'>{info.statusNames[s.status] || STATUS_NAMES[s.status] || ''}</span>
                       </td>
                       <td className={`${td} text-right`}>{formatNumber(s.calls)}</td>
                       <td className={`${td} text-right text-gray-500`}>{formatRate(rate(s.calls, totalCalls))}</td>
@@ -251,7 +287,7 @@ const Api8Stats = () => {
                 <tr>
                   <th className={`${th} text-left`}>Day</th>
                   <th className={`${th} text-right`}>Searches</th>
-                  <th className={`${th} text-right`}>Surepass calls</th>
+                  <th className={`${th} text-right`}>{name} calls</th>
                   <th className={`${th} text-right`}>Old method</th>
                   <th className={`${th} text-right`}>With retries</th>
                   <th className={`${th} text-right`}>Saved by retries</th>

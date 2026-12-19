@@ -292,7 +292,8 @@ exports.getSearch = async (req, res) => {
 }
 
 /**
- * GET /api/admin/searches/api8-stats?from=YYYY-MM-DD&to=YYYY-MM-DD (India dates, default the last 7 days)
+ * GET /api/admin/searches/api8-stats?from=YYYY-MM-DD&to=YYYY-MM-DD&api=api8|api1 (India dates, default the last 7 days)
+ * `api`: 'api8' (Surepass, the default) or 'api1' (IDSPay RC to Mobile, retried the same way).
  * API 8 (Surepass) with and without our retries on HTTP 500 / 502 / 503. `first` is what the first call alone
  * gave: what a search got before retries were added (one call). `final` is what users get now.
  * `hits` is every call made to Surepass. Success = Surepass answered (found or a plain not found).
@@ -307,7 +308,12 @@ exports.getApi8Stats = async (req, res) => {
     if (!from || !to) return badRequest(res, 'Invalid date')
     if (from > to) return badRequest(res, 'The start date is after the end date')
     if (to - from > 366 * 86400000) return badRequest(res, 'Choose at most one year')
-    const match = { createdAt: { $gte: from, $lt: new Date(to.getTime() + 86400000) } }
+    const api = req.query.api === 'api1' ? 'api1' : 'api8'
+    const match = {
+      createdAt: { $gte: from, $lt: new Date(to.getTime() + 86400000) },
+      // API 8 rows saved before the `api` field was added have none
+      api: api === 'api1' ? 'api1' : { $ne: 'api1' }
+    }
 
     const is = (field, value) => ({ $cond: [{ $eq: [field, value] }, 1, 0] })
     const counts = {
@@ -345,6 +351,7 @@ exports.getApi8Stats = async (req, res) => {
     res.json({
       success: true,
       data: {
+        api,
         from: fromDay,
         to: toDay,
         totals: totals[0] ? clean(totals[0]) : null,

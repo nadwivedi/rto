@@ -16,6 +16,10 @@ const stubModule = (rel, exports) => {
 }
 stubModule('models/ApiUsage.js', { findOneAndUpdate: async () => {} })
 stubModule('utils/adminAlerts.js', { raiseAlert: async (a) => { alerts.push(a) }, autoResolveAlerts: async () => {} })
+// Each lookup's stats (models/Api8Lookup, api: 'api1'), saved only when the database is connected
+const saved = []
+stubModule('models/Api8Lookup.js', { create: async (doc) => { saved.push(doc) } })
+Object.defineProperty(require('mongoose').connection, 'readyState', { get: () => 1, configurable: true })
 
 const API8_HIT = {
   status: 200,
@@ -195,4 +199,33 @@ test('"no mobile found", a refusal or another vehicle\'s mobile is never asked a
     await fetchVehicleInfo('HR26AB1209', { provider: 'api1' }).catch(() => {})
     assert.equal(requests.length, 1)
   }
+})
+
+test('every API 1 lookup is saved for the admin Retry Stats page, as api1', async () => {
+  saved.length = 0
+  setReplies([IDSPAY_500, IDSPAY_502, idspay('9876543210')])
+  try {
+    await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+  } finally { restore() }
+  await new Promise((r) => setImmediate(r))
+  assert.equal(saved.length, 1)
+  assert.equal(saved[0].api, 'api1')
+  assert.equal(saved[0].outcome, 'found')
+  assert.equal(saved[0].firstOutcome, 'failed')
+  assert.equal(saved[0].retries, 2)
+  assert.deepEqual(saved[0].statuses, [500, 502, 200])
+
+  saved.length = 0
+  reply = { status: 500, data: { status: { code: 500 }, error: { code: 404, message: 'No mobile number found for this vehicle number' } } }
+  await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+  assert.equal(saved[0].outcome, 'not_found')
+  assert.deepEqual(saved[0].statuses, [404])
+
+  saved.length = 0
+  setReplies([IDSPAY_500])
+  try {
+    await fetchVehicleInfo('HR26AB1209', { provider: 'api1' }).catch(() => {})
+  } finally { restore() }
+  assert.equal(saved[0].outcome, 'failed')
+  assert.equal(saved[0].attempts, 8)
 })

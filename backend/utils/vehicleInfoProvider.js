@@ -1254,13 +1254,14 @@ const API8_RETRY_BUDGET_MS = Math.max(0, Number(process.env.API8_RETRY_BUDGET_MS
 const API8_MIN_RETRY_MS = 1500
 const API8_RETRY_DELAY_MS = Math.max(0, Number(process.env.API8_RETRY_DELAY_MS ?? 1000) || 0)
 
-// Each API 8 lookup is saved (models/Api8Lookup) for the admin's API 8 Retry Stats page
-const saveApi8Lookup = ({ vehicleNumber, outcome, retries, statuses, startedAt }) => {
+// Each API 8 and API 1 lookup is saved (models/Api8Lookup, `api` says which) for the admin's Retry Stats page
+const saveApi8Lookup = ({ api = 'api8', vehicleNumber, outcome, retries, statuses, startedAt }) => {
   if (!statuses.length) return
   // Only with a database (never in tests); a failed save never fails the search
   if (mongoose.connection.readyState !== 1) return
   const context = getLogContext() || {}
   Api8Lookup.create({
+    api,
     vehicleNumber,
     outcome,
     firstOutcome: retries > 0 ? 'failed' : outcome,
@@ -1270,7 +1271,7 @@ const saveApi8Lookup = ({ vehicleNumber, outcome, retries, statuses, startedAt }
     durationMs: Date.now() - startedAt,
     userId: context.userId,
     via: context.via
-  }).catch((err) => console.error('[API 8] could not save the lookup stats:', err.message))
+  }).catch((err) => console.error(`[${api === 'api1' ? 'API 1' : 'API 8'}] could not save the lookup stats:`, err.message))
 }
 
 // `maxRetries` (optional): fewer or more retries than API8_MAX_RETRIES for this lookup
@@ -1585,6 +1586,8 @@ const fetchFromApi1 = async (vehicleNumber, { maxRetries = API1_MAX_RETRIES } = 
   const timeLeft = () => API1_RETRY_BUDGET_MS - (Date.now() - startedAt)
   let retries = 0
   const canRetry = () => retries < maxRetries && timeLeft() - API1_RETRY_DELAY_MS >= API1_MIN_RETRY_MS
+  // The status of every call made, for the admin's Retry Stats page (like API 8)
+  const statuses = []
 
   for (;;) {
     let failure
@@ -1592,14 +1595,17 @@ const fetchFromApi1 = async (vehicleNumber, { maxRetries = API1_MAX_RETRIES } = 
       const result = await callApi1Once(url, vehicleNumber, {
         body: { api_id: apiId, api_key: apiKey, token_id: tokenId, vehicle_number: vehicleNumber },
         // The first call gets the usual timeout; a retry only what is left of the budget
-        timeout: retries ? Math.min(timeoutMs, Math.max(API1_MIN_RETRY_MS, timeLeft())) : timeoutMs
+        timeout: retries ? Math.min(timeoutMs, Math.max(API1_MIN_RETRY_MS, timeLeft())) : timeoutMs,
+        statuses
       })
+      saveApi8Lookup({ api: 'api1', vehicleNumber, outcome: result.found ? 'found' : 'not_found', retries, statuses, startedAt })
       return { ...result, retries }
     } catch (err) {
       failure = err
     }
     if (!failure.api1Retryable || !canRetry()) {
       failure.retries = retries
+      saveApi8Lookup({ api: 'api1', vehicleNumber, outcome: 'failed', retries, statuses, startedAt })
       throw failure
     }
     retries++
@@ -1609,7 +1615,8 @@ const fetchFromApi1 = async (vehicleNumber, { maxRetries = API1_MAX_RETRIES } = 
 }
 
 // One call to IDSPay. A failure worth asking again carries `api1Retryable` (what went wrong, for the log).
-const callApi1Once = async (url, vehicleNumber, { body, timeout }) => {
+// `statuses` gets each call's HTTP status (0: no reply; 404: their "no mobile found", sent as HTTP 500).
+const callApi1Once = async (url, vehicleNumber, { body, timeout, statuses = [] }) => {
   let response
   try {
     response = await axios.post(url, body, {
@@ -1619,12 +1626,14 @@ const callApi1Once = async (url, vehicleNumber, { body, timeout }) => {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' }
     })
   } catch (err) {
+    statuses.push(0)
     console.error(`[API 1] ${vehicleNumber} FAILED: ${err.code || ''} ${err.message}`.trim())
     // A dropped connection is asked again; a timeout is not (it already took its full time)
     if (!API1_TIMEOUT_CODES.includes(err.code) && !/timeout/i.test(err.message || '')) err.api1Retryable = err.code || 'no reply'
     throw err
   }
 
+  statuses.push(response.status)
   const temporary = API1_RETRY_STATUSES.includes(response.status) ? `HTTP ${response.status}` : null
   const raw = response.data && typeof response.data === 'object' ? response.data : null
   if (!raw) {
@@ -1638,6 +1647,7 @@ const callApi1Once = async (url, vehicleNumber, { body, timeout }) => {
   if (!ok || !filled(mobile)) {
     const message = String(raw.error?.message || raw.message || raw.status?.message || '').trim()
     if (Number(raw.error?.code) === 404 || API1_NOT_FOUND.test(message) || (ok && !filled(mobile))) {
+      statuses[statuses.length - 1] = 404
       console.warn(`[API 1] ${vehicleNumber} no mobile: ${message || 'empty reply'}`)
       return { found: false, charged: null, message: 'Mobile number not found for this vehicle.' }
     }
