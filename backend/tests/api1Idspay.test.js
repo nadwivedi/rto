@@ -4,6 +4,7 @@ process.env.SUREPASS_TOKEN = 'test-token'
 process.env.IDSPAY_API_ID = 'APITEST'
 process.env.IDSPAY_API_KEY = 'test-key'
 process.env.IDSPAY_TOKEN_ID = 'test-token-id'
+process.env.API1_RETRY_DELAY_MS = '0'
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('path')
@@ -120,5 +121,78 @@ test('not set up (no IDSPAY_API_ID / IDSPAY_API_KEY / IDSPAY_TOKEN_ID): no call,
     assert.deepEqual(r.servedBy, ['api8'])
   } finally {
     process.env.IDSPAY_API_ID = id
+  }
+})
+
+// Retries (like API 8): a moment's failure at IDSPay is asked again, up to API1_MAX_RETRIES (default 7)
+const IDSPAY_502 = { status: 502, data: '<html>Bad Gateway</html>' }
+const IDSPAY_500 = { status: 500, data: { status: { code: 500, type: 'error', message: 'Internal error' } } }
+const setReplies = (list) => {
+  let n = 0
+  axios.post = async (url, body, config) => {
+    if (!url.includes('idspay')) return API8_HIT
+    requests.push({ url, body, config })
+    const r = list[Math.min(n++, list.length - 1)]
+    if (r instanceof Error) throw r
+    return r
+  }
+}
+const restore = () => {
+  axios.post = async (url, body, config) => {
+    if (!url.includes('idspay')) return API8_HIT
+    requests.push({ url, body, config })
+    if (reply instanceof Error) throw reply
+    return reply
+  }
+}
+
+test('HTTP 500 / 502 then the mobile: asked again until it answers', async () => {
+  setReplies([IDSPAY_500, IDSPAY_502, idspay('9876543210')])
+  try {
+    const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+    assert.equal(r.found, true)
+    assert.equal(r.data.MOBILE_NO, '9876543210')
+    assert.equal(requests.length, 3)
+    assert.equal(alerts.length, 0)
+  } finally { restore() }
+})
+
+test('a dropped connection is asked again; a timeout is not', async () => {
+  setReplies([Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }), idspay('9876543210')])
+  try {
+    const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+    assert.equal(r.found, true)
+    assert.equal(requests.length, 2)
+  } finally { restore() }
+  requests = []
+  setReplies([Object.assign(new Error('timeout of 30000ms exceeded'), { code: 'ECONNABORTED' }), idspay('9876543210')])
+  try {
+    await assert.rejects(fetchVehicleInfo('HR26AB1209', { provider: 'api1' }))
+    assert.equal(requests.length, 1)
+  } finally { restore() }
+})
+
+test('always failing: 1 call + 7 retries, then unavailable (the API 8 record still goes out with api81)', async () => {
+  setReplies([IDSPAY_500])
+  try {
+    await assert.rejects(fetchVehicleInfo('HR26AB1209', { provider: 'api1' }), (err) => err.providerUnavailable && err.retries === 7)
+    assert.equal(requests.length, 8)
+    requests = []
+    const r = await lookup()
+    assert.deepEqual(r.servedBy, ['api8'])
+    assert.equal(requests.length, 8)
+  } finally { restore() }
+})
+
+test('"no mobile found", a refusal or another vehicle\'s mobile is never asked again', async () => {
+  for (const r of [
+    { status: 500, data: { status: { code: 500 }, error: { code: 404, message: 'No mobile number found for this vehicle number' } } },
+    { status: 401, data: { status: { code: 401, type: 'error', message: 'Invalid API key' } } },
+    idspay('9876543210', 'XXXXXX77')
+  ]) {
+    requests = []
+    reply = r
+    await fetchVehicleInfo('HR26AB1209', { provider: 'api1' }).catch(() => {})
+    assert.equal(requests.length, 1)
   }
 })

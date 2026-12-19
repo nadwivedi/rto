@@ -1562,29 +1562,75 @@ const sameMaskedNumber = (masked, vehicleNumber) => {
   return true
 }
 
-const fetchFromApi1 = async (vehicleNumber) => {
+// Like API 8: when IDSPay fails for a moment (HTTP 500 / 502 / 503 / 504 / 429 that is not their
+// "no mobile found", a reply that is not JSON, or a dropped connection) it is asked again: up to
+// API1_MAX_RETRIES retries, API1_RETRY_DELAY_MS apart, and only while the whole lookup stays within
+// API1_RETRY_BUDGET_MS (a retry gets only the time that is left). A timeout, "no mobile found", a
+// refused key or another vehicle's mobile is never retried.
+const API1_RETRY_STATUSES = [429, 500, 502, 503, 504]
+const API1_MAX_RETRIES = Math.max(0, Number(process.env.API1_MAX_RETRIES ?? 7) || 0)
+const API1_RETRY_BUDGET_MS = Math.max(0, Number(process.env.API1_RETRY_BUDGET_MS) || 20000)
+const API1_MIN_RETRY_MS = 1500
+const API1_RETRY_DELAY_MS = Math.max(0, Number(process.env.API1_RETRY_DELAY_MS ?? 1000) || 0)
+const API1_TIMEOUT_CODES = ['ECONNABORTED', 'ETIMEDOUT']
+
+const fetchFromApi1 = async (vehicleNumber, { maxRetries = API1_MAX_RETRIES } = {}) => {
   const apiId = process.env.IDSPAY_API_ID
   const apiKey = process.env.IDSPAY_API_KEY
   const tokenId = process.env.IDSPAY_TOKEN_ID
   if (!apiId || !apiKey || !tokenId) throw new Error('API 1 is not set up (IDSPAY_API_ID, IDSPAY_API_KEY, IDSPAY_TOKEN_ID)')
   const url = `${process.env.IDSPAY_BASE_URL || API1_BASE_URL}/Srv2/rc-to-mobile`
+  const timeoutMs = Number(process.env.IDSPAY_TIMEOUT_MS) || 30000
+  const startedAt = Date.now()
+  const timeLeft = () => API1_RETRY_BUDGET_MS - (Date.now() - startedAt)
+  let retries = 0
+  const canRetry = () => retries < maxRetries && timeLeft() - API1_RETRY_DELAY_MS >= API1_MIN_RETRY_MS
 
+  for (;;) {
+    let failure
+    try {
+      const result = await callApi1Once(url, vehicleNumber, {
+        body: { api_id: apiId, api_key: apiKey, token_id: tokenId, vehicle_number: vehicleNumber },
+        // The first call gets the usual timeout; a retry only what is left of the budget
+        timeout: retries ? Math.min(timeoutMs, Math.max(API1_MIN_RETRY_MS, timeLeft())) : timeoutMs
+      })
+      return { ...result, retries }
+    } catch (err) {
+      failure = err
+    }
+    if (!failure.api1Retryable || !canRetry()) {
+      failure.retries = retries
+      throw failure
+    }
+    retries++
+    console.warn(`[API 1] ${vehicleNumber} ${failure.api1Retryable} - retry ${retries}/${maxRetries}`)
+    await sleep(API1_RETRY_DELAY_MS)
+  }
+}
+
+// One call to IDSPay. A failure worth asking again carries `api1Retryable` (what went wrong, for the log).
+const callApi1Once = async (url, vehicleNumber, { body, timeout }) => {
   let response
   try {
-    response = await axios.post(url, { api_id: apiId, api_key: apiKey, token_id: tokenId, vehicle_number: vehicleNumber }, {
-      timeout: 30000,
+    response = await axios.post(url, body, {
+      timeout,
       // Their "no mobile found" comes as HTTP 500, so every status is read here
       validateStatus: () => true,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' }
     })
   } catch (err) {
     console.error(`[API 1] ${vehicleNumber} FAILED: ${err.code || ''} ${err.message}`.trim())
+    // A dropped connection is asked again; a timeout is not (it already took its full time)
+    if (!API1_TIMEOUT_CODES.includes(err.code) && !/timeout/i.test(err.message || '')) err.api1Retryable = err.code || 'no reply'
     throw err
   }
 
+  const temporary = API1_RETRY_STATUSES.includes(response.status) ? `HTTP ${response.status}` : null
   const raw = response.data && typeof response.data === 'object' ? response.data : null
   if (!raw) {
-    throw new ProviderError(`API 1: IDSPay sent a reply that is not JSON: HTTP ${response.status} ${replyLog(response.data)}`, `HTTP_${response.status}`)
+    const err = new ProviderError(`API 1: IDSPay sent a reply that is not JSON: HTTP ${response.status} ${replyLog(response.data)}`, `HTTP_${response.status}`)
+    err.api1Retryable = temporary || 'not JSON'
+    throw err
   }
   const ok = response.status === 200 && (raw.status?.type === 'success' || Number(raw.status?.code) === 200)
   const mobile = ok ? String(raw.data?.mobile ?? '').trim() : ''
@@ -1596,7 +1642,9 @@ const fetchFromApi1 = async (vehicleNumber) => {
       return { found: false, charged: null, message: 'Mobile number not found for this vehicle.' }
     }
     console.error(`[API 1] ${vehicleNumber}: HTTP ${response.status} ${replyLog(raw)}`)
-    throw new ProviderError(`API 1: IDSPay refused the request: HTTP ${response.status} ${message}`.trim(), `HTTP_${response.status}`)
+    const err = new ProviderError(`API 1: IDSPay refused the request: HTTP ${response.status} ${message}`.trim(), `HTTP_${response.status}`)
+    if (temporary) err.api1Retryable = temporary
+    throw err
   }
   // Never give one vehicle's mobile as another's
   if (raw.data?.vehicleNumber && !sameMaskedNumber(raw.data.vehicleNumber, vehicleNumber)) {
@@ -1967,7 +2015,7 @@ const addMobile = async (vehicleNumber, found, mobileFrom, { userId, via } = {})
 }
 
 const fetchFromProvider = async (vehicleNumber, { userId, provider, options } = {}) => {
-  if (provider === 'api1') return fetchFromApi1(vehicleNumber)
+  if (provider === 'api1') return fetchFromApi1(vehicleNumber, options)
   if (provider === 'api3') return fetchFromApi3(vehicleNumber, { userId })
   if (provider === 'api4') return fetchFromApi4(vehicleNumber)
   if (provider === 'api8') return fetchFromApi8(vehicleNumber, options)

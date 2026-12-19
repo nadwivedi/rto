@@ -9,6 +9,7 @@ process.env.API8_RETRY_DELAY_MS = '0'
 process.env.IDSPAY_API_ID = 'APITEST'
 process.env.IDSPAY_API_KEY = 'test-key'
 process.env.IDSPAY_TOKEN_ID = 'test-token-id'
+process.env.API1_RETRY_DELAY_MS = '0'
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('path')
