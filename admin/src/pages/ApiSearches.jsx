@@ -10,6 +10,8 @@ const formatDateTime = (value) =>
     ? new Date(value).toLocaleString('en-IN', { timeZone: IST, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     : '-'
 const formatSeconds = (ms) => (ms === undefined || ms === null ? '-' : `${(ms / 1000).toFixed(1)}s`)
+// Whose retries `retries` counts: API 1 when it was the search's only source, otherwise API 8
+const retriedApi = (row) => (row.provider === 'api1' ? 'API 1' : 'API 8')
 
 const RESULTS = {
   found: { label: 'Found', chip: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -358,8 +360,13 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
                       <td className={`${td} text-right text-gray-500 tabular-nums whitespace-nowrap`}>
                         {formatSeconds(row.durationMs)}
                         {row.retries > 0 && (
-                          <div className='text-[10px] font-semibold text-amber-600' title='API 8 asked again after HTTP 500 / 502 / 503'>
-                            {row.retries} {row.retries === 1 ? 'retry' : 'retries'}
+                          <div className='text-[10px] font-semibold text-amber-600' title={`${retriedApi(row)} asked again`}>
+                            {retriedApi(row)}: {row.retries} {row.retries === 1 ? 'retry' : 'retries'}
+                          </div>
+                        )}
+                        {row.mobileRetries > 0 && (
+                          <div className='text-[10px] font-semibold text-amber-600' title='API 1 (IDSPay) asked again for the mobile number'>
+                            API 1: {row.mobileRetries} {row.mobileRetries === 1 ? 'retry' : 'retries'}
                           </div>
                         )}
                       </td>
@@ -413,7 +420,12 @@ const ApiSearches = ({ embedded = false, api: apiProp = 'all', apiPick = 0, from
                     )}
                     {open.retries > 0 && (
                       <span className='px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-semibold'>
-                        API 8 retried {open.retries} {open.retries === 1 ? 'time' : 'times'} (HTTP 500 / 502 / 503)
+                        {retriedApi(open)} retried {open.retries} {open.retries === 1 ? 'time' : 'times'}
+                      </span>
+                    )}
+                    {open.mobileRetries > 0 && (
+                      <span className='px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-semibold'>
+                        API 1 (IDSPay mobile) retried {open.mobileRetries} {open.mobileRetries === 1 ? 'time' : 'times'}
                       </span>
                     )}
                   </div>

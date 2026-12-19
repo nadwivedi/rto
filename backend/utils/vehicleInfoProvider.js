@@ -2015,13 +2015,16 @@ const fetchWithMobile = async (vehicleNumber, { record, mobileFrom }, { userId, 
 const addMobile = async (vehicleNumber, found, mobileFrom, { userId, via } = {}) => {
   const servedBy = found.servedBy || []
   const extra = await settle(lookupOne(mobileFrom, vehicleNumber, { userId, via }))
+  // How many times `mobileFrom` (API 1) was asked again, for the admin's search log
+  const mobileRetries = (extra.status === 'fulfilled' ? extra.value.retries : extra.reason?.retries) || 0
+  const withRetries = (result) => (mobileRetries ? { ...result, mobileRetries } : result)
   const mobile = extra.status === 'fulfilled' && extra.value.found ? extra.value.data?.MOBILE_NO : null
   if (!filled(mobile)) {
     console.log(`${sourceName(mobileFrom)} gave no mobile number, sending ${servedBy.map(sourceName).join(' + ')}'s record as it is`)
-    return found
+    return withRetries(found)
   }
   console.log(`${sourceName(mobileFrom)} gave the mobile number`)
-  return { ...found, data: { ...found.data, MOBILE_NO: String(mobile).trim() }, servedBy: [...servedBy, mobileFrom] }
+  return withRetries({ ...found, data: { ...found.data, MOBILE_NO: String(mobile).trim() }, servedBy: [...servedBy, mobileFrom] })
 }
 
 const fetchFromProvider = async (vehicleNumber, { userId, provider, options } = {}) => {

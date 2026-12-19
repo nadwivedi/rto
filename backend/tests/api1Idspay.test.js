@@ -229,3 +229,18 @@ test('every API 1 lookup is saved for the admin Retry Stats page, as api1', asyn
   assert.equal(saved[0].outcome, 'failed')
   assert.equal(saved[0].attempts, 8)
 })
+
+test('API 8 + API 1: the API 1 retries come back as mobileRetries, for the admin search log', async () => {
+  setReplies([IDSPAY_500, idspay('9876543210')])
+  try {
+    const r = await lookup()
+    assert.equal(r.data.MOBILE_NO, '9876543210')
+    assert.equal(r.mobileRetries, 1)
+  } finally { restore() }
+  setReplies([IDSPAY_500])
+  try {
+    const r = await lookup()
+    assert.deepEqual(r.servedBy, ['api8'])
+    assert.equal(r.mobileRetries, 7)
+  } finally { restore() }
+})

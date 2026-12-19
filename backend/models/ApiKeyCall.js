@@ -34,8 +34,13 @@ const apiKeyCallSchema = new mongoose.Schema(
       type: [String],
       default: undefined
     },
-    // How many times API 8 (Surepass) was asked again after an HTTP 500 / 502 / 503 (admin only, never sent to the user)
+    // How many times API 8 (Surepass), or API 1 when it is the only source, was asked again (admin only, never sent to the user)
     retries: {
+      type: Number
+    },
+    // How many times API 1 (IDSPay) was asked again for the mobile number, in API 8 + API 1 sources
+    // (API 1 alone keeps its retries in `retries`). Admin only.
+    mobileRetries: {
       type: Number
     },
     // Vehicle details were returned

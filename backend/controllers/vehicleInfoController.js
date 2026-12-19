@@ -178,6 +178,7 @@ const lookupVehicle = async (req, res) => {
       ...logBase,
       servedBy: result.servedBy,
       retries: result.retries || undefined,
+      mobileRetries: result.mobileRetries || undefined,
       result: 'found',
       charged,
       ownerName: parsedData.OWNER_NAME || '',

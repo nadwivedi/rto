@@ -254,6 +254,7 @@ exports.lookupVehicle = withApiKey('rc', async ({ req, body, reply, reserve, ref
         charged,
         servedBy: result.servedBy,
         retries: result.retries || undefined,
+        mobileRetries: result.mobileRetries || undefined,
         providerUsed: Number(_usage?.used) || undefined,
         providerRemaining: Number(_usage?.remaining) || undefined,
         response: data,
