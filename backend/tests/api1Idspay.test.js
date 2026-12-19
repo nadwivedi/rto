@@ -161,7 +161,7 @@ test('HTTP 500 / 502 then the mobile: asked again until it answers', async () =>
   } finally { restore() }
 })
 
-test('a dropped connection is asked again; a timeout is not', async () => {
+test('a dropped connection and a timeout are both asked again', async () => {
   setReplies([Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }), idspay('9876543210')])
   try {
     const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
@@ -171,8 +171,11 @@ test('a dropped connection is asked again; a timeout is not', async () => {
   requests = []
   setReplies([Object.assign(new Error('timeout of 30000ms exceeded'), { code: 'ECONNABORTED' }), idspay('9876543210')])
   try {
-    await assert.rejects(fetchVehicleInfo('HR26AB1209', { provider: 'api1' }))
-    assert.equal(requests.length, 1)
+    const r = await fetchVehicleInfo('HR26AB1209', { provider: 'api1' })
+    assert.equal(r.found, true)
+    assert.equal(requests.length, 2)
+    // A retry never waits longer than the first call (15s)
+    assert.ok(requests[1].config.timeout <= 15000)
   } finally { restore() }
 })
 

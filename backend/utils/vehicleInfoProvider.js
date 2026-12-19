@@ -1616,14 +1616,14 @@ const sameMaskedNumber = (masked, vehicleNumber) => {
 // API1_MAX_RETRIES retries, API1_RETRY_DELAY_MS apart, and only while the whole lookup stays within
 // API1_RETRY_BUDGET_MS (a retry gets only the time that is left). "No mobile found" (their HTTP 500 with
 // error.code 404, or HTTP 404) is asked again too, up to API1_NOT_FOUND_RETRIES of those retries (0: never),
-// because IDSPay sometimes finds the mobile a moment later. A timeout, a refused key or another vehicle's
-// mobile is never retried.
+// because IDSPay sometimes finds the mobile a moment later. A slow call (timeout, IDSPAY_TIMEOUT_MS, 15s)
+// is asked again too. So a lookup makes at most 8 calls (1 + 7 retries) within 40 seconds. A refused key
+// or another vehicle's mobile is never retried.
 const API1_RETRY_STATUSES = [429, 500, 502, 503, 504]
 const API1_MAX_RETRIES = Math.max(0, Number(process.env.API1_MAX_RETRIES ?? 7) || 0)
-const API1_RETRY_BUDGET_MS = Math.max(0, Number(process.env.API1_RETRY_BUDGET_MS) || 20000)
+const API1_RETRY_BUDGET_MS = Math.max(0, Number(process.env.API1_RETRY_BUDGET_MS) || 40000)
 const API1_MIN_RETRY_MS = 1500
 const API1_RETRY_DELAY_MS = Math.max(0, Number(process.env.API1_RETRY_DELAY_MS ?? 1000) || 0)
-const API1_TIMEOUT_CODES = ['ECONNABORTED', 'ETIMEDOUT']
 const API1_NOT_FOUND_RETRIES = Math.max(0, Number(process.env.API1_NOT_FOUND_RETRIES ?? API1_MAX_RETRIES) || 0)
 
 const fetchFromApi1 = async (vehicleNumber, { maxRetries = API1_MAX_RETRIES } = {}) => {
@@ -1632,7 +1632,7 @@ const fetchFromApi1 = async (vehicleNumber, { maxRetries = API1_MAX_RETRIES } = 
   const tokenId = process.env.IDSPAY_TOKEN_ID
   if (!apiId || !apiKey || !tokenId) throw new Error('API 1 is not set up (IDSPAY_API_ID, IDSPAY_API_KEY, IDSPAY_TOKEN_ID)')
   const url = `${process.env.IDSPAY_BASE_URL || API1_BASE_URL}/Srv2/rc-to-mobile`
-  const timeoutMs = Number(process.env.IDSPAY_TIMEOUT_MS) || 30000
+  const timeoutMs = Number(process.env.IDSPAY_TIMEOUT_MS) || 15000
   const startedAt = Date.now()
   const timeLeft = () => API1_RETRY_BUDGET_MS - (Date.now() - startedAt)
   let retries = 0
@@ -1687,8 +1687,8 @@ const callApi1Once = async (url, vehicleNumber, { body, timeout, statuses = [] }
   } catch (err) {
     statuses.push(0)
     console.error(`[API 1] ${vehicleNumber} FAILED: ${err.code || ''} ${err.message}`.trim())
-    // A dropped connection is asked again; a timeout is not (it already took its full time)
-    if (!API1_TIMEOUT_CODES.includes(err.code) && !/timeout/i.test(err.message || '')) err.api1Retryable = err.code || 'no reply'
+    // A dropped connection or a timeout is asked again (within the 40 second budget)
+    err.api1Retryable = err.code || 'no reply'
     throw err
   }
 

@@ -25,7 +25,7 @@ const APIS = {
   api1: {
     label: 'API 1 (IDSPay mobile)',
     company: 'IDSPay',
-    retried: '"no mobile found" (404), HTTP 500 / 502 / 503 / 504 / 429, non-JSON replies and dropped connections',
+    retried: '"no mobile found" (404), HTTP 500 / 502 / 503 / 504 / 429, timeouts, non-JSON replies and dropped connections',
     answered: 'mobile found or "no mobile found"',
     statusNames: { 404: 'No mobile found (retried)' }
   }
