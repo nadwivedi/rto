@@ -39,6 +39,8 @@ import { useAuth } from '../../context/AuthContext'
 import RcFormModal from '../forms/components/RcFormModal'
 import { HistoryCard } from './historyUi'
 import BulkRcSearch from './BulkRcSearch'
+import { useAutoRetrySetting } from './useAutoRetry'
+import AutoRetrySwitch from './AutoRetrySwitch'
 import { saveVehicleRecords } from '../../utils/saveVehicleRecords'
 
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
@@ -192,6 +194,7 @@ const VehicleDetails = () => {
   // 'single' = one vehicle, 'bulk' = many vehicles (pasted / from Excel) with auto retry
   const [mode, setMode] = useState(() => (searchParams.get('mode') === 'bulk' ? 'bulk' : 'single'))
   const [loading, setLoading] = useState(false)
+  const [autoRetry, setAutoRetry] = useAutoRetrySetting() // on / off, shared with Bulk search
   const [retryNote, setRetryNote] = useState('') // shown while a busy / failed lookup is tried again
   const [vehicleData, setVehicleData] = useState(null)
   const [dataSourceMeta, setDataSourceMeta] = useState(null) // { isLiveApi: boolean, isSavedData: boolean, lastSearchedAt: string }
@@ -325,7 +328,7 @@ const VehicleDetails = () => {
     // Auto retry: when the RTO server is busy, times out or has no answer this time, try again after a short wait.
     // Failed lookups do not use a search. Before a retry the history is checked, so a lookup that did go through
     // (but whose reply was lost) is shown at once and never charged twice.
-    const MAX_TRIES = 3
+    const MAX_TRIES = autoRetry ? 3 : 1
     const startedAt = Date.now() - 1000
     const lookupWithRetry = async () => {
       for (let attempt = 1; ; attempt++) {
@@ -848,6 +851,15 @@ ${has(vehicleData.RC_NP_NO) || has(vehicleData.RC_NP_UPTO) ? `🇮🇳 *National
                 {loading ? 'Searching RTO...' : 'Get Details'}
               </button>
             </form>
+            )}
+
+            {mode === 'single' && (
+              <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
+                <AutoRetrySwitch on={autoRetry} onChange={setAutoRetry} disabled={loading} dark />
+                <span className="hidden sm:inline">
+                  {autoRetry ? 'If the RTO server is busy, it tries up to 3 times on its own. Failed tries are free.' : 'Each search is tried once.'}
+                </span>
+              </div>
             )}
 
             {/* Earlier lookup check (from database, no API call) */}

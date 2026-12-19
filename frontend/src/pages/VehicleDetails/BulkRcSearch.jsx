@@ -22,6 +22,9 @@ import {
   X
 } from 'lucide-react'
 
+import { useAutoRetrySetting } from './useAutoRetry'
+import AutoRetrySwitch from './AutoRetrySwitch'
+
 const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
 // ── Vehicle number rules (same as backend/utils/vehicleNumber.js) ──
@@ -43,6 +46,7 @@ const isValidVno = (vno) => {
 }
 
 const MAX_BULK = 500
+const TRIES_KEY = 'rcBulkRetryTries'
 // Wait before attempt 2, 3, 4... (the RTO API often answers a few seconds later)
 const RETRY_DELAYS_MS = [4000, 10000, 20000, 30000, 45000]
 const REQUEST_TIMEOUT_MS = 90000
@@ -168,7 +172,10 @@ const BulkRcSearch = ({ quota, setQuota, onView, onDone }) => {
   const [input, setInput] = useState('')
   const [items, setItems] = useState([])
   const [running, setRunning] = useState(false)
-  const [maxAttempts, setMaxAttempts] = useState(4)
+  const [autoRetry, setAutoRetry] = useAutoRetrySetting()
+  const [retryTries, setRetryTries] = useState(() => Number(localStorage.getItem(TRIES_KEY)) || 4)
+  useEffect(() => localStorage.setItem(TRIES_KEY, String(retryTries)), [retryTries])
+  const maxAttempts = autoRetry ? retryTries : 1
   const [parallel, setParallel] = useState(2)
   const [useSaved, setUseSaved] = useState(true)
   const [filter, setFilter] = useState('all')
@@ -615,21 +622,24 @@ const BulkRcSearch = ({ quota, setQuota, onView, onDone }) => {
                 {progress}% done{running ? ' · searching…' : ''} · {quota.rcSearchRemaining} searches left
               </span>
               <span className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   <Settings2 className="h-3 w-3" />
-                  Auto retry
-                  <select
-                    value={maxAttempts}
-                    disabled={running}
-                    onChange={(e) => setMaxAttempts(Number(e.target.value))}
-                    className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[11px] text-slate-700"
-                  >
-                    {[1, 2, 3, 4, 5, 6].map((n) => (
-                      <option key={n} value={n}>
-                        {n === 1 ? 'off' : `${n} tries`}
-                      </option>
-                    ))}
-                  </select>
+                  <AutoRetrySwitch on={autoRetry} onChange={setAutoRetry} disabled={running} />
+                  {autoRetry && (
+                    <select
+                      value={retryTries}
+                      disabled={running}
+                      onChange={(e) => setRetryTries(Number(e.target.value))}
+                      className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[11px] text-slate-700"
+                      title="Tries per vehicle"
+                    >
+                      {[2, 3, 4, 5, 6].map((n) => (
+                        <option key={n} value={n}>
+                          {n} tries
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   At a time
